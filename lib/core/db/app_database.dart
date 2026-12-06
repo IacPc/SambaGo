@@ -1,4 +1,4 @@
-/// The local database: saved servers now, the transfer queue from M2.
+/// The local database: saved servers and the transfer queue.
 library;
 
 import 'dart:io' show File;
@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
@@ -73,8 +74,103 @@ class ServerRows extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// The transfer queue.
+///
+/// Section 4.3 requires this to survive process death, which is the whole
+/// reason it is a table and not a list in memory: the acceptance test is that
+/// killing the app mid-download and relaunching resumes from the offset.
+///
+/// Rows are kept after they complete so the user can see what happened, and
+/// so a repeat download can tell it is a repeat.
+@TableIndex(name: 'transfer_rows_state', columns: {#state})
+@TableIndex(name: 'transfer_rows_queue_position', columns: {#queuePosition})
+class TransferRows extends Table {
+  /// A random identifier, generated when the item is enqueued.
+  TextColumn get id => text()();
+
+  /// `download` or `upload`, by [TransferDirection.wireName].
+  TextColumn get direction => text()();
+
+  /// The server this transfer belongs to.
+  ///
+  /// A real foreign key, so deleting a server cannot leave transfers
+  /// pointing at credentials and a host that no longer exist. `PRAGMA
+  /// foreign_keys` is set on every open for exactly this.
+  TextColumn get serverId =>
+      text().references(ServerRows, #id, onDelete: KeyAction.cascade)();
+
+  /// The share the remote path lives in.
+  TextColumn get share => text()();
+
+  /// The path within [share], with no leading separator.
+  TextColumn get remotePath => text()();
+
+  /// Where the finished bytes go.
+  ///
+  /// A filesystem path on iOS, and on Android either a path or the
+  /// `content://` URI that MediaStore or SAF handed back. Null until the
+  /// destination has been resolved.
+  TextColumn get localTarget => text().nullable()();
+
+  /// The name the finished file should have.
+  TextColumn get fileName => text()();
+
+  /// The remote size in bytes, or null before the file has been stat'ed.
+  ///
+  /// 64-bit, because section 4.3's acceptance test is a 5 GB file and
+  /// SQLite's INTEGER is already 64-bit.
+  IntColumn get totalBytes => integer().nullable()();
+
+  /// The remote file's last-modified time, in UTC.
+  ///
+  /// Stored with the size because the pair is what validates a resume: if
+  /// either moved while the app was dead, the partial bytes describe a file
+  /// that no longer exists and the transfer restarts.
+  DateTimeColumn get remoteModified => dateTime().nullable()();
+
+  /// How many bytes have been transferred and flushed.
+  ///
+  /// Only ever advanced after the bytes are on disk. A count ahead of the
+  /// file would resume from an offset whose bytes were never written, and
+  /// produce a corrupt file that passes a size check.
+  IntColumn get bytesDone => integer().withDefault(const Constant(0))();
+
+  /// The state, by [TransferState.wireName].
+  TextColumn get state =>
+      text().withDefault(Constant(TransferState.queued.wireName))();
+
+  /// The failure kind, by `SmbFailureKind.name`, when the item failed.
+  ///
+  /// The kind and not the message. `FailureMessages` turns a kind into words
+  /// in the user's language at display time, so persisting the message would
+  /// store English text and then show it to an Italian user -- a queue that
+  /// changes language depending on when each item failed.
+  TextColumn get failureKind => text().nullable()();
+
+  /// The NT status the server returned, when it gave one.
+  TextColumn get failureNtStatus => text().nullable()();
+
+  /// Any extra detail worth keeping for a bug report. Already redacted.
+  TextColumn get failureDetail => text().nullable()();
+
+  /// The user's position in the queue; lower runs first.
+  IntColumn get queuePosition => integer().withDefault(const Constant(0))();
+
+  /// When the item was enqueued.
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// When it first began moving bytes.
+  DateTimeColumn get startedAt => dateTime().nullable()();
+
+  /// When it reached a terminal state.
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// The app's drift database.
-@DriftDatabase(tables: [ServerRows])
+@DriftDatabase(tables: [ServerRows, TransferRows])
 class AppDatabase extends _$AppDatabase {
   /// Opens the database over [e].
   new(super.e);
@@ -97,16 +193,25 @@ class AppDatabase extends _$AppDatabase {
   factory memory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      // 1 -> 2 adds the transfer queue. Additive, so there is nothing to
+      // rewrite; an existing install keeps its servers and gains an empty
+      // queue.
+      if (from < 2) {
+        await m.createTable(transferRows);
+      }
+    },
     beforeOpen: (details) async {
       // Enforced per connection rather than per schema: SQLite defaults
       // foreign keys *off* and the setting does not persist in the file, so
       // it has to be set every time the database is opened. There are no
       // references yet, but M2's transfer queue points at these rows and the
-      // pragma has to already be in place when it does.
+      // pragma has to already be in place when it does. TransferRows
+      // references ServerRows with ON DELETE CASCADE and relies on it.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );

@@ -814,13 +814,1117 @@ class ServerRowsCompanion extends UpdateCompanion<ServerRow> {
   }
 }
 
+class $TransferRowsTable extends TransferRows
+    with TableInfo<$TransferRowsTable, TransferRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransferRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES server_rows (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _shareMeta = const VerificationMeta('share');
+  @override
+  late final GeneratedColumn<String> share = GeneratedColumn<String>(
+    'share',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remotePathMeta = const VerificationMeta(
+    'remotePath',
+  );
+  @override
+  late final GeneratedColumn<String> remotePath = GeneratedColumn<String>(
+    'remote_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localTargetMeta = const VerificationMeta(
+    'localTarget',
+  );
+  @override
+  late final GeneratedColumn<String> localTarget = GeneratedColumn<String>(
+    'local_target',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalBytesMeta = const VerificationMeta(
+    'totalBytes',
+  );
+  @override
+  late final GeneratedColumn<int> totalBytes = GeneratedColumn<int>(
+    'total_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteModifiedMeta = const VerificationMeta(
+    'remoteModified',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remoteModified =
+      GeneratedColumn<DateTime>(
+        'remote_modified',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _bytesDoneMeta = const VerificationMeta(
+    'bytesDone',
+  );
+  @override
+  late final GeneratedColumn<int> bytesDone = GeneratedColumn<int>(
+    'bytes_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: Constant(TransferState.queued.wireName),
+  );
+  static const VerificationMeta _failureKindMeta = const VerificationMeta(
+    'failureKind',
+  );
+  @override
+  late final GeneratedColumn<String> failureKind = GeneratedColumn<String>(
+    'failure_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failureNtStatusMeta = const VerificationMeta(
+    'failureNtStatus',
+  );
+  @override
+  late final GeneratedColumn<String> failureNtStatus = GeneratedColumn<String>(
+    'failure_nt_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failureDetailMeta = const VerificationMeta(
+    'failureDetail',
+  );
+  @override
+  late final GeneratedColumn<String> failureDetail = GeneratedColumn<String>(
+    'failure_detail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _queuePositionMeta = const VerificationMeta(
+    'queuePosition',
+  );
+  @override
+  late final GeneratedColumn<int> queuePosition = GeneratedColumn<int>(
+    'queue_position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> finishedAt = GeneratedColumn<DateTime>(
+    'finished_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    direction,
+    serverId,
+    share,
+    remotePath,
+    localTarget,
+    fileName,
+    totalBytes,
+    remoteModified,
+    bytesDone,
+    state,
+    failureKind,
+    failureNtStatus,
+    failureDetail,
+    queuePosition,
+    createdAt,
+    startedAt,
+    finishedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transfer_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransferRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('share')) {
+      context.handle(
+        _shareMeta,
+        share.isAcceptableOrUnknown(data['share']!, _shareMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shareMeta);
+    }
+    if (data.containsKey('remote_path')) {
+      context.handle(
+        _remotePathMeta,
+        remotePath.isAcceptableOrUnknown(data['remote_path']!, _remotePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_remotePathMeta);
+    }
+    if (data.containsKey('local_target')) {
+      context.handle(
+        _localTargetMeta,
+        localTarget.isAcceptableOrUnknown(
+          data['local_target']!,
+          _localTargetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('total_bytes')) {
+      context.handle(
+        _totalBytesMeta,
+        totalBytes.isAcceptableOrUnknown(data['total_bytes']!, _totalBytesMeta),
+      );
+    }
+    if (data.containsKey('remote_modified')) {
+      context.handle(
+        _remoteModifiedMeta,
+        remoteModified.isAcceptableOrUnknown(
+          data['remote_modified']!,
+          _remoteModifiedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bytes_done')) {
+      context.handle(
+        _bytesDoneMeta,
+        bytesDone.isAcceptableOrUnknown(data['bytes_done']!, _bytesDoneMeta),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('failure_kind')) {
+      context.handle(
+        _failureKindMeta,
+        failureKind.isAcceptableOrUnknown(
+          data['failure_kind']!,
+          _failureKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failure_nt_status')) {
+      context.handle(
+        _failureNtStatusMeta,
+        failureNtStatus.isAcceptableOrUnknown(
+          data['failure_nt_status']!,
+          _failureNtStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failure_detail')) {
+      context.handle(
+        _failureDetailMeta,
+        failureDetail.isAcceptableOrUnknown(
+          data['failure_detail']!,
+          _failureDetailMeta,
+        ),
+      );
+    }
+    if (data.containsKey('queue_position')) {
+      context.handle(
+        _queuePositionMeta,
+        queuePosition.isAcceptableOrUnknown(
+          data['queue_position']!,
+          _queuePositionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TransferRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransferRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      share: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}share'],
+      )!,
+      remotePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_path'],
+      )!,
+      localTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_target'],
+      ),
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      totalBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_bytes'],
+      ),
+      remoteModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remote_modified'],
+      ),
+      bytesDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bytes_done'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      failureKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_kind'],
+      ),
+      failureNtStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_nt_status'],
+      ),
+      failureDetail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_detail'],
+      ),
+      queuePosition: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}queue_position'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      ),
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}finished_at'],
+      ),
+    );
+  }
+
+  @override
+  $TransferRowsTable createAlias(String alias) {
+    return $TransferRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TransferRow extends DataClass implements Insertable<TransferRow> {
+  /// A random identifier, generated when the item is enqueued.
+  final String id;
+
+  /// `download` or `upload`, by [TransferDirection.wireName].
+  final String direction;
+
+  /// The server this transfer belongs to.
+  ///
+  /// A real foreign key, so deleting a server cannot leave transfers
+  /// pointing at credentials and a host that no longer exist. `PRAGMA
+  /// foreign_keys` is set on every open for exactly this.
+  final String serverId;
+
+  /// The share the remote path lives in.
+  final String share;
+
+  /// The path within [share], with no leading separator.
+  final String remotePath;
+
+  /// Where the finished bytes go.
+  ///
+  /// A filesystem path on iOS, and on Android either a path or the
+  /// `content://` URI that MediaStore or SAF handed back. Null until the
+  /// destination has been resolved.
+  final String? localTarget;
+
+  /// The name the finished file should have.
+  final String fileName;
+
+  /// The remote size in bytes, or null before the file has been stat'ed.
+  ///
+  /// 64-bit, because section 4.3's acceptance test is a 5 GB file and
+  /// SQLite's INTEGER is already 64-bit.
+  final int? totalBytes;
+
+  /// The remote file's last-modified time, in UTC.
+  ///
+  /// Stored with the size because the pair is what validates a resume: if
+  /// either moved while the app was dead, the partial bytes describe a file
+  /// that no longer exists and the transfer restarts.
+  final DateTime? remoteModified;
+
+  /// How many bytes have been transferred and flushed.
+  ///
+  /// Only ever advanced after the bytes are on disk. A count ahead of the
+  /// file would resume from an offset whose bytes were never written, and
+  /// produce a corrupt file that passes a size check.
+  final int bytesDone;
+
+  /// The state, by [TransferState.wireName].
+  final String state;
+
+  /// The failure kind, by `SmbFailureKind.name`, when the item failed.
+  ///
+  /// The kind and not the message. `FailureMessages` turns a kind into words
+  /// in the user's language at display time, so persisting the message would
+  /// store English text and then show it to an Italian user -- a queue that
+  /// changes language depending on when each item failed.
+  final String? failureKind;
+
+  /// The NT status the server returned, when it gave one.
+  final String? failureNtStatus;
+
+  /// Any extra detail worth keeping for a bug report. Already redacted.
+  final String? failureDetail;
+
+  /// The user's position in the queue; lower runs first.
+  final int queuePosition;
+
+  /// When the item was enqueued.
+  final DateTime createdAt;
+
+  /// When it first began moving bytes.
+  final DateTime? startedAt;
+
+  /// When it reached a terminal state.
+  final DateTime? finishedAt;
+  const TransferRow({
+    required this.id,
+    required this.direction,
+    required this.serverId,
+    required this.share,
+    required this.remotePath,
+    this.localTarget,
+    required this.fileName,
+    this.totalBytes,
+    this.remoteModified,
+    required this.bytesDone,
+    required this.state,
+    this.failureKind,
+    this.failureNtStatus,
+    this.failureDetail,
+    required this.queuePosition,
+    required this.createdAt,
+    this.startedAt,
+    this.finishedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['direction'] = Variable<String>(direction);
+    map['server_id'] = Variable<String>(serverId);
+    map['share'] = Variable<String>(share);
+    map['remote_path'] = Variable<String>(remotePath);
+    if (!nullToAbsent || localTarget != null) {
+      map['local_target'] = Variable<String>(localTarget);
+    }
+    map['file_name'] = Variable<String>(fileName);
+    if (!nullToAbsent || totalBytes != null) {
+      map['total_bytes'] = Variable<int>(totalBytes);
+    }
+    if (!nullToAbsent || remoteModified != null) {
+      map['remote_modified'] = Variable<DateTime>(remoteModified);
+    }
+    map['bytes_done'] = Variable<int>(bytesDone);
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || failureKind != null) {
+      map['failure_kind'] = Variable<String>(failureKind);
+    }
+    if (!nullToAbsent || failureNtStatus != null) {
+      map['failure_nt_status'] = Variable<String>(failureNtStatus);
+    }
+    if (!nullToAbsent || failureDetail != null) {
+      map['failure_detail'] = Variable<String>(failureDetail);
+    }
+    map['queue_position'] = Variable<int>(queuePosition);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || startedAt != null) {
+      map['started_at'] = Variable<DateTime>(startedAt);
+    }
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<DateTime>(finishedAt);
+    }
+    return map;
+  }
+
+  TransferRowsCompanion toCompanion(bool nullToAbsent) {
+    return TransferRowsCompanion(
+      id: Value(id),
+      direction: Value(direction),
+      serverId: Value(serverId),
+      share: Value(share),
+      remotePath: Value(remotePath),
+      localTarget: localTarget == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localTarget),
+      fileName: Value(fileName),
+      totalBytes: totalBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalBytes),
+      remoteModified: remoteModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteModified),
+      bytesDone: Value(bytesDone),
+      state: Value(state),
+      failureKind: failureKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureKind),
+      failureNtStatus: failureNtStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureNtStatus),
+      failureDetail: failureDetail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureDetail),
+      queuePosition: Value(queuePosition),
+      createdAt: Value(createdAt),
+      startedAt: startedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAt),
+      finishedAt: finishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedAt),
+    );
+  }
+
+  factory TransferRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransferRow(
+      id: serializer.fromJson<String>(json['id']),
+      direction: serializer.fromJson<String>(json['direction']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+      share: serializer.fromJson<String>(json['share']),
+      remotePath: serializer.fromJson<String>(json['remotePath']),
+      localTarget: serializer.fromJson<String?>(json['localTarget']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      totalBytes: serializer.fromJson<int?>(json['totalBytes']),
+      remoteModified: serializer.fromJson<DateTime?>(json['remoteModified']),
+      bytesDone: serializer.fromJson<int>(json['bytesDone']),
+      state: serializer.fromJson<String>(json['state']),
+      failureKind: serializer.fromJson<String?>(json['failureKind']),
+      failureNtStatus: serializer.fromJson<String?>(json['failureNtStatus']),
+      failureDetail: serializer.fromJson<String?>(json['failureDetail']),
+      queuePosition: serializer.fromJson<int>(json['queuePosition']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
+      finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'direction': serializer.toJson<String>(direction),
+      'serverId': serializer.toJson<String>(serverId),
+      'share': serializer.toJson<String>(share),
+      'remotePath': serializer.toJson<String>(remotePath),
+      'localTarget': serializer.toJson<String?>(localTarget),
+      'fileName': serializer.toJson<String>(fileName),
+      'totalBytes': serializer.toJson<int?>(totalBytes),
+      'remoteModified': serializer.toJson<DateTime?>(remoteModified),
+      'bytesDone': serializer.toJson<int>(bytesDone),
+      'state': serializer.toJson<String>(state),
+      'failureKind': serializer.toJson<String?>(failureKind),
+      'failureNtStatus': serializer.toJson<String?>(failureNtStatus),
+      'failureDetail': serializer.toJson<String?>(failureDetail),
+      'queuePosition': serializer.toJson<int>(queuePosition),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'startedAt': serializer.toJson<DateTime?>(startedAt),
+      'finishedAt': serializer.toJson<DateTime?>(finishedAt),
+    };
+  }
+
+  TransferRow copyWith({
+    String? id,
+    String? direction,
+    String? serverId,
+    String? share,
+    String? remotePath,
+    Value<String?> localTarget = const Value.absent(),
+    String? fileName,
+    Value<int?> totalBytes = const Value.absent(),
+    Value<DateTime?> remoteModified = const Value.absent(),
+    int? bytesDone,
+    String? state,
+    Value<String?> failureKind = const Value.absent(),
+    Value<String?> failureNtStatus = const Value.absent(),
+    Value<String?> failureDetail = const Value.absent(),
+    int? queuePosition,
+    DateTime? createdAt,
+    Value<DateTime?> startedAt = const Value.absent(),
+    Value<DateTime?> finishedAt = const Value.absent(),
+  }) => TransferRow(
+    id: id ?? this.id,
+    direction: direction ?? this.direction,
+    serverId: serverId ?? this.serverId,
+    share: share ?? this.share,
+    remotePath: remotePath ?? this.remotePath,
+    localTarget: localTarget.present ? localTarget.value : this.localTarget,
+    fileName: fileName ?? this.fileName,
+    totalBytes: totalBytes.present ? totalBytes.value : this.totalBytes,
+    remoteModified: remoteModified.present
+        ? remoteModified.value
+        : this.remoteModified,
+    bytesDone: bytesDone ?? this.bytesDone,
+    state: state ?? this.state,
+    failureKind: failureKind.present ? failureKind.value : this.failureKind,
+    failureNtStatus: failureNtStatus.present
+        ? failureNtStatus.value
+        : this.failureNtStatus,
+    failureDetail: failureDetail.present
+        ? failureDetail.value
+        : this.failureDetail,
+    queuePosition: queuePosition ?? this.queuePosition,
+    createdAt: createdAt ?? this.createdAt,
+    startedAt: startedAt.present ? startedAt.value : this.startedAt,
+    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+  );
+  TransferRow copyWithCompanion(TransferRowsCompanion data) {
+    return TransferRow(
+      id: data.id.present ? data.id.value : this.id,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      share: data.share.present ? data.share.value : this.share,
+      remotePath: data.remotePath.present
+          ? data.remotePath.value
+          : this.remotePath,
+      localTarget: data.localTarget.present
+          ? data.localTarget.value
+          : this.localTarget,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      totalBytes: data.totalBytes.present
+          ? data.totalBytes.value
+          : this.totalBytes,
+      remoteModified: data.remoteModified.present
+          ? data.remoteModified.value
+          : this.remoteModified,
+      bytesDone: data.bytesDone.present ? data.bytesDone.value : this.bytesDone,
+      state: data.state.present ? data.state.value : this.state,
+      failureKind: data.failureKind.present
+          ? data.failureKind.value
+          : this.failureKind,
+      failureNtStatus: data.failureNtStatus.present
+          ? data.failureNtStatus.value
+          : this.failureNtStatus,
+      failureDetail: data.failureDetail.present
+          ? data.failureDetail.value
+          : this.failureDetail,
+      queuePosition: data.queuePosition.present
+          ? data.queuePosition.value
+          : this.queuePosition,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferRow(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('serverId: $serverId, ')
+          ..write('share: $share, ')
+          ..write('remotePath: $remotePath, ')
+          ..write('localTarget: $localTarget, ')
+          ..write('fileName: $fileName, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('remoteModified: $remoteModified, ')
+          ..write('bytesDone: $bytesDone, ')
+          ..write('state: $state, ')
+          ..write('failureKind: $failureKind, ')
+          ..write('failureNtStatus: $failureNtStatus, ')
+          ..write('failureDetail: $failureDetail, ')
+          ..write('queuePosition: $queuePosition, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    direction,
+    serverId,
+    share,
+    remotePath,
+    localTarget,
+    fileName,
+    totalBytes,
+    remoteModified,
+    bytesDone,
+    state,
+    failureKind,
+    failureNtStatus,
+    failureDetail,
+    queuePosition,
+    createdAt,
+    startedAt,
+    finishedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransferRow &&
+          other.id == this.id &&
+          other.direction == this.direction &&
+          other.serverId == this.serverId &&
+          other.share == this.share &&
+          other.remotePath == this.remotePath &&
+          other.localTarget == this.localTarget &&
+          other.fileName == this.fileName &&
+          other.totalBytes == this.totalBytes &&
+          other.remoteModified == this.remoteModified &&
+          other.bytesDone == this.bytesDone &&
+          other.state == this.state &&
+          other.failureKind == this.failureKind &&
+          other.failureNtStatus == this.failureNtStatus &&
+          other.failureDetail == this.failureDetail &&
+          other.queuePosition == this.queuePosition &&
+          other.createdAt == this.createdAt &&
+          other.startedAt == this.startedAt &&
+          other.finishedAt == this.finishedAt);
+}
+
+class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
+  final Value<String> id;
+  final Value<String> direction;
+  final Value<String> serverId;
+  final Value<String> share;
+  final Value<String> remotePath;
+  final Value<String?> localTarget;
+  final Value<String> fileName;
+  final Value<int?> totalBytes;
+  final Value<DateTime?> remoteModified;
+  final Value<int> bytesDone;
+  final Value<String> state;
+  final Value<String?> failureKind;
+  final Value<String?> failureNtStatus;
+  final Value<String?> failureDetail;
+  final Value<int> queuePosition;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> startedAt;
+  final Value<DateTime?> finishedAt;
+  final Value<int> rowid;
+  const TransferRowsCompanion({
+    this.id = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.share = const Value.absent(),
+    this.remotePath = const Value.absent(),
+    this.localTarget = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.remoteModified = const Value.absent(),
+    this.bytesDone = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureKind = const Value.absent(),
+    this.failureNtStatus = const Value.absent(),
+    this.failureDetail = const Value.absent(),
+    this.queuePosition = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TransferRowsCompanion.insert({
+    required String id,
+    required String direction,
+    required String serverId,
+    required String share,
+    required String remotePath,
+    this.localTarget = const Value.absent(),
+    required String fileName,
+    this.totalBytes = const Value.absent(),
+    this.remoteModified = const Value.absent(),
+    this.bytesDone = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureKind = const Value.absent(),
+    this.failureNtStatus = const Value.absent(),
+    this.failureDetail = const Value.absent(),
+    this.queuePosition = const Value.absent(),
+    required DateTime createdAt,
+    this.startedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       direction = Value(direction),
+       serverId = Value(serverId),
+       share = Value(share),
+       remotePath = Value(remotePath),
+       fileName = Value(fileName),
+       createdAt = Value(createdAt);
+  static Insertable<TransferRow> custom({
+    Expression<String>? id,
+    Expression<String>? direction,
+    Expression<String>? serverId,
+    Expression<String>? share,
+    Expression<String>? remotePath,
+    Expression<String>? localTarget,
+    Expression<String>? fileName,
+    Expression<int>? totalBytes,
+    Expression<DateTime>? remoteModified,
+    Expression<int>? bytesDone,
+    Expression<String>? state,
+    Expression<String>? failureKind,
+    Expression<String>? failureNtStatus,
+    Expression<String>? failureDetail,
+    Expression<int>? queuePosition,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? finishedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (direction != null) 'direction': direction,
+      if (serverId != null) 'server_id': serverId,
+      if (share != null) 'share': share,
+      if (remotePath != null) 'remote_path': remotePath,
+      if (localTarget != null) 'local_target': localTarget,
+      if (fileName != null) 'file_name': fileName,
+      if (totalBytes != null) 'total_bytes': totalBytes,
+      if (remoteModified != null) 'remote_modified': remoteModified,
+      if (bytesDone != null) 'bytes_done': bytesDone,
+      if (state != null) 'state': state,
+      if (failureKind != null) 'failure_kind': failureKind,
+      if (failureNtStatus != null) 'failure_nt_status': failureNtStatus,
+      if (failureDetail != null) 'failure_detail': failureDetail,
+      if (queuePosition != null) 'queue_position': queuePosition,
+      if (createdAt != null) 'created_at': createdAt,
+      if (startedAt != null) 'started_at': startedAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TransferRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? direction,
+    Value<String>? serverId,
+    Value<String>? share,
+    Value<String>? remotePath,
+    Value<String?>? localTarget,
+    Value<String>? fileName,
+    Value<int?>? totalBytes,
+    Value<DateTime?>? remoteModified,
+    Value<int>? bytesDone,
+    Value<String>? state,
+    Value<String?>? failureKind,
+    Value<String?>? failureNtStatus,
+    Value<String?>? failureDetail,
+    Value<int>? queuePosition,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? startedAt,
+    Value<DateTime?>? finishedAt,
+    Value<int>? rowid,
+  }) {
+    return TransferRowsCompanion(
+      id: id ?? this.id,
+      direction: direction ?? this.direction,
+      serverId: serverId ?? this.serverId,
+      share: share ?? this.share,
+      remotePath: remotePath ?? this.remotePath,
+      localTarget: localTarget ?? this.localTarget,
+      fileName: fileName ?? this.fileName,
+      totalBytes: totalBytes ?? this.totalBytes,
+      remoteModified: remoteModified ?? this.remoteModified,
+      bytesDone: bytesDone ?? this.bytesDone,
+      state: state ?? this.state,
+      failureKind: failureKind ?? this.failureKind,
+      failureNtStatus: failureNtStatus ?? this.failureNtStatus,
+      failureDetail: failureDetail ?? this.failureDetail,
+      queuePosition: queuePosition ?? this.queuePosition,
+      createdAt: createdAt ?? this.createdAt,
+      startedAt: startedAt ?? this.startedAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (share.present) {
+      map['share'] = Variable<String>(share.value);
+    }
+    if (remotePath.present) {
+      map['remote_path'] = Variable<String>(remotePath.value);
+    }
+    if (localTarget.present) {
+      map['local_target'] = Variable<String>(localTarget.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (totalBytes.present) {
+      map['total_bytes'] = Variable<int>(totalBytes.value);
+    }
+    if (remoteModified.present) {
+      map['remote_modified'] = Variable<DateTime>(remoteModified.value);
+    }
+    if (bytesDone.present) {
+      map['bytes_done'] = Variable<int>(bytesDone.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (failureKind.present) {
+      map['failure_kind'] = Variable<String>(failureKind.value);
+    }
+    if (failureNtStatus.present) {
+      map['failure_nt_status'] = Variable<String>(failureNtStatus.value);
+    }
+    if (failureDetail.present) {
+      map['failure_detail'] = Variable<String>(failureDetail.value);
+    }
+    if (queuePosition.present) {
+      map['queue_position'] = Variable<int>(queuePosition.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<DateTime>(finishedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('serverId: $serverId, ')
+          ..write('share: $share, ')
+          ..write('remotePath: $remotePath, ')
+          ..write('localTarget: $localTarget, ')
+          ..write('fileName: $fileName, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('remoteModified: $remoteModified, ')
+          ..write('bytesDone: $bytesDone, ')
+          ..write('state: $state, ')
+          ..write('failureKind: $failureKind, ')
+          ..write('failureNtStatus: $failureNtStatus, ')
+          ..write('failureDetail: $failureDetail, ')
+          ..write('queuePosition: $queuePosition, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ServerRowsTable serverRows = $ServerRowsTable(this);
+  late final $TransferRowsTable transferRows = $TransferRowsTable(this);
   late final Index serverRowsSortOrder = Index(
     'server_rows_sort_order',
     'CREATE INDEX server_rows_sort_order ON server_rows (sort_order)',
+  );
+  late final Index transferRowsState = Index(
+    'transfer_rows_state',
+    'CREATE INDEX transfer_rows_state ON transfer_rows (state)',
+  );
+  late final Index transferRowsQueuePosition = Index(
+    'transfer_rows_queue_position',
+    'CREATE INDEX transfer_rows_queue_position ON transfer_rows (queue_position)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -828,8 +1932,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     serverRows,
+    transferRows,
     serverRowsSortOrder,
+    transferRowsState,
+    transferRowsQueuePosition,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'server_rows',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transfer_rows', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$ServerRowsTableCreateCompanionBuilder = ServerRowsCompanion Function({
@@ -864,6 +1981,29 @@ typedef $$ServerRowsTableUpdateCompanionBuilder = ServerRowsCompanion Function({
   Value<int> sortOrder,
   Value<int> rowid,
 });
+
+final class $$ServerRowsTableReferences
+    extends BaseReferences<_$AppDatabase, $ServerRowsTable, ServerRow> {
+  $$ServerRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TransferRowsTable, List<TransferRow>>
+  _transferRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transferRows,
+    aliasName: 'server_rows__id__transfer_rows__server_id',
+  );
+
+  $$TransferRowsTableProcessedTableManager get transferRowsRefs {
+    final manager = $$TransferRowsTableTableManager(
+      $_db,
+      $_db.transferRows,
+    ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transferRowsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$ServerRowsTableFilterComposer
     extends Composer<_$AppDatabase, $ServerRowsTable> {
@@ -938,6 +2078,31 @@ class $$ServerRowsTableFilterComposer
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> transferRowsRefs(
+    Expression<bool> Function($$TransferRowsTableFilterComposer f) f,
+  ) {
+    final $$TransferRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transferRows,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransferRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.transferRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ServerRowsTableOrderingComposer
@@ -1072,6 +2237,31 @@ class $$ServerRowsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> transferRowsRefs<T extends Object>(
+    Expression<T> Function($$TransferRowsTableAnnotationComposer a) f,
+  ) {
+    final $$TransferRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transferRows,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransferRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transferRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ServerRowsTableTableManager
@@ -1085,12 +2275,9 @@ class $$ServerRowsTableTableManager
           $$ServerRowsTableAnnotationComposer,
           $$ServerRowsTableCreateCompanionBuilder,
           $$ServerRowsTableUpdateCompanionBuilder,
-          (
-            ServerRow,
-            BaseReferences<_$AppDatabase, $ServerRowsTable, ServerRow>,
-          ),
+          (ServerRow, $$ServerRowsTableReferences),
           ServerRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool transferRowsRefs})
         > {
   $$ServerRowsTableTableManager(_$AppDatabase db, $ServerRowsTable table)
     : super(
@@ -1171,15 +2358,41 @@ class $$ServerRowsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$ServerRowsTable, ServerRow>(table),
-                  BaseReferences<_$AppDatabase, $ServerRowsTable, ServerRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$ServerRowsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({transferRowsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (transferRowsRefs) db.transferRows],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (transferRowsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ServerRow,
+                      $ServerRowsTable,
+                      TransferRow,
+                      $TransferRowsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ServerRowsTableReferences
+                          ._transferRowsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ServerRowsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).transferRowsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'server_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -1194,9 +2407,589 @@ typedef $$ServerRowsTableProcessedTableManager =
       $$ServerRowsTableAnnotationComposer,
       $$ServerRowsTableCreateCompanionBuilder,
       $$ServerRowsTableUpdateCompanionBuilder,
-      (ServerRow, BaseReferences<_$AppDatabase, $ServerRowsTable, ServerRow>),
+      (ServerRow, $$ServerRowsTableReferences),
       ServerRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool transferRowsRefs})
+    >;
+typedef $$TransferRowsTableCreateCompanionBuilder =
+    TransferRowsCompanion Function({
+      required String id,
+      required String direction,
+      required String serverId,
+      required String share,
+      required String remotePath,
+      Value<String?> localTarget,
+      required String fileName,
+      Value<int?> totalBytes,
+      Value<DateTime?> remoteModified,
+      Value<int> bytesDone,
+      Value<String> state,
+      Value<String?> failureKind,
+      Value<String?> failureNtStatus,
+      Value<String?> failureDetail,
+      Value<int> queuePosition,
+      required DateTime createdAt,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> finishedAt,
+      Value<int> rowid,
+    });
+typedef $$TransferRowsTableUpdateCompanionBuilder =
+    TransferRowsCompanion Function({
+      Value<String> id,
+      Value<String> direction,
+      Value<String> serverId,
+      Value<String> share,
+      Value<String> remotePath,
+      Value<String?> localTarget,
+      Value<String> fileName,
+      Value<int?> totalBytes,
+      Value<DateTime?> remoteModified,
+      Value<int> bytesDone,
+      Value<String> state,
+      Value<String?> failureKind,
+      Value<String?> failureNtStatus,
+      Value<String?> failureDetail,
+      Value<int> queuePosition,
+      Value<DateTime> createdAt,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> finishedAt,
+      Value<int> rowid,
+    });
+
+final class $$TransferRowsTableReferences
+    extends BaseReferences<_$AppDatabase, $TransferRowsTable, TransferRow> {
+  $$TransferRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ServerRowsTable _serverIdTable(_$AppDatabase db) =>
+      db.serverRows.createAlias('transfer_rows__server_id__server_rows__id');
+
+  $$ServerRowsTableProcessedTableManager get serverId {
+    final $_column = $_itemColumn<String>('server_id')!;
+
+    final manager = $$ServerRowsTableTableManager(
+      $_db,
+      $_db.serverRows,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TransferRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $TransferRowsTable> {
+  $$TransferRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get share => $composableBuilder(
+    column: $table.share,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remotePath => $composableBuilder(
+    column: $table.remotePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localTarget => $composableBuilder(
+    column: $table.localTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remoteModified => $composableBuilder(
+    column: $table.remoteModified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bytesDone => $composableBuilder(
+    column: $table.bytesDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get failureKind => $composableBuilder(
+    column: $table.failureKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get failureNtStatus => $composableBuilder(
+    column: $table.failureNtStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get failureDetail => $composableBuilder(
+    column: $table.failureDetail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get queuePosition => $composableBuilder(
+    column: $table.queuePosition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServerRowsTableFilterComposer get serverId {
+    final $$ServerRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.serverRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServerRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.serverRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransferRowsTable> {
+  $$TransferRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get share => $composableBuilder(
+    column: $table.share,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remotePath => $composableBuilder(
+    column: $table.remotePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localTarget => $composableBuilder(
+    column: $table.localTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get remoteModified => $composableBuilder(
+    column: $table.remoteModified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bytesDone => $composableBuilder(
+    column: $table.bytesDone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureKind => $composableBuilder(
+    column: $table.failureKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureNtStatus => $composableBuilder(
+    column: $table.failureNtStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureDetail => $composableBuilder(
+    column: $table.failureDetail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get queuePosition => $composableBuilder(
+    column: $table.queuePosition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServerRowsTableOrderingComposer get serverId {
+    final $$ServerRowsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.serverRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServerRowsTableOrderingComposer(
+            $db: $db,
+            $table: $db.serverRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransferRowsTable> {
+  $$TransferRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get share =>
+      $composableBuilder(column: $table.share, builder: (column) => column);
+
+  GeneratedColumn<String> get remotePath => $composableBuilder(
+    column: $table.remotePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localTarget => $composableBuilder(
+    column: $table.localTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get remoteModified => $composableBuilder(
+    column: $table.remoteModified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bytesDone =>
+      $composableBuilder(column: $table.bytesDone, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get failureKind => $composableBuilder(
+    column: $table.failureKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get failureNtStatus => $composableBuilder(
+    column: $table.failureNtStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get failureDetail => $composableBuilder(
+    column: $table.failureDetail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get queuePosition => $composableBuilder(
+    column: $table.queuePosition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  $$ServerRowsTableAnnotationComposer get serverId {
+    final $$ServerRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.serverRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServerRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.serverRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TransferRowsTable,
+          TransferRow,
+          $$TransferRowsTableFilterComposer,
+          $$TransferRowsTableOrderingComposer,
+          $$TransferRowsTableAnnotationComposer,
+          $$TransferRowsTableCreateCompanionBuilder,
+          $$TransferRowsTableUpdateCompanionBuilder,
+          (TransferRow, $$TransferRowsTableReferences),
+          TransferRow,
+          PrefetchHooks Function({bool serverId})
+        > {
+  $$TransferRowsTableTableManager(_$AppDatabase db, $TransferRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransferRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransferRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransferRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<String> share = const Value.absent(),
+                Value<String> remotePath = const Value.absent(),
+                Value<String?> localTarget = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime?> remoteModified = const Value.absent(),
+                Value<int> bytesDone = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> failureKind = const Value.absent(),
+                Value<String?> failureNtStatus = const Value.absent(),
+                Value<String?> failureDetail = const Value.absent(),
+                Value<int> queuePosition = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransferRowsCompanion(
+                id: id,
+                direction: direction,
+                serverId: serverId,
+                share: share,
+                remotePath: remotePath,
+                localTarget: localTarget,
+                fileName: fileName,
+                totalBytes: totalBytes,
+                remoteModified: remoteModified,
+                bytesDone: bytesDone,
+                state: state,
+                failureKind: failureKind,
+                failureNtStatus: failureNtStatus,
+                failureDetail: failureDetail,
+                queuePosition: queuePosition,
+                createdAt: createdAt,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String direction,
+                required String serverId,
+                required String share,
+                required String remotePath,
+                Value<String?> localTarget = const Value.absent(),
+                required String fileName,
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime?> remoteModified = const Value.absent(),
+                Value<int> bytesDone = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> failureKind = const Value.absent(),
+                Value<String?> failureNtStatus = const Value.absent(),
+                Value<String?> failureDetail = const Value.absent(),
+                Value<int> queuePosition = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransferRowsCompanion.insert(
+                id: id,
+                direction: direction,
+                serverId: serverId,
+                share: share,
+                remotePath: remotePath,
+                localTarget: localTarget,
+                fileName: fileName,
+                totalBytes: totalBytes,
+                remoteModified: remoteModified,
+                bytesDone: bytesDone,
+                state: state,
+                failureKind: failureKind,
+                failureNtStatus: failureNtStatus,
+                failureDetail: failureDetail,
+                queuePosition: queuePosition,
+                createdAt: createdAt,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TransferRowsTable, TransferRow>(table),
+                  $$TransferRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({serverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (serverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.serverId,
+                        referencedTable: $$TransferRowsTableReferences
+                            ._serverIdTable(db),
+                        referencedColumn: $$TransferRowsTableReferences
+                            ._serverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TransferRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TransferRowsTable,
+      TransferRow,
+      $$TransferRowsTableFilterComposer,
+      $$TransferRowsTableOrderingComposer,
+      $$TransferRowsTableAnnotationComposer,
+      $$TransferRowsTableCreateCompanionBuilder,
+      $$TransferRowsTableUpdateCompanionBuilder,
+      (TransferRow, $$TransferRowsTableReferences),
+      TransferRow,
+      PrefetchHooks Function({bool serverId})
     >;
 
 class $AppDatabaseManager {
@@ -1204,4 +2997,6 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$ServerRowsTableTableManager get serverRows =>
       $$ServerRowsTableTableManager(_db, _db.serverRows);
+  $$TransferRowsTableTableManager get transferRows =>
+      $$TransferRowsTableTableManager(_db, _db.transferRows);
 }

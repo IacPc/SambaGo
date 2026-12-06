@@ -1,0 +1,679 @@
+/// Runs the transfer queue: what is allowed to start, and what happens next.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:logging/logging.dart';
+import 'package:samba_go/core/result.dart';
+import 'package:samba_go/features/transfers/application/download_destination.dart';
+import 'package:samba_go/features/transfers/application/download_worker.dart';
+import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
+import 'package:samba_go/features/transfers/data/transfer_repository.dart';
+import 'package:samba_go/features/transfers/domain/transfer_item.dart';
+import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
+import 'package:samba_go/smb/cancel_token.dart';
+import 'package:samba_go/smb/smb_failure.dart';
+import 'package:samba_go/smb/smb_repository.dart';
+
+/// A live view of one running item, for the UI and the notification.
+final class RunningTransfer {
+  /// Creates a snapshot of a running item.
+  const new({required this.item, required this.rate});
+
+  /// The item as the worker last reported it.
+  final TransferItem item;
+
+  /// Its smoothed rate and ETA.
+  final TransferRate rate;
+}
+
+/// Everything the app bar's compact indicator needs, in one value.
+final class QueueSnapshot {
+  /// Creates a snapshot.
+  const new({
+    required this.running,
+    required this.queued,
+    required this.waitingForNetwork,
+    required this.paused,
+    required this.failed,
+    required this.bytesDone,
+    required this.bytesTotal,
+    required this.combinedRate,
+  });
+
+  /// Nothing in the queue at all.
+  static const QueueSnapshot idle = QueueSnapshot(
+    running: [],
+    queued: 0,
+    waitingForNetwork: 0,
+    paused: 0,
+    failed: 0,
+    bytesDone: 0,
+    bytesTotal: 0,
+    combinedRate: 0,
+  );
+
+  /// The items moving bytes now.
+  final List<RunningTransfer> running;
+
+  /// How many are waiting for a slot.
+  final int queued;
+
+  /// How many are stopped for want of a network.
+  final int waitingForNetwork;
+
+  /// How many the user paused.
+  final int paused;
+
+  /// How many failed and could be retried.
+  final int failed;
+
+  /// Bytes transferred across every unfinished item.
+  final int bytesDone;
+
+  /// Bytes expected across every unfinished item whose size is known.
+  final int bytesTotal;
+
+  /// The sum of the running items' rates.
+  final double combinedRate;
+
+  /// Whether anything is happening worth showing an indicator for.
+  bool get isBusy => running.isNotEmpty || queued > 0 || waitingForNetwork > 0;
+
+  /// Whether there is anything at all to report.
+  bool get isEmpty => !isBusy && paused == 0 && failed == 0;
+
+  /// Overall progress from 0 to 1, or `null` when no size is known.
+  double? get fraction =>
+      bytesTotal > 0 ? (bytesDone / bytesTotal).clamp(0.0, 1.0) : null;
+
+  /// How many items are not finished.
+  int get activeCount =>
+      running.length + queued + waitingForNetwork + paused + failed;
+}
+
+/// Schedules and runs transfers.
+///
+/// Owns the decision of what runs and what happens when something stops. It
+/// does not own the bytes -- [DownloadWorker] does -- and it does not own the
+/// foreground service, which starts and stops it.
+class TransferQueue {
+  /// Creates a queue.
+  new({
+    required this.repository,
+    required this.sessions,
+    required this.partDirectory,
+    required this.destination,
+    this.concurrency = defaultConcurrency,
+    Connectivity? connectivity,
+    DownloadWorker Function(TransferQueueWorkerRequest)? workerFactory,
+  }) : _connectivity = connectivity ?? Connectivity(),
+       _workerFactory = workerFactory ?? _defaultWorkerFactory;
+
+  /// Section 4.3: "default concurrency 2 (configurable)".
+  ///
+  /// Two, not more: a single SMB server is usually one spinning disk or one
+  /// NAS CPU, and a third parallel read mostly makes all three slower while
+  /// multiplying the connections the server has to hold.
+  static const defaultConcurrency = 2;
+
+  /// The persistent queue.
+  final TransferRepository repository;
+
+  /// Where SMB sessions come from.
+  final TransferSessions sessions;
+
+  /// The app-private directory holding `.part` files.
+  final Directory partDirectory;
+
+  /// How many items may run at once.
+  final int concurrency;
+
+  /// Builds the destination a finished download is published to.
+  ///
+  /// A factory rather than an instance: on Android the destination depends
+  /// on a user choice (MediaStore or a SAF folder) that can change between
+  /// one transfer and the next.
+  final DownloadDestination Function() destination;
+
+  final Connectivity _connectivity;
+  final DownloadWorker Function(TransferQueueWorkerRequest) _workerFactory;
+
+  final Map<String, _ActiveTransfer> _active = <String, _ActiveTransfer>{};
+  final Set<Future<void>> _inFlight = <Future<void>>{};
+  final StreamController<QueueSnapshot> _snapshots =
+      StreamController<QueueSnapshot>.broadcast();
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
+  var _started = false;
+  var _pumping = false;
+  var _hasNetwork = true;
+  var _sawFirstConnectivityEvent = false;
+
+  static final _log = Logger('transfers.queue');
+
+  /// Snapshots for the UI, emitted whenever anything changes.
+  Stream<QueueSnapshot> get snapshots => _snapshots.stream;
+
+  /// How many items are running right now.
+  int get runningCount => _active.length;
+
+  /// Whether the queue has been started.
+  bool get isStarted => _started;
+
+  /// Starts the queue, recovering anything a previous process left running.
+  ///
+  /// Idempotent, because the foreground service may be asked to start while
+  /// it is already up.
+  Future<void> start() async {
+    if (_started) return;
+    _started = true;
+
+    // Before anything else: rows still marked `running` belong to a process
+    // that no longer exists. Section 4.3's acceptance test -- kill the app
+    // mid-download, relaunch, resume from the offset -- is this line.
+    final recovered = await repository.recoverInterrupted();
+    if (recovered > 0) {
+      _log.info('recovered $recovered interrupted transfer(s)');
+    }
+
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
+      _onConnectivityChanged,
+    );
+    await _pump();
+  }
+
+  /// Stops scheduling and pauses whatever is running.
+  ///
+  /// Used by `Service.onTimeout`, which has seconds to checkpoint and get
+  /// out: section 6.2 requires the queue to be left in a state the user can
+  /// resume from, not abandoned mid-write.
+  Future<void> stop({
+    TransferState leaveRunningAs = TransferState.paused,
+  }) async {
+    _started = false;
+    await _connectivitySubscription?.cancel();
+    _connectivitySubscription = null;
+
+    final active = _active.values.toList();
+    for (final transfer in active) {
+      transfer
+        ..stoppedByQueue = true
+        ..cancel.cancel();
+      await repository.transition(transfer.item.id, leaveRunningAs);
+    }
+
+    // Wait for the cancelled workers to actually leave. Without this, a
+    // worker still inside a read goes on reporting progress after the queue
+    // believes it has stopped -- on Android a database write racing process
+    // death, and in a test a write to a database the test has closed.
+    //
+    // Bounded, because `Service.onTimeout` has seconds, not minutes: a
+    // worker wedged in a socket read must not hold up a shutdown the
+    // platform is about to force anyway.
+    if (_inFlight.isNotEmpty) {
+      await Future.wait(_inFlight.toList()).timeout(
+        stopGrace,
+        onTimeout: () {
+          _log.warning('gave up waiting for a worker to stop');
+          return const <void>[];
+        },
+      );
+    }
+
+    _active.clear();
+    _inFlight.clear();
+    await sessions.closeAll();
+    _emit();
+  }
+
+  /// How long [stop] waits for cancelled workers before giving up.
+  static const stopGrace = Duration(seconds: 5);
+
+  /// Releases everything. The queue cannot be restarted afterwards.
+  Future<void> dispose() async {
+    await stop();
+    await _snapshots.close();
+  }
+
+  /// Adds a download for [fileName] at [remotePath] on [serverId].
+  Future<TransferItem> enqueueDownload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    int? totalBytes,
+    DateTime? remoteModified,
+  }) async {
+    final item = await repository.enqueue(
+      TransferItem(
+        id: repository.newId(),
+        direction: TransferDirection.download,
+        serverId: serverId,
+        share: share,
+        remotePath: remotePath,
+        fileName: fileName,
+        totalBytes: totalBytes,
+        remoteModified: remoteModified,
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _pump();
+    return item;
+  }
+
+  /// Pauses [id], stopping it mid-transfer if it is running.
+  Future<void> pause(String id) async {
+    _active[id]
+      ?..stoppedByQueue = true
+      ..cancel.cancel();
+    await repository.transition(id, TransferState.paused);
+    // The worker's own completion will clear it from `_active` and pump; if
+    // it was not running, pump now so a freed slot is used.
+    if (!_active.containsKey(id)) await _pump();
+    _emit();
+  }
+
+  /// Returns [id] to the queue.
+  Future<void> resume(String id) async {
+    await repository.transition(id, TransferState.queued);
+    await _pump();
+  }
+
+  /// Retries a failed [id]. The same move as [resume], named for the UI.
+  Future<void> retry(String id) => resume(id);
+
+  /// Cancels [id] and discards its partial file.
+  Future<void> cancel(String id) async {
+    _active[id]
+      ?..stoppedByQueue = true
+      ..cancel.cancel();
+    final item = await repository.load(id);
+    await repository.transition(id, TransferState.cancelled);
+    if (item != null) {
+      // Section 4.3: cancelling leaves no partial file behind.
+      await DownloadWorker.discardPartialIn(partDirectory, item.id);
+    }
+    if (!_active.containsKey(id)) await _pump();
+    _emit();
+  }
+
+  /// Pauses everything that is running or waiting.
+  Future<void> pauseAll() async {
+    final items = await repository.loadAll();
+    for (final item in items) {
+      if (item.state == TransferState.running ||
+          item.state == TransferState.queued ||
+          item.state == TransferState.waitingForNetwork) {
+        await pause(item.id);
+      }
+    }
+  }
+
+  /// Resumes everything the user paused, and retries what failed.
+  Future<void> resumeAll() async {
+    final items = await repository.loadAll();
+    for (final item in items) {
+      if (item.state.isResumable) await resume(item.id);
+    }
+  }
+
+  /// Cancels everything that has not finished.
+  Future<void> cancelAll() async {
+    final items = await repository.loadAll();
+    for (final item in items) {
+      if (!item.state.isTerminal) await cancel(item.id);
+    }
+  }
+
+  /// Fills free slots with queued items, oldest first.
+  ///
+  /// Serialised by [_pumping]: several things call this at once -- a worker
+  /// finishing, the user enqueuing, connectivity returning -- and two
+  /// concurrent pumps would both see the same free slot and start the same
+  /// item twice.
+  Future<void> _pump() async {
+    if (!_started || _pumping) return;
+    _pumping = true;
+    try {
+      while (_active.length < concurrency) {
+        if (!_hasNetwork) break;
+        final items = await repository.loadAll();
+        final next = items.firstWhereOrNull(
+          (i) => i.state.isRunnable && !_active.containsKey(i.id),
+        );
+        if (next == null) break;
+
+        final started = await repository.transition(
+          next.id,
+          TransferState.running,
+        );
+        if (started == null) continue; // lost a race; try the next one.
+        _begin(started);
+      }
+    } finally {
+      _pumping = false;
+    }
+    _emit();
+  }
+
+  /// Starts [item] running, and arranges for what happens when it stops.
+  void _begin(TransferItem item) {
+    final cancel = CancelToken();
+    final tracker = TransferRateTracker();
+    final active = _ActiveTransfer(
+      item: item,
+      cancel: cancel,
+      tracker: tracker,
+    );
+    _active[item.id] = active;
+
+    // Not awaited here: the pump's job is to fill slots, and a worker runs
+    // for as long as the file takes. Its completion drives the next pump
+    // instead. It is *tracked*, though, so `stop` can wait for it to leave
+    // rather than letting a half-finished worker write to the database
+    // afterwards.
+    late Future<void> run;
+    run = _run(active).whenComplete(() => _inFlight.remove(run));
+    _inFlight.add(run);
+  }
+
+  Future<void> _run(_ActiveTransfer active) async {
+    final item = active.item;
+    try {
+      final session = await sessions.sessionFor(item.serverId, item.share);
+      if (session case Err(:final failure)) {
+        await _finishWithFailure(item, failure, active: active);
+        return;
+      }
+
+      final worker = _workerFactory(
+        TransferQueueWorkerRequest(
+          session: (session as Ok<SmbRepository>).value,
+          destination: destination(),
+          partDirectory: partDirectory,
+          tracker: active.tracker,
+        ),
+      );
+
+      final result = await worker.run(
+        item,
+        cancel: active.cancel,
+        onProgress: (bytesDone, total, rate) {
+          active
+            ..item = active.item.copyWith(
+              bytesDone: bytesDone,
+              totalBytes: total ?? active.item.totalBytes,
+            )
+            ..rate = rate;
+          // Dropped once the queue has stopped or this item has left it.
+          // The alternative is a write arriving after shutdown, and a lost
+          // progress update only costs re-reading the bytes since the last
+          // flush.
+          if (_started && _active.containsKey(item.id)) {
+            unawaited(
+              repository
+                  .recordProgress(item.id, bytesDone)
+                  .catchError((Object e) => _log.fine('dropped progress: $e')),
+            );
+          }
+          _emit();
+        },
+      );
+
+      switch (result) {
+        case Ok(:final value):
+          await repository.save(value.item);
+          _log.info('completed ${_short(item.id)}');
+        case Err(:final failure):
+          await _finishWithFailure(item, failure, active: active);
+      }
+    } on Object catch (error, stack) {
+      // A worker must never take the queue down with it. Without this, one
+      // unexpected exception stops every other transfer too.
+      _log.severe('transfer ${_short(item.id)} threw', error, stack);
+      await _finishWithFailure(
+        item,
+        SmbFailure.of(
+          SmbFailureKind.unknown,
+          technicalDetail: error.runtimeType.toString(),
+        ),
+        active: active,
+      );
+    } finally {
+      _active.remove(item.id);
+      await _pump();
+    }
+  }
+
+  /// Records why [item] stopped, distinguishing the cases the user can fix.
+  Future<void> _finishWithFailure(
+    TransferItem item,
+    Failure failure, {
+    required _ActiveTransfer active,
+  }) async {
+    // The queue itself stopped this worker, for the user or for a shutdown.
+    // Whoever did that already recorded the state, and may have been
+    // overtaken since -- a pause followed by a resume. Writing a state here
+    // would overwrite a newer decision with a stale one.
+    if (active.stoppedByQueue) return;
+
+    if (failure is CancelledFailure) {
+      // Cancelled without the queue asking, so the token fired from
+      // somewhere else. Treat it as a pause the user can resume from rather
+      // than as an error they have to understand.
+      await repository.transition(item.id, TransferState.paused);
+      return;
+    }
+
+    // Losing the network is not a failure the user should have to retry by
+    // hand. Section 4.3's acceptance test is that airplane mode shows
+    // "waiting for network" and then resumes automatically.
+    if (_isNetworkFailure(failure)) {
+      await repository.transition(item.id, TransferState.waitingForNetwork);
+      return;
+    }
+
+    final smb = failure is SmbFailure
+        ? failure
+        : SmbFailure.of(
+            SmbFailureKind.unknown,
+            technicalDetail: failure.technicalDetail ?? failure.message,
+          );
+    await repository.transition(item.id, TransferState.failed, failure: smb);
+  }
+
+  static bool _isNetworkFailure(Failure failure) =>
+      failure is SmbFailure &&
+      switch (failure.kind) {
+        SmbFailureKind.hostUnreachable ||
+        SmbFailureKind.connectionLost ||
+        SmbFailureKind.timeout ||
+        SmbFailureKind.hostNotFound => true,
+        _ => false,
+      };
+
+  void _onConnectivityChanged(List<ConnectivityResult> results) {
+    final hasNetwork =
+        results.isNotEmpty && results.any((r) => r != ConnectivityResult.none);
+
+    // The first event is the current state, not a change. Acting on it would
+    // stop every transfer the moment the queue starts.
+    if (!_sawFirstConnectivityEvent) {
+      _sawFirstConnectivityEvent = true;
+      _hasNetwork = hasNetwork;
+      return;
+    }
+    if (hasNetwork == _hasNetwork) return;
+    _hasNetwork = hasNetwork;
+
+    if (!hasNetwork) {
+      _log.info('network lost; parking transfers');
+      unawaited(_parkForNetwork());
+    } else {
+      _log.info('network back; resuming transfers');
+      unawaited(_resumeAfterNetwork());
+    }
+  }
+
+  Future<void> _parkForNetwork() async {
+    for (final transfer in _active.values.toList()) {
+      transfer
+        ..stoppedByQueue = true
+        ..cancel.cancel();
+      await repository.transition(
+        transfer.item.id,
+        TransferState.waitingForNetwork,
+      );
+    }
+    // Queued items too: leaving them `queued` would have the pump start them
+    // immediately and fail each one in turn.
+    final items = await repository.loadAll();
+    for (final item in items) {
+      if (item.state == TransferState.queued) {
+        await repository.transition(item.id, TransferState.waitingForNetwork);
+      }
+    }
+    _emit();
+  }
+
+  Future<void> _resumeAfterNetwork() async {
+    final items = await repository.loadAll();
+    for (final item in items) {
+      if (item.state == TransferState.waitingForNetwork) {
+        await repository.transition(item.id, TransferState.queued);
+      }
+    }
+    await _pump();
+  }
+
+  void _emit() {
+    if (_snapshots.isClosed) return;
+    unawaited(
+      _buildSnapshot()
+          .then((s) {
+            if (!_snapshots.isClosed) _snapshots.add(s);
+          })
+          // Same reasoning as the progress write: a snapshot built while the
+          // queue shuts down is not worth an unhandled error.
+          .catchError((Object e) => _log.fine('dropped a snapshot: $e')),
+    );
+  }
+
+  Future<QueueSnapshot> _buildSnapshot() async {
+    final items = await repository.loadAll();
+    var queued = 0;
+    var waiting = 0;
+    var paused = 0;
+    var failed = 0;
+    var bytesDone = 0;
+    var bytesTotal = 0;
+
+    for (final item in items) {
+      if (item.state.isTerminal) continue;
+      switch (item.state) {
+        case TransferState.queued:
+          queued++;
+        case TransferState.waitingForNetwork:
+          waiting++;
+        case TransferState.paused:
+          paused++;
+        case TransferState.failed:
+          failed++;
+        case TransferState.running:
+        case TransferState.completed:
+        case TransferState.cancelled:
+          break;
+      }
+      // Live progress for a running item comes from the worker, which is
+      // ahead of the database between flushes.
+      final live = _active[item.id]?.item;
+      bytesDone += live?.bytesDone ?? item.bytesDone;
+      bytesTotal += live?.totalBytes ?? item.totalBytes ?? 0;
+    }
+
+    final running = _active.values
+        .map((a) => RunningTransfer(item: a.item, rate: a.rate))
+        .toList();
+
+    return QueueSnapshot(
+      running: running,
+      queued: queued,
+      waitingForNetwork: waiting,
+      paused: paused,
+      failed: failed,
+      bytesDone: bytesDone,
+      bytesTotal: bytesTotal,
+      combinedRate: running.fold(0, (sum, r) => sum + r.rate.bytesPerSecond),
+    );
+  }
+
+  static DownloadWorker _defaultWorkerFactory(
+    TransferQueueWorkerRequest request,
+  ) => DownloadWorker(
+    session: request.session,
+    destination: request.destination,
+    partDirectory: request.partDirectory,
+    rateTracker: request.tracker,
+  );
+
+  static String _short(String id) =>
+      id.length <= 8 ? id : '${id.substring(0, 8)}...';
+}
+
+/// What the queue hands a worker factory.
+///
+/// A class rather than four positional arguments, so a test substituting a
+/// worker can read what it is being given.
+final class TransferQueueWorkerRequest {
+  /// Creates a request.
+  const new({
+    required this.session,
+    required this.destination,
+    required this.partDirectory,
+    required this.tracker,
+  });
+
+  /// The SMB session to read through.
+  final SmbRepository session;
+
+  /// Where the finished file is published.
+  final DownloadDestination destination;
+
+  /// The app-private `.part` directory.
+  final Directory partDirectory;
+
+  /// The rate tracker whose readings the queue publishes.
+  final TransferRateTracker tracker;
+}
+
+/// A running item, with the state the queue keeps about it.
+final class _ActiveTransfer {
+  new({required this.item, required this.cancel, required this.tracker});
+
+  TransferItem item;
+  final CancelToken cancel;
+  final TransferRateTracker tracker;
+  TransferRate rate = TransferRate.unknown;
+
+  /// Set when the queue cancelled this worker on the user's behalf.
+  ///
+  /// The worker then reports a cancellation, and the queue must not record a
+  /// state for it: whoever cancelled already did, and by the time the worker
+  /// exits the user may have moved the item on again. Without this flag a
+  /// pause followed quickly by a resume ended with the exiting worker
+  /// writing `paused` over the user's `queued`, and the transfer never
+  /// restarted.
+  bool stoppedByQueue = false;
+}
+
+extension<T> on Iterable<T> {
+  T? firstWhereOrNull(bool Function(T element) test) {
+    for (final element in this) {
+      if (test(element)) return element;
+    }
+    return null;
+  }
+}
