@@ -88,10 +88,7 @@ void main() {
         final parsed = RangeParser.parse('bytes=0-1,500-599', total);
         expect(parsed.outcome, RangeOutcome.satisfiable);
         expect(parsed.isMultiRange, isTrue);
-        expect(parsed.ranges, const [
-          ByteRange(0, 1),
-          ByteRange(500, 599),
-        ]);
+        expect(parsed.ranges, const [ByteRange(0, 1), ByteRange(500, 599)]);
       });
 
       test('serves the first range, which is the documented choice', () {
@@ -120,9 +117,10 @@ void main() {
       });
 
       test('too many ranges is refused outright', () {
-        final many =
-            List.generate(RangeParser.maxRanges + 1, (i) => '$i-$i')
-                .join(',');
+        final many = List.generate(
+          RangeParser.maxRanges + 1,
+          (i) => '$i-$i',
+        ).join(',');
         expect(
           RangeParser.parse('bytes=$many', total).outcome,
           RangeOutcome.malformed,

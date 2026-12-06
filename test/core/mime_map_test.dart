@@ -40,10 +40,7 @@ void main() {
       // A wildcard is fine on an Android intent but illegal in a header.
       expect(MimeMap.contentType('a.unknownext'), MimeMap.octetStream);
       expect(MimeMap.contentType('README'), MimeMap.octetStream);
-      expect(
-        MimeMap.contentType('a.xyz'),
-        isNot(MimeMap.genericVideo),
-      );
+      expect(MimeMap.contentType('a.xyz'), isNot(MimeMap.genericVideo));
     });
 
     test('maps images and subtitles', () {

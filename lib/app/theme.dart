@@ -14,19 +14,16 @@ abstract final class AppTheme {
 
   /// The dark theme, from [dynamicScheme] when the platform supplied one.
   static ThemeData dark([ColorScheme? dynamicScheme]) => _build(
-        dynamicScheme ??
-            ColorScheme.fromSeed(
-              seedColor: seed,
-              brightness: Brightness.dark,
-            ),
-      );
+    dynamicScheme ??
+        ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+  );
 
   static ThemeData _build(ColorScheme scheme) => ThemeData(
-        colorScheme: scheme,
-        // Section 8 requires 48dp touch targets throughout.
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-        visualDensity: VisualDensity.standard,
-        appBarTheme: const AppBarTheme(centerTitle: false),
-        listTileTheme: const ListTileThemeData(minVerticalPadding: 12),
-      );
+    colorScheme: scheme,
+    // Section 8 requires 48dp touch targets throughout.
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    appBarTheme: const AppBarTheme(centerTitle: false),
+    listTileTheme: const ListTileThemeData(minVerticalPadding: 12),
+  );
 }

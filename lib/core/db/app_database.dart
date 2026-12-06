@@ -1,0 +1,120 @@
+/// The local database: saved servers now, the transfer queue from M2.
+library;
+
+import 'dart:io' show File;
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:samba_go/smb/smb_repository.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+part 'app_database.g.dart';
+
+/// Saved server profiles.
+///
+/// There is no password column, and there never will be one: section 5 allows
+/// credentials in the Keychain or the Android Keystore only. `CredentialStore`
+/// holds them, keyed by [ServerRows.id].
+@TableIndex(name: 'server_rows_sort_order', columns: {#sortOrder})
+class ServerRows extends Table {
+  /// A stable identifier, also the secure-storage key for the password.
+  ///
+  /// Deliberately not an auto-increment integer. The id is the name of a
+  /// Keystore entry, so it has to survive export, re-import and any future
+  /// re-numbering of rows; a row id that a database could reassign would
+  /// eventually point at someone else's password.
+  TextColumn get id => text()();
+
+  /// The user's label for this server.
+  TextColumn get displayName => text().withDefault(const Constant(''))();
+
+  /// Hostname, `.local` name, or IPv4/IPv6 literal.
+  TextColumn get host => text()();
+
+  /// TCP port; 445 unless the user changed it.
+  IntColumn get port =>
+      integer().withDefault(const Constant(SmbTarget.defaultPort))();
+
+  /// NTLM domain or workgroup, when the server wants one.
+  TextColumn get domain => text().nullable()();
+
+  /// The account to authenticate as. Null for a guest profile.
+  TextColumn get username => text().nullable()();
+
+  /// Whether to connect anonymously.
+  BoolColumn get useGuest => boolean().withDefault(const Constant(false))();
+
+  /// The share to open on connecting, when the user named one.
+  TextColumn get defaultShare => text().nullable()();
+
+  /// The lowest SMB dialect this profile will accept, by [SmbDialect.wireName].
+  ///
+  /// Stored as the wire name rather than the enum's index, because an index is
+  /// a promise about declaration order that a later edit would quietly break.
+  TextColumn get minimumDialect =>
+      text().withDefault(Constant(SmbDialect.smb2.wireName))();
+
+  /// Whether to require SMB signing. On by default, per section 5.
+  BoolColumn get signing => boolean().withDefault(const Constant(true))();
+
+  /// Whether to require SMB3 encryption.
+  BoolColumn get encryption => boolean().withDefault(const Constant(false))();
+
+  /// Whether to show `$` administrative shares in the share list.
+  BoolColumn get showAdministrativeShares =>
+      boolean().withDefault(const Constant(false))();
+
+  /// The user's chosen position in the list.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The app's drift database.
+@DriftDatabase(tables: [ServerRows])
+class AppDatabase extends _$AppDatabase {
+  /// Opens the database over [e].
+  new(super.e);
+
+  /// Opens the real on-disk database in the app's support directory.
+  ///
+  /// The support directory rather than documents: these rows are app state,
+  /// not user files, and on iOS the documents directory is visible to the
+  /// user through file sharing.
+  factory open() => AppDatabase(
+    LazyDatabase(() async {
+      final dir = await getApplicationSupportDirectory();
+      return NativeDatabase.createInBackground(
+        File(p.join(dir.path, 'sambago.sqlite')),
+      );
+    }),
+  );
+
+  /// Opens a throwaway in-memory database, for tests.
+  factory memory() => AppDatabase(NativeDatabase.memory());
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      // Enforced per connection rather than per schema: SQLite defaults
+      // foreign keys *off* and the setting does not persist in the file, so
+      // it has to be set every time the database is opened. There are no
+      // references yet, but M2's transfer queue points at these rows and the
+      // pragma has to already be in place when it does.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  /// Whether sqlite3 could be loaded at all, with its version.
+  ///
+  /// `sqlite3` ships its own prebuilt library, so a failure here means the
+  /// native asset did not make it into the bundle -- which is a packaging
+  /// problem, not a database one, and worth distinguishing in diagnostics.
+  static String get sqliteVersion => sqlite3.version.libVersion;
+}

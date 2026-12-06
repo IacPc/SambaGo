@@ -31,19 +31,16 @@ final class FakeNode {
     DateTime? modified,
     this.isHidden = false,
     this.isReadOnly = false,
-  })  : type = SmbEntryType.file,
-        modified = modified ?? DateTime.utc(2026);
+  }) : type = SmbEntryType.file,
+       modified = modified ?? DateTime.utc(2026);
 
   /// Creates a file node holding [text] encoded as UTF-8.
-  new text(
-    String text, {
-    DateTime? modified,
-    bool isHidden = false,
-  }) : this.file(
-          bytes: Uint8List.fromList(utf8.encode(text)),
-          modified: modified,
-          isHidden: isHidden,
-        );
+  new text(String text, {DateTime? modified, bool isHidden = false})
+    : this.file(
+        bytes: Uint8List.fromList(utf8.encode(text)),
+        modified: modified,
+        isHidden: isHidden,
+      );
 
   /// Creates a file node of [size] bytes filled with a repeating pattern.
   ///
@@ -60,11 +57,11 @@ final class FakeNode {
 
   /// Creates a directory node.
   new directory({DateTime? modified})
-      : type = SmbEntryType.directory,
-        bytes = _empty,
-        isHidden = false,
-        isReadOnly = false,
-        modified = modified ?? DateTime.utc(2026);
+    : type = SmbEntryType.directory,
+      bytes = _empty,
+      isHidden = false,
+      isReadOnly = false,
+      modified = modified ?? DateTime.utc(2026);
 
   static final Uint8List _empty = Uint8List(0);
 
@@ -114,7 +111,8 @@ final class FakeReadRecord {
   bool completed = false;
 
   @override
-  String toString() => 'FakeReadRecord($path @$offset +$requestedLength, '
+  String toString() =>
+      'FakeReadRecord($path @$offset +$requestedLength, '
       'delivered: $bytesDelivered, cancelled: $wasCancelled)';
 }
 
@@ -221,8 +219,7 @@ class FakeSmbRepository implements SmbRepository {
   FakeNode? nodeAt(SmbPath path) =>
       path.isRoot ? FakeNode.directory() : _nodes[_key(path)];
 
-  static String _key(SmbPath path) =>
-      SmbPath.normalizeName(path.libraryPath);
+  static String _key(SmbPath path) => SmbPath.normalizeName(path.libraryPath);
 
   // --------------------------------------------------------------- repository
 
@@ -230,24 +227,22 @@ class FakeSmbRepository implements SmbRepository {
   Future<ConnectionReport> testConnection(
     SmbTarget target, {
     CancelToken? cancel,
-  }) async =>
-      const ConnectionReport.success(
-        negotiatedDialect: '3.1.1',
-        signed: true,
-        encrypted: false,
-        elapsed: Duration(milliseconds: 1),
-      );
+  }) async => const ConnectionReport.success(
+    negotiatedDialect: '3.1.1',
+    signed: true,
+    encrypted: false,
+    elapsed: Duration(milliseconds: 1),
+  );
 
   @override
   Future<Result<List<SmbShare>>> listShares(
     SmbTarget target, {
     CancelToken? cancel,
-  }) async =>
-      const Ok([
-        SmbShare(name: 'public', type: SmbShareType.disk),
-        SmbShare(name: 'private', type: SmbShareType.disk),
-        SmbShare(name: r'IPC$', type: SmbShareType.ipc),
-      ]);
+  }) async => const Ok([
+    SmbShare(name: 'public', type: SmbShareType.disk),
+    SmbShare(name: 'private', type: SmbShareType.disk),
+    SmbShare(name: r'IPC$', type: SmbShareType.ipc),
+  ]);
 
   @override
   Future<Result<List<SmbEntry>>> listDirectory(
@@ -313,9 +308,7 @@ class FakeSmbRepository implements SmbRepository {
 
   @override
   Future<Result<SmbShareSpace>> shareSpace({CancelToken? cancel}) async =>
-      const Ok(
-        SmbShareSpace(totalBytes: 1 << 40, freeBytes: 1 << 39),
-      );
+      const Ok(SmbShareSpace(totalBytes: 1 << 40, freeBytes: 1 << 39));
 
   @override
   Stream<Uint8List> openRead(
@@ -389,8 +382,11 @@ class FakeSmbRepository implements SmbRepository {
         }
 
         final take = (end - position).clamp(0, chunkSize);
-        final chunk =
-            Uint8List.sublistView(node.bytes, position, position + take);
+        final chunk = Uint8List.sublistView(
+          node.bytes,
+          position,
+          position + take,
+        );
         // Counted before the `yield`, not after: `yield` hands the chunk to
         // the listener and only then suspends, so a listener that cancels at
         // that point has still received these bytes. Counting afterwards
@@ -410,10 +406,7 @@ class FakeSmbRepository implements SmbRepository {
   }
 
   @override
-  Future<Result<Uint8List>> readAll(
-    SmbPath path, {
-    CancelToken? cancel,
-  }) async {
+  Future<Result<Uint8List>> readAll(SmbPath path, {CancelToken? cancel}) async {
     final node = nodeAt(path);
     if (node == null || node.type != SmbEntryType.file) {
       return Err(SmbFailure.of(SmbFailureKind.notFound));

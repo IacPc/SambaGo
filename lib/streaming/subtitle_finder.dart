@@ -74,9 +74,7 @@ abstract final class SubtitleFinder {
       final foldedStem = _fold(subtitleStem);
 
       if (foldedStem == folded) {
-        exact.add(
-          SubtitleMatch(entry: entry, language: null, isExact: true),
-        );
+        exact.add(SubtitleMatch(entry: entry, language: null, isExact: true));
         continue;
       }
       // `movie.it.srt`: the stem is `movie.it`, so strip one more segment.
@@ -84,9 +82,7 @@ abstract final class SubtitleFinder {
       final tag = subtitleStem.substring(stem.length + 1);
       if (tag.isEmpty || tag.length > maxLanguageTagLength) continue;
       if (tag.contains('.')) continue;
-      tagged.add(
-        SubtitleMatch(entry: entry, language: tag, isExact: false),
-      );
+      tagged.add(SubtitleMatch(entry: entry, language: tag, isExact: false));
     }
     return [...exact, ...tagged];
   }

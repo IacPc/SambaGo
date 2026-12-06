@@ -20,10 +20,7 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 /// A path was not usable as a remote location.
 final class InvalidPathFailure extends Failure {
   /// Creates an invalid-path failure describing [message].
-  const new({
-    required super.message,
-    super.technicalDetail,
-  });
+  const new({required super.message, super.technicalDetail});
 }
 
 /// A location inside one SMB share, as a list of canonical segments.
@@ -60,7 +57,7 @@ final class SmbPath implements Comparable<SmbPath> {
           ),
         );
       }
-      final invalid = _firstForbiddenCharacter(part);
+      final invalid = firstForbiddenCharacter(part);
       if (invalid != null) {
         return Err(
           InvalidPathFailure(
@@ -85,17 +82,26 @@ final class SmbPath implements Comparable<SmbPath> {
     return switch (result) {
       Ok<SmbPath>(:final value) => value,
       Err<SmbPath>(:final failure) => throw ArgumentError.value(
-          raw,
-          'raw',
-          failure.technicalDetail ?? failure.message,
-        ),
+        raw,
+        'raw',
+        failure.technicalDetail ?? failure.message,
+      ),
     };
   }
 
   /// Characters SMB and Windows forbid in a path segment.
-  static const _forbidden = '"*:<>?|' '\u0000';
+  static const _forbidden =
+      '"*:<>?|'
+      '\u0000';
 
-  static String? _firstForbiddenCharacter(String segment) {
+  /// The first character of [segment] that SMB cannot express, or `null`.
+  ///
+  /// Public so that a form can reject a name *before* a request is built and
+  /// explain which character is the problem. Anything needing this rule must
+  /// call here rather than keep its own copy of [_forbidden]: two copies of a
+  /// rule drift apart, and the one in the form would then promise something
+  /// the wire does not honour.
+  static String? firstForbiddenCharacter(String segment) {
     for (final rune in segment.runes) {
       if (rune < 0x20) return 'control U+${rune.toRadixString(16)}';
       final char = String.fromCharCode(rune);
@@ -113,9 +119,7 @@ final class SmbPath implements Comparable<SmbPath> {
   /// The containing directory, or `null` for the share root.
   SmbPath? get parent {
     if (segments.isEmpty) return null;
-    return SmbPath._(
-      List.unmodifiable(segments.take(segments.length - 1)),
-    );
+    return SmbPath._(List.unmodifiable(segments.take(segments.length - 1)));
   }
 
   /// Every ancestor from the root down to this path, inclusive.
@@ -135,9 +139,7 @@ final class SmbPath implements Comparable<SmbPath> {
   /// holds a separator or forbidden character.
   Result<SmbPath> child(String name) {
     if (name.isEmpty || name == '.' || name == '..') {
-      return const Err(
-        InvalidPathFailure(message: 'That name is not allowed'),
-      );
+      return const Err(InvalidPathFailure(message: 'That name is not allowed'));
     }
     if (name.contains('/') || name.contains(r'\')) {
       return const Err(
@@ -146,7 +148,7 @@ final class SmbPath implements Comparable<SmbPath> {
         ),
       );
     }
-    final invalid = _firstForbiddenCharacter(name);
+    final invalid = firstForbiddenCharacter(name);
     if (invalid != null) {
       return Err(
         InvalidPathFailure(
@@ -176,7 +178,23 @@ final class SmbPath implements Comparable<SmbPath> {
   /// precomposed form a user typed. Case is preserved: whether a server is
   /// case-sensitive is the server's business, and folding it here would merge
   /// two genuinely different files on Samba.
-  static String normalizeName(String name) => unorm.nfc(name);
+  static String normalizeName(String name) =>
+      _isAscii(name) ? name : unorm.nfc(name);
+
+  /// Whether [value] is pure ASCII, and so already in NFC.
+  ///
+  /// ASCII has no combining marks and no decomposable code points, so an
+  /// ASCII string is its own NFC form and `unorm.nfc` would return it
+  /// unchanged. Checking is a scan of code units; normalising is not, and
+  /// this runs once per entry per keystroke while filtering a folder. On a
+  /// 10,000-entry listing the scan took filtering from 20 ms to the figure
+  /// in docs/reports/M1.md.
+  static bool _isAscii(String value) {
+    for (var i = 0; i < value.length; i++) {
+      if (value.codeUnitAt(i) >= 0x80) return false;
+    }
+    return true;
+  }
 
   /// Whether [a] and [b] name the same file, ignoring NFC/NFD differences.
   static bool sameName(String a, String b) =>

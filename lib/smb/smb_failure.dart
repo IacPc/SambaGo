@@ -107,19 +107,15 @@ enum SmbFailureKind {
 
   /// Whether retrying the same request unchanged could plausibly work.
   bool get isRetryable => switch (this) {
-        timeout ||
-        connectionLost ||
-        sharingViolation ||
-        hostUnreachable =>
-          true,
-        _ => false,
-      };
+    timeout || connectionLost || sharingViolation || hostUnreachable => true,
+    _ => false,
+  };
 
   /// Whether the user must supply different credentials to get further.
   bool get needsCredentials => switch (this) {
-        authenticationFailed || guestDisabled || accountUnusable => true,
-        _ => false,
-      };
+    authenticationFailed || guestDisabled || accountUnusable => true,
+    _ => false,
+  };
 }
 
 /// An SMB operation failed.
@@ -141,16 +137,15 @@ final class SmbFailure extends Failure {
     String? ntStatus,
     String? technicalDetail,
     Object? cause,
-  }) =>
-      SmbFailure._retryable(
-        kind: kind,
-        message: _defaultMessage(kind),
-        step: step,
-        ntStatus: ntStatus,
-        technicalDetail: technicalDetail,
-        cause: cause,
-        isRetryable: kind.isRetryable,
-      );
+  }) => SmbFailure._retryable(
+    kind: kind,
+    message: _defaultMessage(kind),
+    step: step,
+    ntStatus: ntStatus,
+    technicalDetail: technicalDetail,
+    cause: cause,
+    isRetryable: kind.isRetryable,
+  );
 
   const new _retryable({
     required this.kind,
@@ -173,37 +168,31 @@ final class SmbFailure extends Failure {
 
   /// The fallback English message for [kind]. The UI prefers an ARB string.
   static String _defaultMessage(SmbFailureKind kind) => switch (kind) {
-        SmbFailureKind.hostNotFound => "Can't find that host",
-        SmbFailureKind.hostUnreachable => "Can't reach that host",
-        SmbFailureKind.dialectUnsupported =>
-          'That server only speaks SMB1, which this app refuses',
-        SmbFailureKind.signingRequired =>
-          'That server requires SMB signing',
-        SmbFailureKind.guestDisabled =>
-          'Guest access is disabled on that server',
-        SmbFailureKind.authenticationFailed =>
-          'Wrong user name or password',
-        SmbFailureKind.accessDenied =>
-          "That account isn't allowed to do this",
-        SmbFailureKind.accountUnusable =>
-          'That account cannot sign in right now',
-        SmbFailureKind.shareNotFound => 'No share by that name',
-        SmbFailureKind.notFound => "That file or folder doesn't exist",
-        SmbFailureKind.alreadyExists => 'Something by that name exists',
-        SmbFailureKind.directoryNotEmpty => 'That folder is not empty',
-        SmbFailureKind.noSpace => 'The server is out of space',
-        SmbFailureKind.sharingViolation =>
-          'Another program is using that file',
-        SmbFailureKind.readOnly => 'That share is read-only',
-        SmbFailureKind.dfsReferralNotSupported =>
-          'That share is a DFS namespace, which this app does not support',
-        SmbFailureKind.timeout => 'The server stopped responding',
-        SmbFailureKind.connectionLost => 'The connection dropped',
-        SmbFailureKind.localNetworkDenied =>
-          'This app may not reach the local network',
-        SmbFailureKind.cancelled => 'Cancelled',
-        SmbFailureKind.unknown => 'The server reported an error',
-      };
+    SmbFailureKind.hostNotFound => "Can't find that host",
+    SmbFailureKind.hostUnreachable => "Can't reach that host",
+    SmbFailureKind.dialectUnsupported =>
+      'That server only speaks SMB1, which this app refuses',
+    SmbFailureKind.signingRequired => 'That server requires SMB signing',
+    SmbFailureKind.guestDisabled => 'Guest access is disabled on that server',
+    SmbFailureKind.authenticationFailed => 'Wrong user name or password',
+    SmbFailureKind.accessDenied => "That account isn't allowed to do this",
+    SmbFailureKind.accountUnusable => 'That account cannot sign in right now',
+    SmbFailureKind.shareNotFound => 'No share by that name',
+    SmbFailureKind.notFound => "That file or folder doesn't exist",
+    SmbFailureKind.alreadyExists => 'Something by that name exists',
+    SmbFailureKind.directoryNotEmpty => 'That folder is not empty',
+    SmbFailureKind.noSpace => 'The server is out of space',
+    SmbFailureKind.sharingViolation => 'Another program is using that file',
+    SmbFailureKind.readOnly => 'That share is read-only',
+    SmbFailureKind.dfsReferralNotSupported =>
+      'That share is a DFS namespace, which this app does not support',
+    SmbFailureKind.timeout => 'The server stopped responding',
+    SmbFailureKind.connectionLost => 'The connection dropped',
+    SmbFailureKind.localNetworkDenied =>
+      'This app may not reach the local network',
+    SmbFailureKind.cancelled => 'Cancelled',
+    SmbFailureKind.unknown => 'The server reported an error',
+  };
 
   @override
   String toString() {
@@ -238,8 +227,7 @@ abstract final class NtStatus {
     'STATUS_INVALID_WORKSTATION': SmbFailureKind.accessDenied,
     // Guest refused: Windows 11 Pro 24H2 disables insecure guest logons.
     'STATUS_ACCOUNT_RESTRICTION': SmbFailureKind.guestDisabled,
-    'STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT':
-        SmbFailureKind.guestDisabled,
+    'STATUS_NOLOGON_WORKSTATION_TRUST_ACCOUNT': SmbFailureKind.guestDisabled,
     // Signing: Windows 11 24H2 Pro/Enterprise/Education require it.
     'STATUS_INVALID_SIGNATURE': SmbFailureKind.signingRequired,
     'STATUS_ACCESS_VIOLATION_SIGNING': SmbFailureKind.signingRequired,

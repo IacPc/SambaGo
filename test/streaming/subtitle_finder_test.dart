@@ -3,18 +3,18 @@ import 'package:samba_go/smb/smb_entry.dart';
 import 'package:samba_go/streaming/subtitle_finder.dart';
 
 SmbEntry file(String name) => SmbEntry(
-      name: name,
-      type: SmbEntryType.file,
-      size: 100,
-      modified: DateTime.utc(2026),
-    );
+  name: name,
+  type: SmbEntryType.file,
+  size: 100,
+  modified: DateTime.utc(2026),
+);
 
 SmbEntry dir(String name) => SmbEntry(
-      name: name,
-      type: SmbEntryType.directory,
-      size: 0,
-      modified: DateTime.utc(2026),
-    );
+  name: name,
+  type: SmbEntryType.directory,
+  size: 0,
+  modified: DateTime.utc(2026),
+);
 
 void main() {
   group('SubtitleFinder', () {
@@ -36,10 +36,7 @@ void main() {
         file('movie.eng.srt'),
       ]);
       expect(found, hasLength(2));
-      expect(
-        found.map((m) => m.language),
-        containsAll(<String>['it', 'eng']),
-      );
+      expect(found.map((m) => m.language), containsAll(<String>['it', 'eng']));
       expect(found.every((m) => !m.isExact), isTrue);
     });
 
@@ -97,9 +94,7 @@ void main() {
     test('matches across NFC and NFD spellings', () {
       // A macOS server hands out decomposed names, so the sidecar beside a
       // precomposed video name would otherwise never be found.
-      final found = SubtitleFinder.findFor('città.mkv', [
-        file('città.srt'),
-      ]);
+      final found = SubtitleFinder.findFor('città.mkv', [file('città.srt')]);
       expect(found, hasLength(1));
       expect(found.single.isExact, isTrue);
     });

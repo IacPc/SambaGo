@@ -73,16 +73,22 @@ final class ParsedRange {
   const new _(this.outcome, this.ranges);
 
   /// No `Range` header was present.
-  static const ParsedRange absent =
-      ParsedRange._(RangeOutcome.absent, <ByteRange>[]);
+  static const ParsedRange absent = ParsedRange._(
+    RangeOutcome.absent,
+    <ByteRange>[],
+  );
 
   /// The header could not be parsed and must be ignored.
-  static const ParsedRange malformed =
-      ParsedRange._(RangeOutcome.malformed, <ByteRange>[]);
+  static const ParsedRange malformed = ParsedRange._(
+    RangeOutcome.malformed,
+    <ByteRange>[],
+  );
 
   /// The header parsed but asks for bytes the resource does not have.
-  static const ParsedRange unsatisfiable =
-      ParsedRange._(RangeOutcome.unsatisfiable, <ByteRange>[]);
+  static const ParsedRange unsatisfiable = ParsedRange._(
+    RangeOutcome.unsatisfiable,
+    <ByteRange>[],
+  );
 
   /// What kind of result this is.
   final RangeOutcome outcome;

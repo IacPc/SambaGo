@@ -140,11 +140,7 @@ enum SmbShareType {
 @immutable
 final class SmbShare {
   /// Creates a share description.
-  const new({
-    required this.name,
-    required this.type,
-    this.comment,
-  });
+  const new({required this.name, required this.type, this.comment});
 
   /// The share's name, as used in a UNC path.
   final String name;

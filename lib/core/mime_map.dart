@@ -112,14 +112,11 @@ abstract final class MimeMap {
     'iso': 'application/x-iso9660-image',
     'epub': 'application/epub+zip',
     'doc': 'application/msword',
-    'docx':
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'xls': 'application/vnd.ms-excel',
-    'xlsx':
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'ppt': 'application/vnd.ms-powerpoint',
-    'pptx':
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   };
 
   /// The subtitle extensions the sidecar finder looks for, lowercase.
@@ -181,8 +178,7 @@ abstract final class MimeMap {
   }
 
   /// Whether [filename] names a video container we can hand to a player.
-  static bool isVideo(String filename) =>
-      kindOf(filename) == MediaKind.video;
+  static bool isVideo(String filename) => kindOf(filename) == MediaKind.video;
 
   /// Whether [filename] names a sidecar subtitle file.
   static bool isSubtitle(String filename) =>

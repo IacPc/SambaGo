@@ -69,8 +69,7 @@ class CancelToken {
   }
 
   /// Unregisters a listener added with [addListener].
-  void removeListener(void Function() listener) =>
-      _listeners.remove(listener);
+  void removeListener(void Function() listener) => _listeners.remove(listener);
 
   /// Throws [CancelledException] when the token has been cancelled.
   void throwIfCancelled() {

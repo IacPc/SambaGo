@@ -37,10 +37,7 @@ void main() {
     });
 
     test('keeps a double extension intact', () {
-      expect(
-        ConflictNaming.nth('archive.tar.gz', 1),
-        'archive.tar (1).gz',
-      );
+      expect(ConflictNaming.nth('archive.tar.gz', 1), 'archive.tar (1).gz');
     });
 
     test('keeps Unicode and spaces', () {

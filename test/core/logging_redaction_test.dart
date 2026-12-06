@@ -43,9 +43,7 @@ void main() {
 
     test('a registered stream token is scrubbed', () {
       secretRegistry.register(token);
-      Logger('test').info(
-        'serving http://127.0.0.1:5123/$token/7/clip.mkv',
-      );
+      Logger('test').info('serving http://127.0.0.1:5123/$token/7/clip.mkv');
       expect(log.exportAsText(), isNot(contains(token)));
     });
 

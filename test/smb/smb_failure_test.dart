@@ -126,7 +126,8 @@ void main() {
         expect(
           messages.containsKey(failure.message),
           isFalse,
-          reason: '${kind.name} shares a message with '
+          reason:
+              '${kind.name} shares a message with '
               '${messages[failure.message]?.name}',
         );
         messages[failure.message] = kind;

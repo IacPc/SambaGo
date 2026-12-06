@@ -13,6 +13,36 @@ class AppL10nIt extends AppL10n {
   String get appTitle => 'SambaGo';
 
   @override
+  String get actionAdd => 'Aggiungi';
+
+  @override
+  String get actionCancel => 'Annulla';
+
+  @override
+  String get actionClose => 'Chiudi';
+
+  @override
+  String get actionDelete => 'Elimina';
+
+  @override
+  String get actionDetails => 'Dettagli';
+
+  @override
+  String get actionEdit => 'Modifica';
+
+  @override
+  String get actionRetry => 'Riprova';
+
+  @override
+  String get actionSave => 'Salva';
+
+  @override
+  String get stateLoading => 'Caricamento…';
+
+  @override
+  String get errorDetailsTitle => 'Dettagli tecnici';
+
+  @override
   String get serversTitle => 'Server';
 
   @override
@@ -22,51 +52,308 @@ class AppL10nIt extends AppL10n {
   String get serversEmptyAction => 'Aggiungi un server per iniziare';
 
   @override
-  String get actionAdd => 'Aggiungi';
+  String get serversAdd => 'Aggiungi server';
 
   @override
-  String get actionRetry => 'Riprova';
+  String get serversEdit => 'Modifica server';
 
   @override
-  String get actionCancel => 'Annulla';
+  String get serversLoadFailed =>
+      'Non è stato possibile leggere i server salvati';
 
   @override
-  String get actionDetails => 'Dettagli';
+  String get serverGuestBadge => 'Ospite';
 
   @override
-  String get errDnsTitle => 'Host non trovato';
-
-  @override
-  String get errTcpTitle => 'Host non raggiungibile';
-
-  @override
-  String get errDialectTitle => 'Il server rifiuta SMB 2 o successivi';
-
-  @override
-  String get errAuthTitle => 'Accesso rifiutato';
-
-  @override
-  String get errShareTitle => 'Condivisione inesistente';
-
-  @override
-  String get errSigningTitle => 'Il server richiede la firma SMB';
-
-  @override
-  String get errGuestTitle => 'L\'accesso guest e\' disattivato sul server';
-
-  @override
-  String get errAccessDeniedTitle => 'Accesso negato';
-
-  @override
-  String get errTimeoutTitle => 'Il server non risponde piu\'';
-
-  @override
-  String get errLocalNetworkTitle => 'Accesso alla rete locale disattivato';
-
-  @override
-  String bytesPerSecond(String value) {
-    return '$value/s';
+  String serverDeleteTitle(String name) {
+    return 'Eliminare $name?';
   }
+
+  @override
+  String get serverDeleteBody =>
+      'Rimuove il server salvato e la sua password da questo dispositivo. Sul server non viene modificato nulla.';
+
+  @override
+  String serverDeleted(String name) {
+    return '$name eliminato';
+  }
+
+  @override
+  String get formNewServer => 'Nuovo server';
+
+  @override
+  String get formDisplayName => 'Nome visualizzato';
+
+  @override
+  String get formDisplayNameHelp =>
+      'Facoltativo. Se vuoto viene usato l\'indirizzo.';
+
+  @override
+  String get formHost => 'Indirizzo';
+
+  @override
+  String get formHostHelp => 'Un nome, un nome .local o un indirizzo IP';
+
+  @override
+  String get formPort => 'Porta';
+
+  @override
+  String get formPortHelp =>
+      '445, a meno che il server non sia configurato diversamente';
+
+  @override
+  String get formDomain => 'Dominio o gruppo di lavoro';
+
+  @override
+  String get formDomainHelp => 'Facoltativo. Lo richiedono solo alcuni server.';
+
+  @override
+  String get formUsername => 'Nome utente';
+
+  @override
+  String get formPassword => 'Password';
+
+  @override
+  String get formPasswordKept => 'Salvata. Lascia vuoto per non cambiarla.';
+
+  @override
+  String get formUseGuest => 'Connetti come ospite';
+
+  @override
+  String get formUseGuestHelp => 'Senza nome utente né password';
+
+  @override
+  String get formDefaultShare => 'Condivisione predefinita';
+
+  @override
+  String get formDefaultShareHelp =>
+      'Facoltativo. Apre subito questa condivisione.';
+
+  @override
+  String get formSectionConnection => 'Connessione';
+
+  @override
+  String get formSectionCredentials => 'Accesso';
+
+  @override
+  String get formSectionSecurity => 'Sicurezza';
+
+  @override
+  String get formMinimumDialect => 'Versione SMB minima';
+
+  @override
+  String get formDialectSmb2 => 'SMB 2.0.2 e successivi';
+
+  @override
+  String get formDialectSmb3 => 'Solo SMB 3';
+
+  @override
+  String get formSigning => 'Richiedi la firma';
+
+  @override
+  String get formSigningHelp => 'Consigliato. Windows 11 Pro la richiede.';
+
+  @override
+  String get formSigningGuestHelp =>
+      'Una sessione ospite non ha una chiave per firmare, quindi questa opzione non si applica.';
+
+  @override
+  String get formEncryption => 'Richiedi la cifratura SMB 3';
+
+  @override
+  String get formEncryptionHelp =>
+      'Più lenta, ma nasconde il contenuto dei file sulla rete.';
+
+  @override
+  String get formShowAdminShares => 'Mostra le condivisioni amministrative';
+
+  @override
+  String get formShowAdminSharesHelp =>
+      'Le condivisioni che finiscono con \$, come C\$.';
+
+  @override
+  String get formDiscardTitle => 'Annullare le modifiche?';
+
+  @override
+  String get formDiscardBody => 'Questo server ha modifiche non salvate.';
+
+  @override
+  String get formDiscardConfirm => 'Annulla le modifiche';
+
+  @override
+  String get formKeepEditing => 'Continua a modificare';
+
+  @override
+  String get valHostEmpty => 'Inserisci un nome o un indirizzo';
+
+  @override
+  String get valHostScheme => 'Togli il prefisso smb://';
+
+  @override
+  String get valHostPath =>
+      'Inserisci solo l\'indirizzo. La condivisione ha un campo a parte.';
+
+  @override
+  String get valHostSpace => 'L\'indirizzo non può contenere spazi';
+
+  @override
+  String get valHostPort => 'Inserisci la porta nel campo Porta';
+
+  @override
+  String get valPortNotANumber => 'La porta è un numero';
+
+  @override
+  String get valPortRange => 'La porta è compresa tra 1 e 65535';
+
+  @override
+  String get valShareSeparator =>
+      'Inserisci solo il nome della condivisione, senza barre';
+
+  @override
+  String get valShareIllegal =>
+      'Quel nome contiene un carattere che SMB non può usare';
+
+  @override
+  String get valUsernameRequired =>
+      'Inserisci un nome utente, oppure attiva l\'accesso come ospite';
+
+  @override
+  String get testConnection => 'Prova la connessione';
+
+  @override
+  String get testRunning => 'Connessione…';
+
+  @override
+  String get testSucceeded => 'Connesso';
+
+  @override
+  String testSucceededDetail(String dialect, int milliseconds) {
+    return 'SMB $dialect in $milliseconds ms';
+  }
+
+  @override
+  String get testSigned => 'firmata';
+
+  @override
+  String get testEncrypted => 'cifrata';
+
+  @override
+  String get testUnsigned => 'non firmata';
+
+  @override
+  String testFailedAt(String step) {
+    return 'Interrotta durante $step';
+  }
+
+  @override
+  String get stepDns => 'la ricerca del server';
+
+  @override
+  String get stepTcp => 'l\'apertura della connessione';
+
+  @override
+  String get stepDialect => 'l\'accordo sulla versione di SMB';
+
+  @override
+  String get stepAuthentication => 'l\'accesso';
+
+  @override
+  String get stepTreeConnect => 'l\'apertura della condivisione';
+
+  @override
+  String get guestWarningTitle => 'Connettersi come ospite?';
+
+  @override
+  String get guestWarningBody =>
+      'Una sessione ospite non accede con nessun account, quindi non può essere firmata né cifrata. Chi è sulla stessa rete può vedere cosa sfogli e potrebbe alterare quello che ricevi.\n\nMolti server rifiutano gli ospiti. Windows 11 Pro lo fa per impostazione predefinita.';
+
+  @override
+  String get guestWarningConfirm => 'Connetti come ospite';
+
+  @override
+  String get guestWarningRemember => 'Non avvisarmi più';
+
+  @override
+  String get sharesTitle => 'Condivisioni';
+
+  @override
+  String get sharesEmpty => 'Nessuna condivisione da mostrare';
+
+  @override
+  String get sharesEmptyHelp =>
+      'Questo server non ha condivisioni che l\'app possa sfogliare.';
+
+  @override
+  String get sharesOpenNamed => 'Apri una condivisione per nome';
+
+  @override
+  String get sharesNameLabel => 'Nome della condivisione';
+
+  @override
+  String get sharesOpen => 'Apri';
+
+  @override
+  String get sharesEnumerationDeniedHelp =>
+      'Questo server non elenca le proprie condivisioni. Se conosci il nome di una, puoi aprirla direttamente.';
+
+  @override
+  String get browserEmpty => 'Questa cartella è vuota';
+
+  @override
+  String get browserFilterHint => 'Filtra per nome';
+
+  @override
+  String browserFilterNoMatch(String query) {
+    return 'Nessun elemento corrisponde a “$query”';
+  }
+
+  @override
+  String get browserClearFilter => 'Cancella il filtro';
+
+  @override
+  String get browserRefresh => 'Aggiorna';
+
+  @override
+  String get browserSortBy => 'Ordina per';
+
+  @override
+  String get browserSortName => 'Nome';
+
+  @override
+  String get browserSortModified => 'Data di modifica';
+
+  @override
+  String get browserSortSize => 'Dimensione';
+
+  @override
+  String get browserSortType => 'Tipo';
+
+  @override
+  String get browserSortAscending => 'Crescente';
+
+  @override
+  String get browserSortDescending => 'Decrescente';
+
+  @override
+  String get browserFoldersFirst => 'Prima le cartelle';
+
+  @override
+  String get browserShowHidden => 'Mostra i file nascosti';
+
+  @override
+  String get browserViewList => 'Vista a elenco';
+
+  @override
+  String get browserViewGrid => 'Vista a griglia';
+
+  @override
+  String get browserNameNotOpenable => 'Quel nome non può essere aperto';
+
+  @override
+  String get browserFolderLabel => 'Cartella';
+
+  @override
+  String get browserParent => 'Su di un livello';
 
   @override
   String itemsCount(int count) {
@@ -79,4 +366,175 @@ class AppL10nIt extends AppL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String foldersAndFiles(int folders, int files, String separator) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders cartelle',
+      one: '1 cartella',
+      zero: '',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files file',
+      one: '1 file',
+      zero: '',
+    );
+    return '$_temp0$separator$_temp1';
+  }
+
+  @override
+  String bytesPerSecond(String value) {
+    return '$value/s';
+  }
+
+  @override
+  String get errHostNotFoundTitle => 'Indirizzo non trovato';
+
+  @override
+  String get errHostNotFoundFix =>
+      'Controlla come l\'hai scritto. Se è un nome .local, assicurati di essere sulla stessa rete del server.';
+
+  @override
+  String get errHostUnreachableTitle => 'Indirizzo non raggiungibile';
+
+  @override
+  String get errHostUnreachableFix =>
+      'L\'indirizzo risponde, ma non su questa porta. Controlla la porta e che la condivisione file sia attiva.';
+
+  @override
+  String get errDialectUnsupportedTitle =>
+      'Il server rifiuta SMB 2 o successivi';
+
+  @override
+  String get errDialectUnsupportedFix =>
+      'Probabilmente parla solo SMB 1, che non è sicuro e non è supportato. Attiva SMB 2 o successivi sul server.';
+
+  @override
+  String get errSigningRequiredTitle => 'Il server richiede la firma SMB';
+
+  @override
+  String get errSigningRequiredFix =>
+      'Attiva “Richiedi la firma” per questo server. Una sessione ospite non può essere firmata, quindi serviranno nome utente e password.';
+
+  @override
+  String get errGuestDisabledTitle =>
+      'L\'accesso come ospite è disattivato sul server';
+
+  @override
+  String get errGuestDisabledFix =>
+      'Inserisci nome utente e password. Windows 11 Pro blocca gli ospiti per impostazione predefinita.';
+
+  @override
+  String get errAuthenticationFailedTitle => 'Nome utente o password errati';
+
+  @override
+  String get errAuthenticationFailedFix =>
+      'Controlla tutti e tre: nome utente, password e dominio. Alcuni server vogliono il dominio o il nome del computer.';
+
+  @override
+  String get errAccessDeniedTitle => 'Accesso negato';
+
+  @override
+  String get errAccessDeniedFix =>
+      'L\'accesso è riuscito, ma questo account non può farlo. Controlla i permessi della condivisione sul server.';
+
+  @override
+  String get errAccountUnusableTitle => 'Questo account non è utilizzabile';
+
+  @override
+  String get errAccountUnusableFix =>
+      'Può essere disattivato, bloccato, scaduto o in attesa di una nuova password. Serve un amministratore.';
+
+  @override
+  String get errShareNotFoundTitle => 'Nessuna condivisione con quel nome';
+
+  @override
+  String get errShareNotFoundFix =>
+      'Controlla come l\'hai scritto, oppure torna indietro e scegline una dall\'elenco.';
+
+  @override
+  String get errNotFoundTitle => 'Questo file o cartella non c\'è più';
+
+  @override
+  String get errNotFoundFix =>
+      'Può essere stato spostato o eliminato. Aggiorna per vedere cosa c\'è adesso.';
+
+  @override
+  String get errAlreadyExistsTitle => 'Qualcosa si chiama già così';
+
+  @override
+  String get errAlreadyExistsFix => 'Scegli un altro nome.';
+
+  @override
+  String get errDirectoryNotEmptyTitle => 'La cartella non è vuota';
+
+  @override
+  String get errDirectoryNotEmptyFix =>
+      'Svuotala prima, oppure eliminala insieme al suo contenuto.';
+
+  @override
+  String get errNoSpaceTitle => 'Spazio esaurito sul server';
+
+  @override
+  String get errNoSpaceFix => 'Libera spazio sulla condivisione e riprova.';
+
+  @override
+  String get errSharingViolationTitle =>
+      'Un altro programma sta usando quel file';
+
+  @override
+  String get errSharingViolationFix => 'Chiudilo dove è aperto e riprova.';
+
+  @override
+  String get errReadOnlyTitle => 'È in sola lettura';
+
+  @override
+  String get errReadOnlyFix =>
+      'La condivisione o il file non consente modifiche.';
+
+  @override
+  String get errDfsTitle => 'Quel percorso porta altrove';
+
+  @override
+  String get errDfsFix =>
+      'Il server ha risposto con un rinvio DFS, che questa app non segue. Connettiti al server che contiene davvero i file.';
+
+  @override
+  String get errTimeoutTitle => 'Il server non risponde più';
+
+  @override
+  String get errTimeoutFix =>
+      'Può essere occupato o in standby. Controlla la rete e riprova.';
+
+  @override
+  String get errConnectionLostTitle => 'Connessione interrotta';
+
+  @override
+  String get errConnectionLostFix =>
+      'Riprova. Se continua, controlla la rete Wi-Fi o se il server va in standby.';
+
+  @override
+  String get errLocalNetworkDeniedTitle =>
+      'Accesso alla rete locale disattivato';
+
+  @override
+  String get errLocalNetworkDeniedFix =>
+      'SambaGo ha bisogno del permesso per raggiungere i dispositivi sulla rete. Concedilo nelle impostazioni di sistema e riprova.';
+
+  @override
+  String get errCancelledTitle => 'Annullato';
+
+  @override
+  String get errCancelledFix => '';
+
+  @override
+  String get errUnknownTitle => 'Qualcosa è andato storto';
+
+  @override
+  String get errUnknownFix =>
+      'Riprova. I dettagli qui sotto possono essere utili se continua a succedere.';
 }

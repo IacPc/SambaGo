@@ -21,14 +21,13 @@ void main() {
     int size = 1000,
     DateTime? modified,
     String poolKey = 'nas:445/media',
-  }) =>
-      registry.register(
-        path: SmbPath.parseOrThrow(path),
-        size: size,
-        modified: modified ?? DateTime.utc(2026, 5, 6),
-        repository: repository,
-        poolKey: poolKey,
-      );
+  }) => registry.register(
+    path: SmbPath.parseOrThrow(path),
+    size: size,
+    modified: modified ?? DateTime.utc(2026, 5, 6),
+    repository: repository,
+    poolKey: poolKey,
+  );
 
   group('token', () {
     test('is long enough to carry 128 bits', () {
@@ -38,8 +37,10 @@ void main() {
     });
 
     test('is registered as a secret so it cannot reach the log', () {
-      expect(secretRegistry.scrub('url/${registry.token}/1/a.mkv'),
-          isNot(contains(registry.token)));
+      expect(
+        secretRegistry.scrub('url/${registry.token}/1/a.mkv'),
+        isNot(contains(registry.token)),
+      );
     });
 
     test('rotating produces a new token and retires the old one', () {
@@ -63,10 +64,7 @@ void main() {
     });
 
     test('validation rejects a prefix and the empty string', () {
-      expect(
-        registry.isValidToken(registry.token.substring(0, 5)),
-        isFalse,
-      );
+      expect(registry.isValidToken(registry.token.substring(0, 5)), isFalse);
       expect(registry.isValidToken(''), isFalse);
     });
 
@@ -135,10 +133,7 @@ void main() {
     test('changes with size, mtime, path and server', () {
       final base = register().etag;
       expect(register(size: 1001).etag, isNot(base));
-      expect(
-        register(modified: DateTime.utc(2027)).etag,
-        isNot(base),
-      );
+      expect(register(modified: DateTime.utc(2027)).etag, isNot(base));
       expect(register(path: 'Movies/other.mkv').etag, isNot(base));
       // The same path on a different server must not share a cache entry.
       expect(register(poolKey: 'other:445/media').etag, isNot(base));

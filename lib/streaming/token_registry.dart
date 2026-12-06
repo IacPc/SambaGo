@@ -72,7 +72,8 @@ final class MediaResource {
   /// hashed rather than embedded so that the tag does not leak the user's
   /// folder layout to whichever app is playing the file.
   String get etag {
-    final material = '$poolKey|${path.libraryPath}|$size|'
+    final material =
+        '$poolKey|${path.libraryPath}|$size|'
         '${modified.toUtc().millisecondsSinceEpoch}';
     final digest = sha256.convert(utf8.encode(material));
     return '"${digest.toString().substring(0, 32)}"';
@@ -93,8 +94,7 @@ final class MediaResource {
 /// Holds the current token and the resources the server may serve.
 class TokenRegistry {
   /// Creates an empty registry with a fresh token.
-  new({Random? random})
-      : _random = random ?? Random.secure() {
+  new({Random? random}) : _random = random ?? Random.secure() {
     rotateToken();
   }
 
@@ -119,8 +119,7 @@ class TokenRegistry {
   /// over a long session.
   void rotateToken() {
     final previous = _tokenOrNull;
-    final bytes =
-        List<int>.generate(tokenBytes, (_) => _random.nextInt(256));
+    final bytes = List<int>.generate(tokenBytes, (_) => _random.nextInt(256));
     _token = base64Url.encode(bytes).replaceAll('=', '');
     secretRegistry.register(_token);
     if (previous != null) secretRegistry.unregister(previous);
@@ -199,9 +198,9 @@ class TokenRegistry {
   /// decide how to demux from the URL's extension rather than from
   /// `Content-Type` (section 4.4.1).
   Uri urlFor(MediaResource resource, int port) => Uri(
-        scheme: 'http',
-        host: '127.0.0.1',
-        port: port,
-        pathSegments: [_token, resource.id, resource.filename],
-      );
+    scheme: 'http',
+    host: '127.0.0.1',
+    port: port,
+    pathSegments: [_token, resource.id, resource.filename],
+  );
 }

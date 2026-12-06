@@ -61,8 +61,8 @@ class LocalMediaServer {
     this.retryDeadline = const Duration(seconds: 10),
     this.retryBackoff = const Duration(milliseconds: 250),
     this.stallTimeout = const Duration(minutes: 2),
-  })  : registry = registry ?? TokenRegistry(),
-        cache = cache ?? ChunkCache();
+  }) : registry = registry ?? TokenRegistry(),
+       cache = cache ?? ChunkCache();
 
   /// How many bytes each SMB read asks for while streaming.
   ///
@@ -131,10 +131,8 @@ class LocalMediaServer {
     final existing = _server;
     if (existing != null) return existing.port;
     registry.rotateToken();
-    final server = await HttpServer.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-    )..autoCompress = false;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0)
+      ..autoCompress = false;
     _server = server;
     _log.info('listening on 127.0.0.1:${server.port}');
     server.listen(
@@ -252,7 +250,8 @@ class LocalMediaServer {
     // If-Range: when the validator does not match, the range is ignored and
     // the whole representation is sent (RFC 9110 section 13.1.5).
     final ifRange = request.headers.value(HttpHeaders.ifRangeHeader);
-    final rangeIsUsable = ifRange == null ||
+    final rangeIsUsable =
+        ifRange == null ||
         _validatorMatches(ifRange, etag: etag, lastModified: lastModified);
 
     final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
@@ -422,8 +421,10 @@ class LocalMediaServer {
     final firstIndex = cache.chunkIndexOf(span.start);
     final lastIndex = cache.chunkIndexOf(span.endInclusive);
     final alignedStart = cache.chunkStartOf(firstIndex);
-    final alignedEnd =
-        (cache.chunkStartOf(lastIndex + 1) - 1).clamp(0, resource.size - 1);
+    final alignedEnd = (cache.chunkStartOf(lastIndex + 1) - 1).clamp(
+      0,
+      resource.size - 1,
+    );
     final wanted = alignedEnd - alignedStart + 1;
 
     final buffer = BytesBuilder(copy: false);
@@ -447,8 +448,7 @@ class LocalMediaServer {
       final end = (offsetInBuffer + cache.chunkSize).clamp(0, bytes.length);
       final isWholeChunk = end - offsetInBuffer == cache.chunkSize;
       final reachesEndOfFile =
-          cache.chunkStartOf(index) + (end - offsetInBuffer) ==
-              resource.size;
+          cache.chunkStartOf(index) + (end - offsetInBuffer) == resource.size;
       if (isWholeChunk || reachesEndOfFile) {
         cache.put(
           resource.id,
@@ -529,8 +529,10 @@ class LocalMediaServer {
   /// it is raced against cancellation; otherwise a vanished client would
   /// wedge this response, and its SMB read, for good.
   Future<void> _flush(Socket socket, CancelToken cancel) async {
-    final flushed =
-        socket.flush().then<bool>((_) => true, onError: (Object _) => false);
+    final flushed = socket.flush().then<bool>(
+      (_) => true,
+      onError: (Object _) => false,
+    );
     final won = await Future.any<bool?>([
       flushed,
       cancel.whenCancelled.then<bool?>((_) => null),
@@ -541,10 +543,7 @@ class LocalMediaServer {
   }
 
   /// Serialises a status line and [headers] into a response head.
-  static String _statusLineAndHeaders(
-    int status,
-    Map<String, String> headers,
-  ) {
+  static String _statusLineAndHeaders(int status, Map<String, String> headers) {
     final buffer = StringBuffer()
       ..write('HTTP/1.1 $status ${_reasonPhrase(status)}\r\n');
     headers.forEach((name, value) => buffer.write('$name: $value\r\n'));
@@ -554,14 +553,13 @@ class LocalMediaServer {
   }
 
   static String _reasonPhrase(int status) => switch (status) {
-        HttpStatus.ok => 'OK',
-        HttpStatus.partialContent => 'Partial Content',
-        HttpStatus.notFound => 'Not Found',
-        HttpStatus.methodNotAllowed => 'Method Not Allowed',
-        HttpStatus.requestedRangeNotSatisfiable =>
-          'Range Not Satisfiable',
-        _ => 'Error',
-      };
+    HttpStatus.ok => 'OK',
+    HttpStatus.partialContent => 'Partial Content',
+    HttpStatus.notFound => 'Not Found',
+    HttpStatus.methodNotAllowed => 'Method Not Allowed',
+    HttpStatus.requestedRangeNotSatisfiable => 'Range Not Satisfiable',
+    _ => 'Error',
+  };
 
   /// Whether an `If-Range` value still matches the resource.
   ///

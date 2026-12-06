@@ -1,9 +1,14 @@
 /// Entry point for the Android and iOS app.
 library;
 
+import 'dart:async' show unawaited;
+
+import 'package:flutter/services.dart'
+    show SystemChrome, SystemUiMode, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/app.dart';
+import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/core/licenses.dart';
 import 'package:samba_go/core/logging.dart';
 
@@ -14,9 +19,26 @@ void main() {
   // Redaction is installed first so that nothing logged during start-up can
   // leak a credential before the filter is in place (section 5).
   appLog.install(verbosity: _defaultVerbosity, onRecord: _printInDebugMode);
+
+  // Section 6.1: targeting SDK 36 means edge-to-edge cannot be opted out of
+  // on Android 16, so the app asks for it everywhere rather than being given
+  // it on some devices and not others. Every screen handles its own insets.
+  // Transparent system bars with `systemNavigationBarContrastEnforced` left
+  // on lets the platform draw a scrim only where it is actually needed.
+  WidgetsFlutterBinding.ensureInitialized();
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+    ),
+  );
   // libsmb2 is LGPL-2.1 and carries a statically linked OpenSSL. Flutter's
   // licence page does not list either, so the app adds them itself.
   registerNativeLicenses();
+  // Loads the date-symbol tables `intl` needs. Done here rather than relied
+  // on from `flutter_localizations`, which only registers the active locale.
+  Formatters.ensureInitialized();
 
   runApp(const ProviderScope(child: SambaGoApp()));
 }

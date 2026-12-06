@@ -110,10 +110,7 @@ void main() {
 
     test('sends the MIME type from the map, not a guess', () async {
       final response = await request(url);
-      expect(
-        response.headers.contentType?.mimeType,
-        'video/x-matroska',
-      );
+      expect(response.headers.contentType?.mimeType, 'video/x-matroska');
       await response.drain<void>();
     });
 
@@ -123,15 +120,11 @@ void main() {
       expect(etag, isNotNull);
       expect(etag, startsWith('"'));
       expect(etag, isNot(startsWith('W/')));
-      expect(
-        response.headers.value(HttpHeaders.lastModifiedHeader),
-        isNotNull,
-      );
+      expect(response.headers.value(HttpHeaders.lastModifiedHeader), isNotNull);
       await response.drain<void>();
     });
 
-    test('sends an inline Content-Disposition with a UTF-8 filename',
-        () async {
+    test('sends an inline Content-Disposition with a UTF-8 filename', () async {
       final unicodeFake = FakeSmbRepository(
         nodes: {'Filmi/cittá 🎬.mkv': FakeNode.pattern(64)},
       );
@@ -169,23 +162,25 @@ void main() {
   });
 
   group('ranges', () {
-    test("AVPlayer's bytes=0-1 probe returns 206 with exactly 2 bytes",
-        () async {
-      // The single most important compatibility requirement in section
-      // 4.4.1: a 200 here makes AVPlayer abandon the asset.
-      final response = await request(
-        url,
-        headers: {HttpHeaders.rangeHeader: 'bytes=0-1'},
-      );
-      expect(response.statusCode, HttpStatus.partialContent);
-      expect(response.contentLength, 2);
-      expect(
-        response.headers.value(HttpHeaders.contentRangeHeader),
-        'bytes 0-1/$fileSize',
-      );
-      final bytes = await collect(response);
-      expect(bytes, [expectedByte(0), expectedByte(1)]);
-    });
+    test(
+      "AVPlayer's bytes=0-1 probe returns 206 with exactly 2 bytes",
+      () async {
+        // The single most important compatibility requirement in section
+        // 4.4.1: a 200 here makes AVPlayer abandon the asset.
+        final response = await request(
+          url,
+          headers: {HttpHeaders.rangeHeader: 'bytes=0-1'},
+        );
+        expect(response.statusCode, HttpStatus.partialContent);
+        expect(response.contentLength, 2);
+        expect(
+          response.headers.value(HttpHeaders.contentRangeHeader),
+          'bytes 0-1/$fileSize',
+        );
+        final bytes = await collect(response);
+        expect(bytes, [expectedByte(0), expectedByte(1)]);
+      },
+    );
 
     test('a mid-file range returns exactly those bytes', () async {
       const start = 1_000_000;
@@ -246,10 +241,7 @@ void main() {
         url,
         headers: {HttpHeaders.rangeHeader: 'bytes=$fileSize-'},
       );
-      expect(
-        response.statusCode,
-        HttpStatus.requestedRangeNotSatisfiable,
-      );
+      expect(response.statusCode, HttpStatus.requestedRangeNotSatisfiable);
       expect(
         response.headers.value(HttpHeaders.contentRangeHeader),
         'bytes */$fileSize',
@@ -427,13 +419,10 @@ void main() {
 
       final gotSome = Completer<void>();
       var received = 0;
-      final subscription = socket.listen(
-        (data) {
-          received += data.length;
-          if (received > 20000 && !gotSome.isCompleted) gotSome.complete();
-        },
-        onError: (Object _) {},
-      );
+      final subscription = socket.listen((data) {
+        received += data.length;
+        if (received > 20000 && !gotSome.isCompleted) gotSome.complete();
+      }, onError: (Object _) {});
       await gotSome.future;
       await subscription.cancel();
       await socket.close();
@@ -476,9 +465,7 @@ void main() {
       await startWith(size: bigSize, smbChunkSize: 256 * 1024);
 
       final socket = await Socket.connect('127.0.0.1', server.port!);
-      socket.write(
-        'GET ${url.path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n',
-      );
+      socket.write('GET ${url.path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n');
       await socket.flush();
 
       // Read nothing for a while: the socket buffer fills and the SMB read
@@ -489,7 +476,8 @@ void main() {
       expect(
         deliveredWhileIdle,
         lessThan(bigSize ~/ 2),
-        reason: 'backpressure must stop the SMB read running to EOF; '
+        reason:
+            'backpressure must stop the SMB read running to EOF; '
             'delivered $deliveredWhileIdle of $bigSize',
       );
 
@@ -515,85 +503,85 @@ void main() {
   });
 
   group('resilience', () {
-    test('an SMB failure mid-stream is retried and the body is intact',
-        () async {
-      await server.stop();
-      await startWith();
-      // Drop the connection once, a little way in. The server must resume
-      // from the exact offset it reached -- no missing and no duplicated
-      // bytes -- before the response is allowed to fail.
-      fake.fault = const FakeFault(afterBytes: 256 * 1024);
+    test(
+      'an SMB failure mid-stream is retried and the body is intact',
+      () async {
+        await server.stop();
+        await startWith();
+        // Drop the connection once, a little way in. The server must resume
+        // from the exact offset it reached -- no missing and no duplicated
+        // bytes -- before the response is allowed to fail.
+        fake.fault = const FakeFault(afterBytes: 256 * 1024);
 
-      final response = await request(url);
-      expect(response.statusCode, HttpStatus.ok);
-      final bytes = await collect(response);
+        final response = await request(url);
+        expect(response.statusCode, HttpStatus.ok);
+        final bytes = await collect(response);
 
-      expect(bytes, hasLength(fileSize));
-      for (final offset in [
-        0,
-        100,
-        256 * 1024 - 1,
-        256 * 1024,
-        fileSize - 1,
-      ]) {
+        expect(bytes, hasLength(fileSize));
+        for (final offset in [
+          0,
+          100,
+          256 * 1024 - 1,
+          256 * 1024,
+          fileSize - 1,
+        ]) {
+          expect(
+            bytes[offset],
+            expectedByte(offset),
+            reason: 'byte $offset must survive the reconnect',
+          );
+        }
         expect(
-          bytes[offset],
-          expectedByte(offset),
-          reason: 'byte $offset must survive the reconnect',
+          fake.reads.length,
+          greaterThan(1),
+          reason: 'the read must have been re-issued',
         );
-      }
-      expect(
-        fake.reads.length,
-        greaterThan(1),
-        reason: 'the read must have been re-issued',
-      );
-    });
+      },
+    );
 
-    test('a failure that never clears truncates the body, after retrying',
-        () async {
-      await server.stop();
-      await startWith(
-        retryDeadline: const Duration(milliseconds: 200),
-      );
-      fake.fault = const FakeFault(afterBytes: 0, occurrences: 1 << 30);
+    test(
+      'a failure that never clears truncates the body, after retrying',
+      () async {
+        await server.stop();
+        await startWith(retryDeadline: const Duration(milliseconds: 200));
+        fake.fault = const FakeFault(afterBytes: 0, occurrences: 1 << 30);
 
-      // The status line is already on the wire by the time the body fails,
-      // so the client sees a body shorter than Content-Length rather than a
-      // 5xx. That is the correct HTTP outcome, and the player retries.
-      final socket = await Socket.connect('127.0.0.1', server.port!);
-      socket.write(
-        'GET ${url.path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n',
-      );
-      await socket.flush();
-      final head = BytesBuilder();
-      final done = Completer<void>();
-      socket.listen(
-        head.add,
-        onDone: () {
-          if (!done.isCompleted) done.complete();
-        },
-        onError: (Object _) {
-          if (!done.isCompleted) done.complete();
-        },
-      );
-      await done.future;
-      socket.destroy();
+        // The status line is already on the wire by the time the body fails,
+        // so the client sees a body shorter than Content-Length rather than a
+        // 5xx. That is the correct HTTP outcome, and the player retries.
+        final socket = await Socket.connect('127.0.0.1', server.port!);
+        socket.write('GET ${url.path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n');
+        await socket.flush();
+        final head = BytesBuilder();
+        final done = Completer<void>();
+        socket.listen(
+          head.add,
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+          onError: (Object _) {
+            if (!done.isCompleted) done.complete();
+          },
+        );
+        await done.future;
+        socket.destroy();
 
-      final text = String.fromCharCodes(head.takeBytes());
-      expect(text, startsWith('HTTP/1.1 200 OK'));
-      expect(text, contains('content-length: $fileSize'));
-      final bodyStart = text.indexOf('\r\n\r\n') + 4;
-      expect(
-        text.length - bodyStart,
-        lessThan(fileSize),
-        reason: 'the body must be truncated once retries are exhausted',
-      );
-      expect(
-        fake.reads.length,
-        greaterThan(1),
-        reason: 'it must have retried before giving up',
-      );
-    });
+        final text = String.fromCharCodes(head.takeBytes());
+        expect(text, startsWith('HTTP/1.1 200 OK'));
+        expect(text, contains('content-length: $fileSize'));
+        final bodyStart = text.indexOf('\r\n\r\n') + 4;
+        expect(
+          text.length - bodyStart,
+          lessThan(fileSize),
+          reason: 'the body must be truncated once retries are exhausted',
+        );
+        expect(
+          fake.reads.length,
+          greaterThan(1),
+          reason: 'it must have retried before giving up',
+        );
+      },
+    );
   });
 
   group('cache', () {
@@ -616,8 +604,10 @@ void main() {
     });
 
     test('a probe reads an aligned window, giving read-ahead', () async {
-      await request(url, headers: {HttpHeaders.rangeHeader: 'bytes=0-1'})
-          .then(collect);
+      await request(
+        url,
+        headers: {HttpHeaders.rangeHeader: 'bytes=0-1'},
+      ).then(collect);
       // A 2-byte probe pulls a whole cache chunk, so the bytes right after
       // it are already in memory for the sequential read that follows.
       expect(fake.reads.single.offset, 0);
@@ -629,8 +619,10 @@ void main() {
     });
 
     test('stopping the server empties the cache', () async {
-      await request(url, headers: {HttpHeaders.rangeHeader: 'bytes=0-1'})
-          .then(collect);
+      await request(
+        url,
+        headers: {HttpHeaders.rangeHeader: 'bytes=0-1'},
+      ).then(collect);
       expect(server.cache.length, greaterThan(0));
       await server.stop();
       expect(server.cache.length, 0);
@@ -668,10 +660,7 @@ void main() {
         emptyUrl,
         headers: {HttpHeaders.rangeHeader: 'bytes=0-'},
       );
-      expect(
-        response.statusCode,
-        HttpStatus.requestedRangeNotSatisfiable,
-      );
+      expect(response.statusCode, HttpStatus.requestedRangeNotSatisfiable);
       await response.drain<void>();
     });
 

@@ -23,23 +23,25 @@ void main() {
         '/Movies/2026/clip.mkv/',
       ]) {
         final path = SmbPath.parseOrThrow(raw);
-        expect(
-          path.segments,
-          ['Movies', '2026', 'clip.mkv'],
-          reason: 'for "$raw"',
-        );
+        expect(path.segments, [
+          'Movies',
+          '2026',
+          'clip.mkv',
+        ], reason: 'for "$raw"');
       }
     });
 
-    test('renders forward slashes for the library, backslashes for the wire',
-        () {
-      final path = SmbPath.parseOrThrow('Movies/2026/clip.mkv');
-      // dart_smb2 takes forward slashes; SMB itself uses backslashes, which
-      // is what a packet capture or a server log shows.
-      expect(path.libraryPath, 'Movies/2026/clip.mkv');
-      expect(path.wirePath, r'Movies\2026\clip.mkv');
-      expect(path.display, '/Movies/2026/clip.mkv');
-    });
+    test(
+      'renders forward slashes for the library, backslashes for the wire',
+      () {
+        final path = SmbPath.parseOrThrow('Movies/2026/clip.mkv');
+        // dart_smb2 takes forward slashes; SMB itself uses backslashes, which
+        // is what a packet capture or a server log shows.
+        expect(path.libraryPath, 'Movies/2026/clip.mkv');
+        expect(path.wirePath, r'Movies\2026\clip.mkv');
+        expect(path.display, '/Movies/2026/clip.mkv');
+      },
+    );
 
     test('rejects a ".." segment anywhere', () {
       for (final raw in [
@@ -56,10 +58,11 @@ void main() {
     });
 
     test('a name that merely contains dots is fine', () {
-      expect(
-        SmbPath.parseOrThrow('Movies/..hidden/a..b.mkv').segments,
-        ['Movies', '..hidden', 'a..b.mkv'],
-      );
+      expect(SmbPath.parseOrThrow('Movies/..hidden/a..b.mkv').segments, [
+        'Movies',
+        '..hidden',
+        'a..b.mkv',
+      ]);
     });
 
     test('rejects characters SMB forbids', () {
@@ -124,11 +127,7 @@ void main() {
     test('child refuses a separator, "." and ".."', () {
       final parent = SmbPath.parseOrThrow('Movies');
       for (final name in ['', '.', '..', 'a/b', r'a\b', 'a:b']) {
-        expect(
-          parent.child(name),
-          isA<Err<SmbPath>>(),
-          reason: 'for "$name"',
-        );
+        expect(parent.child(name), isA<Err<SmbPath>>(), reason: 'for "$name"');
       }
     });
 

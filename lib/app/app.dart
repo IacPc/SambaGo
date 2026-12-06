@@ -1,6 +1,8 @@
 /// The root widget.
 library;
 
+import 'dart:async' show unawaited;
+
 // Material and Cupertino moved out of the Flutter SDK into their own packages
 // after Flutter 3.47; `flutter_localizations` still owns the *widgets*
 // delegate, so all three are imported here. See
@@ -11,82 +13,62 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:samba_go/app/providers.dart';
+import 'package:samba_go/app/router.dart';
 import 'package:samba_go/app/theme.dart';
+import 'package:samba_go/l10n/generated/app_localizations.dart';
 
 /// The application root.
-///
-/// Routing (`go_router`) and the real screens arrive in M1; M0 ships the
-/// bootstrap, the theme and the localisation wiring so that every later
-/// milestone adds screens rather than plumbing.
-class SambaGoApp extends ConsumerWidget {
+class SambaGoApp extends ConsumerStatefulWidget {
   /// Creates the app root.
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp(
-      onGenerateTitle: (context) => 'SambaGo',
+  ConsumerState<SambaGoApp> createState() => _SambaGoAppState();
+}
+
+class _SambaGoAppState extends ConsumerState<SambaGoApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Section 3.4 asks for a reconnect on app resume, and section 7 explains
+    // why it is not optional: a suspended process has its SMB sockets killed
+    // under it, and the pool cannot tell that from an idle connection. The
+    // manager drops its sessions so the next request reconnects rather than
+    // waiting out a timeout on a socket that is already dead.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(smbSessionManagerProvider).onAppResumed());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      onGenerateTitle: (context) => AppL10n.of(context).appTitle,
+      routerConfig: ref.watch(routerProvider),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       localizationsDelegates: const [
+        AppL10n.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         // Material text fields use Cupertino selection controls on iOS, which
         // assert without this delegate once the locale is not English.
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('en'), Locale('it')],
-      home: const _M0StatusPage(),
-    );
-  }
-}
-
-/// What M0 has built so far, shown instead of a fake browser screen.
-class _M0StatusPage extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('SambaGo')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Milestone 0', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Spike and decisions. The SMB layer, the loopback range '
-                    'server and their tests are in place; the browser UI '
-                    'arrives in M1.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Run the spike harness against the Docker test server '
-                    'with:',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    'dart run tool/m0_spike.dart',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      supportedLocales: AppL10n.supportedLocales,
     );
   }
 }

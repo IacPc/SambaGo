@@ -22,6 +22,39 @@ If the declaration is rejected, the fallback is to accept the `dataSync` cap
 and tell the user plainly when playback stops. See
 [ADR 0001](docs/decisions/0001-foreground-service-types.md).
 
+### Performance has only been measured on loopback
+
+`test/integration/m1_bench_test.dart` reports a 10,000-entry folder listed in
+69 ms, a name sort in 1.7 ms and a filter in 0.7 ms. Those are real
+measurements, but of loopback on a desktop: no Wi-Fi, no phone CPU, no
+contended radio.
+
+What they prove is that the client is not itself the bottleneck, which is the
+question `EntryView.offloadThreshold` turns on (see ADR 0010). They are not a
+claim about what a user sees. Section 10.6's target -- a 1,000-item folder in
+under a second on a LAN -- needs a device on a real network to be called met.
+
+Owed: run the browser against a NAS over Wi-Fi from a physical phone and
+record the listing time for a 1,000-entry and a 10,000-entry folder.
+
+### No golden-image tests, only widget tests
+
+Section 10.4 asks for "widget/golden tests" of every key screen state. The 44
+tests in `test/features/ui/` cover the states -- loading, empty, error,
+populated, filtered-with-no-match, enumeration-denied -- by asserting on the
+widget tree and on rendered text, including at 200% text scale and in both
+locales.
+
+There are no golden *images*. Goldens are host-dependent: committing them from
+this Linux box would make the suite fail for anyone running it on macOS, and
+the font rendering they would pin is not what ships on Android. They are worth
+adding from CI, once there is a CI image to generate them on.
+
+What the widget tests do catch, which is most of what goldens are for: two
+layout overflows found this milestone (the SMB-version dropdown at 400dp, and
+the sort menu's long labels), both only because a test pumped at a narrow
+surface.
+
 ### A release signing key
 **Status: deliberate for now.**
 
@@ -98,6 +131,36 @@ access to `github.com`, and an air-gapped build needs a vendored copy wired up
 through `hooks.user_defines.dart_smb2.libsmb2`.
 
 ---
+
+## Tooling
+
+### `freezed` cannot generate `fromJson` with the current `json_serializable`
+
+With `freezed` 4.0.3 and `json_serializable` 6.15.2 -- both the latest
+published versions -- asking a freezed class for a `fromJson` factory makes
+`build_runner` fail:
+
+```
+Could not resolve annotation for `int get hashCode`
+```
+
+There is no version pair to pin around, since everything involved is already
+at its latest. This is upstream.
+
+It costs nothing today: ADR 0008 explains why server profiles persist as a
+drift table rather than as JSON, and nothing else in the app is transported as
+JSON. A later milestone that needs JSON models will have to either hand-write
+the serialisers or wait for the upstream fix.
+
+### M0's code was reformatted by the Dart 3.14 formatter
+
+The SDK upgrade changed the formatter's style (trailing commas, how
+arguments wrap). Running `dart format` during M1 therefore restyled most M0
+files. Verified to be whitespace and trailing commas only: stripping both
+from every changed file leaves the content byte-identical, except for the
+three files M1 edited deliberately.
+
+It is noise in the M1 diff, and it is a one-time cost.
 
 ## SMB
 

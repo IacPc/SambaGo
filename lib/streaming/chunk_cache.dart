@@ -36,18 +36,17 @@ class ChunkCacheStats {
   }
 
   @override
-  String toString() => 'ChunkCacheStats(hits: $hits, misses: $misses, '
+  String toString() =>
+      'ChunkCacheStats(hits: $hits, misses: $misses, '
       'evictions: $evictions, rate: ${(hitRate * 100).toStringAsFixed(1)}%)';
 }
 
 /// A byte-capped LRU cache of fixed-size, offset-aligned chunks.
 class ChunkCache {
   /// Creates a cache holding at most [maxBytes], in chunks of [chunkSize].
-  new({
-    this.maxBytes = defaultMaxBytes,
-    this.chunkSize = defaultChunkSize,
-  })  : assert(maxBytes > 0, 'the cache needs a positive budget'),
-        assert(chunkSize > 0, 'chunks must have a positive size');
+  new({this.maxBytes = defaultMaxBytes, this.chunkSize = defaultChunkSize})
+    : assert(maxBytes > 0, 'the cache needs a positive budget'),
+      assert(chunkSize > 0, 'chunks must have a positive size');
 
   /// The default budget: 16 MiB, the middle of the range the spec gives.
   static const int defaultMaxBytes = 16 * 1024 * 1024;
@@ -177,8 +176,7 @@ class ChunkCache {
   /// Drops every chunk belonging to [resourceId].
   void evictResource(String resourceId) {
     final prefix = '$resourceId#';
-    final doomed =
-        _entries.keys.where((k) => k.startsWith(prefix)).toList();
+    final doomed = _entries.keys.where((k) => k.startsWith(prefix)).toList();
     for (final key in doomed) {
       final removed = _entries.remove(key);
       if (removed != null) _bytes -= removed.length;

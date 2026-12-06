@@ -100,6 +100,66 @@ abstract class AppL10n {
   /// **'SambaGo'**
   String get appTitle;
 
+  /// No description provided for @actionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get actionAdd;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// No description provided for @actionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get actionDetails;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get actionRetry;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// No description provided for @stateLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get stateLoading;
+
+  /// No description provided for @errorDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get errorDetailsTitle;
+
   /// No description provided for @serversTitle.
   ///
   /// In en, this message translates to:
@@ -118,89 +178,575 @@ abstract class AppL10n {
   /// **'Add a server to get started'**
   String get serversEmptyAction;
 
-  /// No description provided for @actionAdd.
+  /// No description provided for @serversAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add'**
-  String get actionAdd;
+  /// **'Add server'**
+  String get serversAdd;
 
-  /// No description provided for @actionRetry.
+  /// No description provided for @serversEdit.
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
-  String get actionRetry;
+  /// **'Edit server'**
+  String get serversEdit;
 
-  /// No description provided for @actionCancel.
+  /// No description provided for @serversLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get actionCancel;
+  /// **'Your saved servers could not be read'**
+  String get serversLoadFailed;
 
-  /// No description provided for @actionDetails.
+  /// No description provided for @serverGuestBadge.
   ///
   /// In en, this message translates to:
-  /// **'Details'**
-  String get actionDetails;
+  /// **'Guest'**
+  String get serverGuestBadge;
 
-  /// No description provided for @errDnsTitle.
+  /// No description provided for @serverDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t find that host'**
-  String get errDnsTitle;
+  /// **'Delete {name}?'**
+  String serverDeleteTitle(String name);
 
-  /// No description provided for @errTcpTitle.
+  /// No description provided for @serverDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t reach that host'**
-  String get errTcpTitle;
+  /// **'This removes the saved server and its password from this device. Nothing on the server itself is changed.'**
+  String get serverDeleteBody;
 
-  /// No description provided for @errDialectTitle.
+  /// No description provided for @serverDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Server refused SMB 2 or later'**
-  String get errDialectTitle;
+  /// **'Deleted {name}'**
+  String serverDeleted(String name);
 
-  /// No description provided for @errAuthTitle.
+  /// No description provided for @formNewServer.
   ///
   /// In en, this message translates to:
-  /// **'Sign-in refused'**
-  String get errAuthTitle;
+  /// **'New server'**
+  String get formNewServer;
 
-  /// No description provided for @errShareTitle.
+  /// No description provided for @formDisplayName.
   ///
   /// In en, this message translates to:
-  /// **'No such share'**
-  String get errShareTitle;
+  /// **'Display name'**
+  String get formDisplayName;
 
-  /// No description provided for @errSigningTitle.
+  /// No description provided for @formDisplayNameHelp.
   ///
   /// In en, this message translates to:
-  /// **'Server requires SMB signing'**
-  String get errSigningTitle;
+  /// **'Optional. The host is used when this is empty.'**
+  String get formDisplayNameHelp;
 
-  /// No description provided for @errGuestTitle.
+  /// No description provided for @formHost.
   ///
   /// In en, this message translates to:
-  /// **'Guest access is disabled on this server'**
-  String get errGuestTitle;
+  /// **'Host'**
+  String get formHost;
 
-  /// No description provided for @errAccessDeniedTitle.
+  /// No description provided for @formHostHelp.
   ///
   /// In en, this message translates to:
-  /// **'Access denied'**
-  String get errAccessDeniedTitle;
+  /// **'A name, a .local name, or an IP address'**
+  String get formHostHelp;
 
-  /// No description provided for @errTimeoutTitle.
+  /// No description provided for @formPort.
   ///
   /// In en, this message translates to:
-  /// **'The server stopped responding'**
-  String get errTimeoutTitle;
+  /// **'Port'**
+  String get formPort;
 
-  /// No description provided for @errLocalNetworkTitle.
+  /// No description provided for @formPortHelp.
   ///
   /// In en, this message translates to:
-  /// **'Local network access is off'**
-  String get errLocalNetworkTitle;
+  /// **'445 unless your server was set up differently'**
+  String get formPortHelp;
+
+  /// No description provided for @formDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain or workgroup'**
+  String get formDomain;
+
+  /// No description provided for @formDomainHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Only some servers need one.'**
+  String get formDomainHelp;
+
+  /// No description provided for @formUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get formUsername;
+
+  /// No description provided for @formPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get formPassword;
+
+  /// No description provided for @formPasswordKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Leave blank to keep it.'**
+  String get formPasswordKept;
+
+  /// No description provided for @formUseGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect as guest'**
+  String get formUseGuest;
+
+  /// No description provided for @formUseGuestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No username or password'**
+  String get formUseGuestHelp;
+
+  /// No description provided for @formDefaultShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Default share'**
+  String get formDefaultShare;
+
+  /// No description provided for @formDefaultShareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Opens straight to this share.'**
+  String get formDefaultShareHelp;
+
+  /// No description provided for @formSectionConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get formSectionConnection;
+
+  /// No description provided for @formSectionCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get formSectionCredentials;
+
+  /// No description provided for @formSectionSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get formSectionSecurity;
+
+  /// No description provided for @formMinimumDialect.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum SMB version'**
+  String get formMinimumDialect;
+
+  /// No description provided for @formDialectSmb2.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB 2.0.2 and later'**
+  String get formDialectSmb2;
+
+  /// No description provided for @formDialectSmb3.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB 3 only'**
+  String get formDialectSmb3;
+
+  /// No description provided for @formSigning.
+  ///
+  /// In en, this message translates to:
+  /// **'Require signing'**
+  String get formSigning;
+
+  /// No description provided for @formSigningHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended. Windows 11 Pro requires it.'**
+  String get formSigningHelp;
+
+  /// No description provided for @formSigningGuestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A guest session has no key to sign with, so this does not apply.'**
+  String get formSigningGuestHelp;
+
+  /// No description provided for @formEncryption.
+  ///
+  /// In en, this message translates to:
+  /// **'Require SMB 3 encryption'**
+  String get formEncryption;
+
+  /// No description provided for @formEncryptionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower, but hides file contents from the network.'**
+  String get formEncryptionHelp;
+
+  /// No description provided for @formShowAdminShares.
+  ///
+  /// In en, this message translates to:
+  /// **'Show administrative shares'**
+  String get formShowAdminShares;
+
+  /// No description provided for @formShowAdminSharesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares ending in \$, such as C\$.'**
+  String get formShowAdminSharesHelp;
+
+  /// No description provided for @formDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get formDiscardTitle;
+
+  /// No description provided for @formDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has unsaved changes.'**
+  String get formDiscardBody;
+
+  /// No description provided for @formDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get formDiscardConfirm;
+
+  /// No description provided for @formKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get formKeepEditing;
+
+  /// No description provided for @valHostEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a host name or address'**
+  String get valHostEmpty;
+
+  /// No description provided for @valHostScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out the smb:// prefix'**
+  String get valHostScheme;
+
+  /// No description provided for @valHostPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the host on its own. The share has its own field.'**
+  String get valHostPath;
+
+  /// No description provided for @valHostSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'A host cannot contain a space'**
+  String get valHostSpace;
+
+  /// No description provided for @valHostPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the port in the Port field'**
+  String get valHostPort;
+
+  /// No description provided for @valPortNotANumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A port is a number'**
+  String get valPortNotANumber;
+
+  /// No description provided for @valPortRange.
+  ///
+  /// In en, this message translates to:
+  /// **'A port is between 1 and 65535'**
+  String get valPortRange;
+
+  /// No description provided for @valShareSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the share name on its own, with no slashes'**
+  String get valShareSeparator;
+
+  /// No description provided for @valShareIllegal.
+  ///
+  /// In en, this message translates to:
+  /// **'That name has a character SMB cannot use'**
+  String get valShareIllegal;
+
+  /// No description provided for @valUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a username, or turn on guest'**
+  String get valUsernameRequired;
+
+  /// No description provided for @testConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get testConnection;
+
+  /// No description provided for @testRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get testRunning;
+
+  /// No description provided for @testSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get testSucceeded;
+
+  /// No description provided for @testSucceededDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB {dialect} in {milliseconds} ms'**
+  String testSucceededDetail(String dialect, int milliseconds);
+
+  /// No description provided for @testSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'signed'**
+  String get testSigned;
+
+  /// No description provided for @testEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'encrypted'**
+  String get testEncrypted;
+
+  /// No description provided for @testUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'not signed'**
+  String get testUnsigned;
+
+  /// No description provided for @testFailedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped while {step}'**
+  String testFailedAt(String step);
+
+  /// No description provided for @stepDns.
+  ///
+  /// In en, this message translates to:
+  /// **'finding the server'**
+  String get stepDns;
+
+  /// No description provided for @stepTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'opening a connection'**
+  String get stepTcp;
+
+  /// No description provided for @stepDialect.
+  ///
+  /// In en, this message translates to:
+  /// **'agreeing on an SMB version'**
+  String get stepDialect;
+
+  /// No description provided for @stepAuthentication.
+  ///
+  /// In en, this message translates to:
+  /// **'signing in'**
+  String get stepAuthentication;
+
+  /// No description provided for @stepTreeConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'opening the share'**
+  String get stepTreeConnect;
+
+  /// No description provided for @guestWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect as guest?'**
+  String get guestWarningTitle;
+
+  /// No description provided for @guestWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A guest session is not signed in as anyone, so it cannot be signed or encrypted. Others on this network can see what you browse and could alter what you receive.\n\nMany servers refuse guests. Windows 11 Pro does by default.'**
+  String get guestWarningBody;
+
+  /// No description provided for @guestWarningConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect as guest'**
+  String get guestWarningConfirm;
+
+  /// No description provided for @guestWarningRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not warn me again'**
+  String get guestWarningRemember;
+
+  /// No description provided for @sharesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares'**
+  String get sharesTitle;
+
+  /// No description provided for @sharesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shares to show'**
+  String get sharesEmpty;
+
+  /// No description provided for @sharesEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no shares this app can browse.'**
+  String get sharesEmptyHelp;
+
+  /// No description provided for @sharesOpenNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a share by name'**
+  String get sharesOpenNamed;
+
+  /// No description provided for @sharesNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share name'**
+  String get sharesNameLabel;
+
+  /// No description provided for @sharesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get sharesOpen;
+
+  /// No description provided for @sharesEnumerationDeniedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This server will not list its shares. If you know the name of one, you can open it directly.'**
+  String get sharesEnumerationDeniedHelp;
+
+  /// No description provided for @browserEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get browserEmpty;
+
+  /// No description provided for @browserFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by name'**
+  String get browserFilterHint;
+
+  /// No description provided for @browserFilterNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here matches “{query}”'**
+  String browserFilterNoMatch(String query);
+
+  /// No description provided for @browserClearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filter'**
+  String get browserClearFilter;
+
+  /// No description provided for @browserRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get browserRefresh;
+
+  /// No description provided for @browserSortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get browserSortBy;
+
+  /// No description provided for @browserSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get browserSortName;
+
+  /// No description provided for @browserSortModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Date modified'**
+  String get browserSortModified;
+
+  /// No description provided for @browserSortSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get browserSortSize;
+
+  /// No description provided for @browserSortType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get browserSortType;
+
+  /// No description provided for @browserSortAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending'**
+  String get browserSortAscending;
+
+  /// No description provided for @browserSortDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get browserSortDescending;
+
+  /// No description provided for @browserFoldersFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders first'**
+  String get browserFoldersFirst;
+
+  /// No description provided for @browserShowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden files'**
+  String get browserShowHidden;
+
+  /// No description provided for @browserViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get browserViewList;
+
+  /// No description provided for @browserViewGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get browserViewGrid;
+
+  /// No description provided for @browserNameNotOpenable.
+  ///
+  /// In en, this message translates to:
+  /// **'That name cannot be opened'**
+  String get browserNameNotOpenable;
+
+  /// No description provided for @browserFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get browserFolderLabel;
+
+  /// No description provided for @browserParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Up one level'**
+  String get browserParent;
+
+  /// No description provided for @itemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
+  String itemsCount(int count);
+
+  /// No description provided for @foldersAndFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{folders, plural, =0{} =1{1 folder} other{{folders} folders}}{separator}{files, plural, =0{} =1{1 file} other{{files} files}}'**
+  String foldersAndFiles(int folders, int files, String separator);
 
   /// No description provided for @bytesPerSecond.
   ///
@@ -208,11 +754,257 @@ abstract class AppL10n {
   /// **'{value}/s'**
   String bytesPerSecond(String value);
 
-  /// No description provided for @itemsCount.
+  /// No description provided for @errHostNotFoundTitle.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
-  String itemsCount(int count);
+  /// **'Can\'t find that host'**
+  String get errHostNotFoundTitle;
+
+  /// No description provided for @errHostNotFoundFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling. If it is a .local name, make sure you are on the same network as the server.'**
+  String get errHostNotFoundFix;
+
+  /// No description provided for @errHostUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach that host'**
+  String get errHostUnreachableTitle;
+
+  /// No description provided for @errHostUnreachableFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The address answered to nothing on this port. Check the port, and that file sharing is switched on.'**
+  String get errHostUnreachableFix;
+
+  /// No description provided for @errDialectUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server refused SMB 2 or later'**
+  String get errDialectUnsupportedTitle;
+
+  /// No description provided for @errDialectUnsupportedFix.
+  ///
+  /// In en, this message translates to:
+  /// **'It probably speaks only SMB 1, which is insecure and not supported. Enable SMB 2 or later on the server.'**
+  String get errDialectUnsupportedFix;
+
+  /// No description provided for @errSigningRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server requires SMB signing'**
+  String get errSigningRequiredTitle;
+
+  /// No description provided for @errSigningRequiredFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on “Require signing” for this server. A guest session cannot be signed, so you will need a username and password.'**
+  String get errSigningRequiredFix;
+
+  /// No description provided for @errGuestDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest access is off on this server'**
+  String get errGuestDisabledTitle;
+
+  /// No description provided for @errGuestDisabledFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a username and password. Windows 11 Pro blocks guests by default.'**
+  String get errGuestDisabledFix;
+
+  /// No description provided for @errAuthenticationFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong user name or password'**
+  String get errAuthenticationFailedTitle;
+
+  /// No description provided for @errAuthenticationFailedFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Check all three of the username, the password and the domain. Some servers want the domain or the computer name.'**
+  String get errAuthenticationFailedFix;
+
+  /// No description provided for @errAccessDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied'**
+  String get errAccessDeniedTitle;
+
+  /// No description provided for @errAccessDeniedFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in worked, but this account may not do that. Check the share\'s permissions on the server.'**
+  String get errAccessDeniedFix;
+
+  /// No description provided for @errAccountUnusableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That account cannot be used'**
+  String get errAccountUnusableTitle;
+
+  /// No description provided for @errAccountUnusableFix.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be disabled, locked out, expired, or waiting for a new password. An administrator will need to look at it.'**
+  String get errAccountUnusableFix;
+
+  /// No description provided for @errShareNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No share by that name'**
+  String get errShareNotFoundTitle;
+
+  /// No description provided for @errShareNotFoundFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or go back and pick one from the list.'**
+  String get errShareNotFoundFix;
+
+  /// No description provided for @errNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That file or folder is gone'**
+  String get errNotFoundTitle;
+
+  /// No description provided for @errNotFoundFix.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been moved or deleted. Refresh to see what is there now.'**
+  String get errNotFoundFix;
+
+  /// No description provided for @errAlreadyExistsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is already called that'**
+  String get errAlreadyExistsTitle;
+
+  /// No description provided for @errAlreadyExistsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another name.'**
+  String get errAlreadyExistsFix;
+
+  /// No description provided for @errDirectoryNotEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder is not empty'**
+  String get errDirectoryNotEmptyTitle;
+
+  /// No description provided for @errDirectoryNotEmptyFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty it first, or delete it with its contents.'**
+  String get errDirectoryNotEmptyFix;
+
+  /// No description provided for @errNoSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is out of space'**
+  String get errNoSpaceTitle;
+
+  /// No description provided for @errNoSpaceFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Free some space on the share and try again.'**
+  String get errNoSpaceFix;
+
+  /// No description provided for @errSharingViolationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program is using that file'**
+  String get errSharingViolationTitle;
+
+  /// No description provided for @errSharingViolationFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Close it wherever it is open and try again.'**
+  String get errSharingViolationFix;
+
+  /// No description provided for @errReadOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That is read-only'**
+  String get errReadOnlyTitle;
+
+  /// No description provided for @errReadOnlyFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The share or the file does not allow changes.'**
+  String get errReadOnlyFix;
+
+  /// No description provided for @errDfsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That path leads somewhere else'**
+  String get errDfsTitle;
+
+  /// No description provided for @errDfsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered with a DFS referral, which this app does not follow. Connect to the server that actually holds the files.'**
+  String get errDfsFix;
+
+  /// No description provided for @errTimeoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The server stopped responding'**
+  String get errTimeoutTitle;
+
+  /// No description provided for @errTimeoutFix.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be busy or asleep. Check the network and try again.'**
+  String get errTimeoutFix;
+
+  /// No description provided for @errConnectionLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped'**
+  String get errConnectionLostTitle;
+
+  /// No description provided for @errConnectionLostFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again. If it keeps happening, check for Wi-Fi trouble or a sleeping server.'**
+  String get errConnectionLostFix;
+
+  /// No description provided for @errLocalNetworkDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network access is off'**
+  String get errLocalNetworkDeniedTitle;
+
+  /// No description provided for @errLocalNetworkDeniedFix.
+  ///
+  /// In en, this message translates to:
+  /// **'SambaGo needs permission to reach devices on your network. Grant it in system settings and try again.'**
+  String get errLocalNetworkDeniedFix;
+
+  /// No description provided for @errCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get errCancelledTitle;
+
+  /// No description provided for @errCancelledFix.
+  ///
+  /// In en, this message translates to:
+  /// **''**
+  String get errCancelledFix;
+
+  /// No description provided for @errUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errUnknownTitle;
+
+  /// No description provided for @errUnknownFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again. The details below may help if it keeps happening.'**
+  String get errUnknownFix;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

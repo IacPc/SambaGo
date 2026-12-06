@@ -125,8 +125,7 @@ void main() {
       expect(cache.readRange('a', 2, 8), isNull, reason: 'chunk 1 is absent');
     });
 
-    test('returns null when a short cached chunk does not cover the range',
-        () {
+    test('returns null when a short cached chunk does not cover the range', () {
       // A truncated final chunk must not be stitched as if it were full.
       final cache = ChunkCache(maxBytes: 4096, chunkSize: 4)
         ..put('a', 0, Uint8List.fromList([0, 1]));

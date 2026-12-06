@@ -87,8 +87,7 @@ abstract final class Redact {
   static String path(String remotePath) {
     if (remotePath.isEmpty) return '<empty>';
     final normalised = remotePath.replaceAll(r'\', '/');
-    final segments =
-        normalised.split('/').where((s) => s.isNotEmpty).toList();
+    final segments = normalised.split('/').where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) return '<root>';
     if (segments.length == 1) return segments.single;
     return '.../${segments.last}';

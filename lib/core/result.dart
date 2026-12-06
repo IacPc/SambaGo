@@ -28,41 +28,39 @@ sealed class Result<T> {
 
   /// The value when this is an [Ok], otherwise `null`.
   T? get valueOrNull => switch (this) {
-        Ok<T>(:final value) => value,
-        Err<T>() => null,
-      };
+    Ok<T>(:final value) => value,
+    Err<T>() => null,
+  };
 
   /// The failure when this is an [Err], otherwise `null`.
   Failure? get failureOrNull => switch (this) {
-        Ok<T>() => null,
-        Err<T>(:final failure) => failure,
-      };
+    Ok<T>() => null,
+    Err<T>(:final failure) => failure,
+  };
 
   /// The value when this is an [Ok], otherwise [fallback].
   T valueOr(T fallback) => valueOrNull ?? fallback;
 
   /// Applies [transform] to the value of an [Ok], passing an [Err] through.
   Result<R> map<R>(R Function(T value) transform) => switch (this) {
-        Ok<T>(:final value) => Ok<R>(transform(value)),
-        Err<T>(:final failure) => Err<R>(failure),
-      };
+    Ok<T>(:final value) => Ok<R>(transform(value)),
+    Err<T>(:final failure) => Err<R>(failure),
+  };
 
   /// Chains another fallible operation onto an [Ok], passing an [Err] through.
-  Result<R> flatMap<R>(Result<R> Function(T value) transform) =>
-      switch (this) {
-        Ok<T>(:final value) => transform(value),
-        Err<T>(:final failure) => Err<R>(failure),
-      };
+  Result<R> flatMap<R>(Result<R> Function(T value) transform) => switch (this) {
+    Ok<T>(:final value) => transform(value),
+    Err<T>(:final failure) => Err<R>(failure),
+  };
 
   /// Collapses both branches into a single value.
   R fold<R>({
     required R Function(T value) ok,
     required R Function(Failure failure) err,
-  }) =>
-      switch (this) {
-        Ok<T>(:final value) => ok(value),
-        Err<T>(:final failure) => err(failure),
-      };
+  }) => switch (this) {
+    Ok<T>(:final value) => ok(value),
+    Err<T>(:final failure) => err(failure),
+  };
 }
 
 /// A successful [Result] carrying a [value].
@@ -74,8 +72,7 @@ final class Ok<T> extends Result<T> {
   final T value;
 
   @override
-  bool operator ==(Object other) =>
-      other is Ok<T> && other.value == value;
+  bool operator ==(Object other) => other is Ok<T> && other.value == value;
 
   @override
   int get hashCode => Object.hash(Ok<T>, value);
@@ -93,8 +90,7 @@ final class Err<T> extends Result<T> {
   final Failure failure;
 
   @override
-  bool operator ==(Object other) =>
-      other is Err<T> && other.failure == failure;
+  bool operator ==(Object other) => other is Err<T> && other.failure == failure;
 
   @override
   int get hashCode => Object.hash(Err<T>, failure);
