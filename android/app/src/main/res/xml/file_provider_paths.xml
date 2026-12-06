@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the media cache is shared. Secure storage, the transfer database and
+  the app's own files are deliberately absent: a content:// URI granted to
+  another app must never be able to reach them.
+-->
+<paths>
+    <cache-path name="media_cache" path="media/" />
+    <cache-path name="downloads_staging" path="staging/" />
+</paths>

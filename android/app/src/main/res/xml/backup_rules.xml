@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The API 23-30 equivalent of data_extraction_rules.xml. Same reasoning:
+  Keystore keys are not backed up, so backed-up ciphertext is useless.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorage" />
+</full-backup-content>

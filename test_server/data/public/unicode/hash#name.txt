@@ -1,0 +1,1 @@
+content of hash#name.txt

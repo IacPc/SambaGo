@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Section 5: cleartext HTTP is permitted ONLY for loopback, which is what the
+  in-app player needs to reach our own streaming proxy. Everything else keeps
+  the platform default (cleartext denied), so a misconfigured URL cannot
+  silently send a user's data in the clear.
+
+  SMB itself is not HTTP and is unaffected by this file.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

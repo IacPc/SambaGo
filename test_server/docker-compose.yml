@@ -1,0 +1,45 @@
+# The SMB test matrix from section 10.3 of the spec.
+#
+# Two containers, because Samba's `server signing` is a *global* parameter,
+# not a per-share one: one server cannot offer both a signing-mandatory share
+# and a relaxed one. The split also mirrors reality, where a Windows 11 24H2
+# Pro box requires signing for everything it serves.
+#
+#   samba        :1445  public (guest), private (auth), encrypted (seal)
+#   samba-signed :1446  signed  -- server signing = mandatory, guest refused
+#
+# Port 1445 rather than 445: 445 is privileged and usually already taken.
+# The Android emulator reaches the host at 10.0.2.2:1445, the iOS simulator
+# at 127.0.0.1:1445.
+#
+# Bring it up with ./test_server/up.sh, which also seeds the dataset.
+services:
+  samba:
+    build: .
+    image: sambago/test-samba:latest
+    container_name: sambago-test
+    restart: unless-stopped
+    ports:
+      - "1445:445"
+    environment:
+      TZ: UTC
+      SMB_USER: smbuser
+      SMB_PASSWORD: smbpassword
+    volumes:
+      - ./conf/smb.conf:/etc/samba/smb.conf:ro
+      - ./data:/samba/data
+
+  samba-signed:
+    build: .
+    image: sambago/test-samba:latest
+    container_name: sambago-test-signed
+    restart: unless-stopped
+    ports:
+      - "1446:445"
+    environment:
+      TZ: UTC
+      SMB_USER: smbuser
+      SMB_PASSWORD: smbpassword
+    volumes:
+      - ./conf/smb-signed.conf:/etc/samba/smb.conf:ro
+      - ./data:/samba/data
