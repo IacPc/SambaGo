@@ -18,7 +18,7 @@
         android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- The loopback streaming proxy. dataSync is deliberately NOT used here:
          its 6 h cap would cut a long viewing session. See
-         docs/decisions/0001-foreground-service-types.md -- this choice needs a
+         docs/decisions/0001-foreground-service-types.md – this choice needs a
          Play Console declaration and is flagged for human review. -->
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -27,7 +27,7 @@
          notification will be hidden (section 6.2). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- API 24-28 wrote downloads to public storage directly; from 29 the
+    <!-- API 24 to 28 wrote downloads to public storage directly; from 29 the
          MediaStore path is used instead (section 4.3). -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -42,7 +42,7 @@
         tools:ignore="UnusedAttribute" />
 
     <!-- ===================== Package visibility ===================== -->
-    <!-- Android 11+: resolveActivity/queryIntentActivities only see packages
+    <!-- Android 11 and later: resolveActivity/queryIntentActivities only see packages
          matching a declared query. Needed to pre-check whether any player can
          handle an ACTION_VIEW before launching it (section 4.4.2). -->
     <queries>

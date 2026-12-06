@@ -5,8 +5,8 @@
   backed up, so restored ciphertext could never be decrypted; carrying it over
   would only produce an undecryptable blob that looks like a saved password.
 
-  The app handles the remaining case -- a file that survives but cannot be
-  decrypted -- by wiping the entry and asking for the password again.
+  The app handles the remaining case – a file that survives but cannot be
+  decrypted – by wiping the entry and asking for the password again.
 -->
 <data-extraction-rules>
     <cloud-backup>

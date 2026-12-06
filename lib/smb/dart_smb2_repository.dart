@@ -110,8 +110,8 @@ class DartSmb2Repository implements SmbRepository {
   Future<Smb2Pool> _connect() async {
     final security = target.security;
     // Encryption is an SMB3 feature, so requiring it also raises the floor.
-    final version = security.encryption ||
-            security.minimumDialect == SmbDialect.smb3
+    final version =
+        security.encryption || security.minimumDialect == SmbDialect.smb3
         ? Smb2Version.any3
         : Smb2Version.any;
     _log.info(
@@ -126,8 +126,9 @@ class DartSmb2Repository implements SmbRepository {
       password: target.useGuest ? '' : target.password,
       domain: target.domain,
       workers: workers,
-      interactiveWorkers:
-          workers > 1 ? interactiveWorkers.clamp(0, workers - 1) : 0,
+      interactiveWorkers: workers > 1
+          ? interactiveWorkers.clamp(0, workers - 1)
+          : 0,
       timeout: requestTimeout,
       seal: security.encryption,
       signing: security.signing,
@@ -216,7 +217,7 @@ class DartSmb2Repository implements SmbRepository {
       }
     }
     return SmbFailure.of(
-      _kindOfErrorType(e.type),
+      _kindOfErrorType(e.type, step),
       step: step,
       ntStatus: status == null
           ? null
@@ -228,26 +229,49 @@ class DartSmb2Repository implements SmbRepository {
     );
   }
 
-  static SmbFailureKind _kindOfErrorType(Smb2ErrorType type) =>
-      switch (type) {
-        Smb2ErrorType.connection => SmbFailureKind.connectionLost,
-        Smb2ErrorType.timeout => SmbFailureKind.timeout,
-        Smb2ErrorType.auth => SmbFailureKind.authenticationFailed,
-        Smb2ErrorType.notFound => SmbFailureKind.notFound,
-        Smb2ErrorType.accessDenied => SmbFailureKind.accessDenied,
-        Smb2ErrorType.notADirectory => SmbFailureKind.notFound,
-        Smb2ErrorType.isADirectory => SmbFailureKind.notFound,
-        Smb2ErrorType.alreadyExists => SmbFailureKind.alreadyExists,
-        Smb2ErrorType.notEmpty => SmbFailureKind.directoryNotEmpty,
-        Smb2ErrorType.inUse => SmbFailureKind.sharingViolation,
-        Smb2ErrorType.diskFull => SmbFailureKind.noSpace,
-        Smb2ErrorType.io => SmbFailureKind.unknown,
-        Smb2ErrorType.invalidParam => SmbFailureKind.unknown,
-        Smb2ErrorType.notSupported => SmbFailureKind.dialectUnsupported,
-        Smb2ErrorType.state => SmbFailureKind.connectionLost,
-        Smb2ErrorType.cancelled => SmbFailureKind.cancelled,
-        Smb2ErrorType.unknown => SmbFailureKind.unknown,
-      };
+  /// Maps the library's coarse error type to an app failure kind.
+  ///
+  /// [step] matters for `Smb2ErrorType.connection`, which the library reports
+  /// for every transport problem from "that name does not resolve" through to
+  /// "the server hung up mid-session". `Smb2Exception.errno` is null in
+  /// practice, so the step is the only thing that distinguishes them -- and it
+  /// has to, because section 4.1 requires "can't find that host", "can't
+  /// reach that host" and "the connection dropped" to be three different
+  /// messages leading to three different remedies:
+  ///
+  /// * at [ConnectionStep.dns] the name never resolved, so the address is
+  ///   wrong or DNS/mDNS is not answering;
+  /// * at [ConnectionStep.tcp] the name resolved but no session was ever
+  ///   established, so the port is wrong, a firewall is in the way, or file
+  ///   sharing is off;
+  /// * past that point a session existed and was lost, which is the only case
+  ///   where "the connection dropped" is true and where retrying is sensible.
+  static SmbFailureKind _kindOfErrorType(
+    Smb2ErrorType type, [
+    ConnectionStep? step,
+  ]) => switch (type) {
+    Smb2ErrorType.connection => switch (step) {
+      ConnectionStep.dns => SmbFailureKind.hostNotFound,
+      ConnectionStep.tcp => SmbFailureKind.hostUnreachable,
+      _ => SmbFailureKind.connectionLost,
+    },
+    Smb2ErrorType.timeout => SmbFailureKind.timeout,
+    Smb2ErrorType.auth => SmbFailureKind.authenticationFailed,
+    Smb2ErrorType.notFound => SmbFailureKind.notFound,
+    Smb2ErrorType.accessDenied => SmbFailureKind.accessDenied,
+    Smb2ErrorType.notADirectory => SmbFailureKind.notFound,
+    Smb2ErrorType.isADirectory => SmbFailureKind.notFound,
+    Smb2ErrorType.alreadyExists => SmbFailureKind.alreadyExists,
+    Smb2ErrorType.notEmpty => SmbFailureKind.directoryNotEmpty,
+    Smb2ErrorType.inUse => SmbFailureKind.sharingViolation,
+    Smb2ErrorType.diskFull => SmbFailureKind.noSpace,
+    Smb2ErrorType.io => SmbFailureKind.unknown,
+    Smb2ErrorType.invalidParam => SmbFailureKind.unknown,
+    Smb2ErrorType.notSupported => SmbFailureKind.dialectUnsupported,
+    Smb2ErrorType.state => SmbFailureKind.connectionLost,
+    Smb2ErrorType.cancelled => SmbFailureKind.cancelled,
+    Smb2ErrorType.unknown => SmbFailureKind.unknown,
+  };
 
   /// Bridges an app [CancelToken] to the library's own token.
   ///
@@ -267,10 +291,7 @@ class DartSmb2Repository implements SmbRepository {
     }
     void forward() => libraryToken.cancel();
     cancel.addListener(forward);
-    return (
-      token: libraryToken,
-      dispose: () => cancel.removeListener(forward),
-    );
+    return (token: libraryToken, dispose: () => cancel.removeListener(forward));
   }
 
   // ------------------------------------------------------------- read paths
@@ -284,8 +305,8 @@ class DartSmb2Repository implements SmbRepository {
     final security = probe.security;
     final version =
         security.encryption || security.minimumDialect == SmbDialect.smb3
-            ? Smb2Version.any3
-            : Smb2Version.any;
+        ? Smb2Version.any3
+        : Smb2Version.any;
     final bridge = _bridge(cancel);
     Smb2Pool? pool;
     try {
@@ -334,8 +355,7 @@ class DartSmb2Repository implements SmbRepository {
 
   String _hostForProbe(SmbTarget probe) {
     if (probe.port == SmbTarget.defaultPort) return probe.host;
-    final isBareIpv6 =
-        probe.host.contains(':') && !probe.host.startsWith('[');
+    final isBareIpv6 = probe.host.contains(':') && !probe.host.startsWith('[');
     return isBareIpv6
         ? '[${probe.host}]:${probe.port}'
         : '${probe.host}:${probe.port}';
@@ -370,9 +390,10 @@ class DartSmb2Repository implements SmbRepository {
       Smb2ErrorType.accessDenied => ConnectionStep.treeConnect,
       Smb2ErrorType.notSupported => ConnectionStep.dialect,
       Smb2ErrorType.notFound => ConnectionStep.treeConnect,
-      _ => _looksLikeDnsFailure(e.message)
-          ? ConnectionStep.dns
-          : ConnectionStep.tcp,
+      _ =>
+        _looksLikeDnsFailure(e.message)
+            ? ConnectionStep.dns
+            : ConnectionStep.tcp,
     };
   }
 
@@ -399,8 +420,8 @@ class DartSmb2Repository implements SmbRepository {
         timeout: requestTimeout,
         seal: security.encryption,
         signing: security.signing,
-        version: security.encryption ||
-                security.minimumDialect == SmbDialect.smb3
+        version:
+            security.encryption || security.minimumDialect == SmbDialect.smb3
             ? Smb2Version.any3
             : Smb2Version.any,
       );
@@ -453,20 +474,20 @@ class DartSmb2Repository implements SmbRepository {
   }
 
   static SmbEntry _toEntry(Smb2DirEntry entry) => SmbEntry(
-        name: entry.name,
-        type: _toEntryType(entry.stat.type),
-        size: entry.size,
-        modified: entry.stat.modified,
-        created: entry.stat.created,
-        isHidden: entry.stat.isHidden || entry.name.startsWith('.'),
-        isReadOnly: entry.stat.attributes & 0x1 != 0,
-      );
+    name: entry.name,
+    type: _toEntryType(entry.stat.type),
+    size: entry.size,
+    modified: entry.stat.modified,
+    created: entry.stat.created,
+    isHidden: entry.stat.isHidden || entry.name.startsWith('.'),
+    isReadOnly: entry.stat.attributes & 0x1 != 0,
+  );
 
   static SmbEntryType _toEntryType(Smb2FileType type) => switch (type) {
-        Smb2FileType.file => SmbEntryType.file,
-        Smb2FileType.directory => SmbEntryType.directory,
-        Smb2FileType.link => SmbEntryType.link,
-      };
+    Smb2FileType.file => SmbEntryType.file,
+    Smb2FileType.directory => SmbEntryType.directory,
+    Smb2FileType.link => SmbEntryType.link,
+  };
 
   @override
   Future<Result<SmbStat>> stat(SmbPath path, {CancelToken? cancel}) {
@@ -571,10 +592,7 @@ class DartSmb2Repository implements SmbRepository {
     final bridge = _bridge(cancel);
     return _guard<Uint8List>((pool) async {
       try {
-        return await pool.readFile(
-          path.libraryPath,
-          cancelToken: bridge.token,
-        );
+        return await pool.readFile(path.libraryPath, cancelToken: bridge.token);
       } finally {
         bridge.dispose();
       }
@@ -617,8 +635,12 @@ class DartSmb2Repository implements SmbRepository {
     final bridge = _bridge(cancel);
     return _guard<SmbPath>((pool) async {
       try {
-        final destination = await _resolveConflict(pool, remote, conflict,
-            cancel: bridge.token);
+        final destination = await _resolveConflict(
+          pool,
+          remote,
+          conflict,
+          cancel: bridge.token,
+        );
         if (destination == null) return remote; // skipped
         await pool.uploadFile(
           localPath,
@@ -647,8 +669,7 @@ class DartSmb2Repository implements SmbRepository {
     ConflictPolicy conflict, {
     required Smb2CancelToken cancel,
   }) async {
-    final exists =
-        await pool.exists(remote.libraryPath, cancelToken: cancel);
+    final exists = await pool.exists(remote.libraryPath, cancelToken: cancel);
     if (!exists) return remote;
     switch (conflict) {
       case ConflictPolicy.overwrite:
@@ -681,10 +702,7 @@ class DartSmb2Repository implements SmbRepository {
         Err<SmbPath>() => null,
       };
       if (path == null) continue;
-      final taken = await pool.exists(
-        path.libraryPath,
-        cancelToken: cancel,
-      );
+      final taken = await pool.exists(path.libraryPath, cancelToken: cancel);
       if (!taken) return path;
     }
     throw Smb2Exception(
@@ -747,10 +765,14 @@ class DartSmb2Repository implements SmbRepository {
         // A rename that was in flight when the connection dropped may have
         // been applied by the server. The destination existing and the source
         // being gone is the only state that proves it succeeded.
-        final arrived =
-            await pool.exists(to.libraryPath, cancelToken: bridge.token);
-        final sourceGone =
-            !await pool.exists(from.libraryPath, cancelToken: bridge.token);
+        final arrived = await pool.exists(
+          to.libraryPath,
+          cancelToken: bridge.token,
+        );
+        final sourceGone = !await pool.exists(
+          from.libraryPath,
+          cancelToken: bridge.token,
+        );
         if (!(arrived && sourceGone)) rethrow;
         _log.info('rename completed despite a dropped connection');
       } finally {
@@ -768,8 +790,10 @@ class DartSmb2Repository implements SmbRepository {
     final bridge = _bridge(cancel);
     return _guard<void>((pool) async {
       try {
-        final stat =
-            await pool.stat(path.libraryPath, cancelToken: bridge.token);
+        final stat = await pool.stat(
+          path.libraryPath,
+          cancelToken: bridge.token,
+        );
         if (stat.isDirectory) {
           await pool.rmdir(
             path.libraryPath,
@@ -777,10 +801,7 @@ class DartSmb2Repository implements SmbRepository {
             cancelToken: bridge.token,
           );
         } else {
-          await pool.deleteFile(
-            path.libraryPath,
-            cancelToken: bridge.token,
-          );
+          await pool.deleteFile(path.libraryPath, cancelToken: bridge.token);
         }
       } on Smb2Exception catch (e) {
         if (!e.isNetworkFailure) rethrow;
@@ -822,10 +843,7 @@ class DartSmb2Repository implements SmbRepository {
     final bridge = _bridge(cancel);
     return _guard<bool>((pool) async {
       try {
-        return await pool.exists(
-          path.libraryPath,
-          cancelToken: bridge.token,
-        );
+        return await pool.exists(path.libraryPath, cancelToken: bridge.token);
       } finally {
         bridge.dispose();
       }
