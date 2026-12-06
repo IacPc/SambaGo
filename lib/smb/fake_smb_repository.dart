@@ -391,10 +391,14 @@ class FakeSmbRepository implements SmbRepository {
         final take = (end - position).clamp(0, chunkSize);
         final chunk =
             Uint8List.sublistView(node.bytes, position, position + take);
-        yield chunk;
+        // Counted before the `yield`, not after: `yield` hands the chunk to
+        // the listener and only then suspends, so a listener that cancels at
+        // that point has still received these bytes. Counting afterwards
+        // would silently lose the last chunk of every cancelled read.
         position += take;
         deliveredSinceStart += take;
         record.bytesDelivered += take;
+        yield chunk;
       }
       record.completed = true;
     } finally {
