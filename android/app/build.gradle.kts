@@ -13,7 +13,15 @@ android {
     // Section 6.1: targetSdk 36 is the current Play requirement for new apps
     // and updates. These are pinned rather than tracking `flutter.*`, so an
     // SDK bump is a deliberate change with its own commit.
-    compileSdk = 36
+    //
+    // compileSdk is 37 rather than the 36 the spec names, because
+    // permission_handler_android and receive_sharing_intent are themselves
+    // compiled against 37 and AGP refuses to build against an older SDK than
+    // its dependencies. This is only the API level the code compiles against;
+    // targetSdk stays at 36, so no new runtime behaviour is opted into and
+    // the Play requirement is still met. Recorded as a deviation in
+    // docs/reports/M0.md.
+    compileSdk = 37
 
     // Section 6.1: every native library shipped must be 16 KB aligned. NDK
     // r27 and later align to 16 KB by default; r28 is pinned explicitly so

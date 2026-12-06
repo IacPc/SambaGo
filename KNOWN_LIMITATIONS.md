@@ -70,6 +70,24 @@ What remains unverified is only that the xcframework actually builds and links
 into an iOS app on a Mac -- the same hardware limitation as everything else in
 this section.
 
+### Upstream's 32-bit ARM libsmb2 is not 16 KB aligned
+**Status: measured, and very likely harmless; needs one confirmation.**
+
+`lib/armeabi-v7a/libdart_smb2.so` has ELF LOAD segments aligned to 0x1000
+rather than the 0x4000 that Android 15+ 16 KB-page devices require. The
+arm64-v8a and x86_64 builds of the same library are correct, as is every other
+native library in the APK.
+
+A 16 KB-page device is 64-bit only and never loads a 32-bit library, so this
+should not affect any real device, and `tool/check_16kb_alignment.sh` reports
+it as a warning rather than a failure. Two things to confirm before release:
+that Play's compliance check also disregards 32-bit ABIs, and whether
+armeabi-v7a is worth shipping at all. Dropping it removes the finding at the
+cost of 32-bit-only devices running Android 7 to 10.
+
+Worth reporting to `dart_smb2` regardless, since every user of the package
+inherits it. [ADR 0005](docs/decisions/0005-16kb-alignment.md).
+
 ### The build hook needs the network on a cold build
 **Status: deliberate, worth knowing for CI.**
 

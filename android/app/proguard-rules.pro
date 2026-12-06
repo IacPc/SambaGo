@@ -14,3 +14,10 @@
 
 # Keep annotations used by the plugins above.
 -keepattributes *Annotation*
+
+# Flutter's embedding references the Play Core split-install API from
+# PlayStoreDeferredComponentManager. SambaGo does not use deferred components,
+# so Play Core is not a dependency and those classes are genuinely absent.
+# R8 treats a missing class as an error, so without this the release build
+# fails at minifyReleaseWithR8 on code that can never run.
+-dontwarn com.google.android.play.core.**

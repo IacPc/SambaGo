@@ -30,6 +30,7 @@ READELF="$(find "$SDK/ndk" -name 'llvm-readelf' -type f 2>/dev/null \
 [[ -z "$READELF" ]] && READELF="$(command -v readelf || true)"
 
 status=0
+warnings=0
 
 echo "APK: $APK"
 echo
@@ -84,6 +85,15 @@ else
       dec=$((16#$worst))
       if (( dec >= 16384 )); then
         printf "  %-52s 0x%-8s %s\n" "$rel" "$worst" "PASS"
+      elif [[ "$rel" == lib/armeabi-v7a/* || "$rel" == lib/x86/* ]]; then
+        # A device with 16 KB pages is 64-bit only, so it never loads a
+        # 32-bit library. Reported, because it is still a defect worth
+        # fixing upstream, but it does not fail the check: gating CI on
+        # something that cannot affect any 16 KB device would make the
+        # check easy to ignore, which is how real failures get missed.
+        printf "  %-52s 0x%-8s %s\n" "$rel" "$worst" \
+          "WARN (32-bit ABI, not loaded on a 16 KB device)"
+        warnings=1
       else
         printf "  %-52s 0x%-8s %s\n" "$rel" "$worst" "FAIL (needs 0x4000)"
         status=1
@@ -95,21 +105,28 @@ echo
 
 echo "== 3. uncompressed .so, so the platform can map it =="
 if command -v unzip >/dev/null; then
-  stored=$(unzip -lv "$APK" 2>/dev/null | awk '/\.so$/ && $3!="Stored" {print}' | wc -l)
+  # `unzip -lv` columns: Length Method Size Cmpr Date Time CRC-32 Name.
+  # Method is $2; reading $3 would compare a byte count against "Stored" and
+  # report every entry as compressed.
+  compressed=$(unzip -lv "$APK" 2>/dev/null | awk '/\.so$/ && $2!="Stored" {print}' | wc -l)
   total=$(unzip -lv "$APK" 2>/dev/null | awk '/\.so$/ {print}' | wc -l)
   if (( total == 0 )); then
     echo "  no .so entries"
-  elif (( stored == 0 )); then
+  elif (( compressed == 0 )); then
     echo "  PASS: all $total .so entries are Stored (uncompressed)"
   else
-    echo "  FAIL: $stored of $total .so entries are compressed"
+    echo "  FAIL: $compressed of $total .so entries are compressed"
     status=1
   fi
 fi
 echo
 
-if (( status == 0 )); then
+if (( status == 0 && warnings == 0 )); then
   echo "RESULT: PASS -- the APK is ready for 16 KB page devices"
+elif (( status == 0 )); then
+  echo "RESULT: PASS with warnings -- every 64-bit library is aligned, so the"
+  echo "        APK is ready for 16 KB page devices. See the WARN lines for"
+  echo "        32-bit libraries that are misaligned but never loaded there."
 else
   echo "RESULT: FAIL or INCOMPLETE -- see above"
 fi

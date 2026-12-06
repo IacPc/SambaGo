@@ -1,7 +1,8 @@
 # 5. 16 KB page alignment is verified by a script, not assumed
 
 Date: 2026-12-06
-Status: Accepted; the verdict for this build is in docs/reports/M0.md
+Status: Accepted. Measured on 2026-12-06: every 64-bit library passes, and
+upstream's armeabi-v7a libsmb2 does not. See "Measured result" below.
 
 ## Context
 
@@ -74,6 +75,42 @@ So the remediation, if check 2 below fails, is:
 Option 1 is a build-infrastructure task with a known shape, not a redesign.
 That is why this check belongs in M0: finding out now costs an afternoon,
 finding out at release costs a release.
+
+## Measured result (2026-12-06, release APK, 60.6 MB)
+
+| Check | Result |
+| --- | --- |
+| 1. zip alignment (`zipalign -P 16`) | PASS, all 18 entries |
+| 2. ELF `p_align` | 17 of 18 PASS; `lib/armeabi-v7a/libdart_smb2.so` is 0x1000 |
+| 3. uncompressed | PASS, all 18 `Stored` |
+
+The one failure is upstream's **32-bit ARM** libsmb2 build. The arm64-v8a and
+x86_64 builds of the same library are correctly 0x4000, as are every other
+library in the APK:
+
+```
+lib/arm64-v8a/libdart_smb2.so      0x4000   PASS
+lib/x86_64/libdart_smb2.so         0x4000   PASS
+lib/armeabi-v7a/libdart_smb2.so    0x1000   WARN
+```
+
+A device with 16 KB pages is 64-bit only, so it never loads a 32-bit library,
+and the APK is therefore ready for such devices. The script reports this as a
+**warning rather than a failure** for that reason: gating CI on a defect that
+cannot affect any 16 KB device would make the check easy to start ignoring,
+which is how a real failure gets missed later.
+
+It is still a defect, and it is worth reporting to `dart_smb2` since every
+user of the package inherits it. Two things to confirm with a person before
+release: that Play's own compliance check also disregards 32-bit ABIs, and
+whether armeabi-v7a is worth shipping at all — dropping it would remove the
+finding entirely, at the cost of 32-bit-only devices on Android 7 to 10.
+
+Note also that check 3 initially reported every library as compressed. That
+was a bug in the script, not in the packaging: `unzip -lv` puts the method in
+column 2, and the script was reading column 3, comparing a byte count against
+the string `Stored`. Worth recording because a checking tool that cries wolf
+is worse than no tool.
 
 ## Consequences
 
