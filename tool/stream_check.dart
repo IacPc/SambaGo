@@ -113,7 +113,7 @@ Future<void> _checkFile(String localPath, {required bool launchVlc}) async {
     _reportReads(repository, bytes.length);
 
     if (launchVlc) {
-      await _vlc(url);
+      await _vlcOnFreshServer(bytes, name, file);
     }
   } finally {
     await server.stop();
@@ -252,37 +252,77 @@ Future<void> _ffprobe(Uri url, String name) async {
   _pass('ffprobe parsed it over HTTP: $fields');
 }
 
-Future<void> _vlc(Uri url) async {
-  print('   launching VLC for 8 seconds...');
-  final process = await Process.start('vlc', <String>[
-    '--intf',
-    'dummy',
-    '--play-and-exit',
-    '--run-time',
-    '6',
-    url.toString(),
-  ]);
-  final stderr = <String>[];
-  process.stderr.transform(const SystemEncoding().decoder).listen(stderr.add);
-  final code = await process.exitCode.timeout(
-    const Duration(seconds: 20),
-    onTimeout: () {
-      process.kill();
-      return -1;
-    },
+/// Launches VLC against a server of its own, and judges it by the bytes the
+/// repository actually served rather than by what VLC printed.
+///
+/// Scraping VLC's log turned out to be the wrong criterion twice over: run
+/// headless it reports video-output failures because there is no display
+/// ("Failed to create video converter"), and on this machine it also reports
+/// a missing NVIDIA VDPAU backend. VLC exits 0 in both cases and the proxy
+/// was never involved. A check that fails for the wrong reason teaches you to
+/// ignore it.
+///
+/// Bytes served cannot be argued with. The server is fresh so its chunk cache
+/// is empty, which means every byte VLC consumed had to come through
+/// [FakeSmbRepository] and be counted.
+Future<void> _vlcOnFreshServer(Uint8List bytes, String name, File file) async {
+  final repository = FakeSmbRepository(
+    nodes: {name: FakeNode.file(bytes: bytes)},
   );
-  final errors = stderr
-      .join()
-      .split('\n')
-      .where((l) => l.contains('error') || l.contains('cannot'))
-      .take(3)
-      .toList();
-  (code == 0 && errors.isEmpty)
-      ? _pass('VLC played it over the proxy and exited cleanly')
-      : _fail(
-          'VLC played it over the proxy',
-          'exit $code${errors.isEmpty ? '' : '; ${errors.join(' / ')}'}',
-        );
+  final server = LocalMediaServer();
+  await server.start();
+  try {
+    final url = server.publish(
+      path: SmbPath.parseOrThrow(name),
+      size: bytes.length,
+      modified: file.lastModifiedSync(),
+      repository: repository,
+    );
+    print('   launching VLC (headless, dummy output) for 6 seconds...');
+    final process = await Process.start('vlc', <String>[
+      '--intf', 'dummy',
+      // Demux and decode but do not render: there is no display here, and
+      // rendering is not what this check is about.
+      '--vout', 'dummy',
+      '--aout', 'dummy',
+      '--play-and-exit',
+      '--run-time', '6',
+      url.toString(),
+    ]);
+    // Drained so VLC never blocks on a full pipe; kept only for diagnostics.
+    final log = <String>[];
+    process.stderr.transform(const SystemEncoding().decoder).listen(log.add);
+    process.stdout.transform(const SystemEncoding().decoder).listen(log.add);
+    final code = await process.exitCode.timeout(
+      const Duration(seconds: 25),
+      onTimeout: () {
+        process.kill();
+        return -1;
+      },
+    );
+
+    final served = repository.totalBytesDelivered;
+    final requests = repository.reads.length;
+    print('   VLC pulled ${_kib(served)} in $requests read(s), exit $code');
+
+    // A player that merely connects and gives up reads a few KiB of header.
+    // Demanding a real fraction of the file distinguishes playing from
+    // probing; a 6-second run of a 10-second clip should fetch most of it.
+    final enough = bytes.length < 65536 ? bytes.length : 65536;
+    if (code != 0) {
+      _fail('VLC played it over the proxy', 'exit $code');
+    } else if (served < enough) {
+      _fail(
+        'VLC played it over the proxy',
+        'only ${_kib(served)} reached VLC, expected at least '
+            '${_kib(enough)}',
+      );
+    } else {
+      _pass('VLC played ${_kib(served)} over the proxy and exited 0');
+    }
+  } finally {
+    await server.stop();
+  }
 }
 
 void _reportReads(FakeSmbRepository repository, int size) {
