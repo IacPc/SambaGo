@@ -52,17 +52,32 @@ This was agreed at the M0 gate: write iOS per the spec and mark it unverified.
 Every iOS claim in this repository should be read as "written to specification,
 not yet observed".
 
-### libsmb2 must be dynamically linked on iOS
-**Status: unconfirmed risk.**
+### libsmb2 on iOS: resolved, but the framework has not been built here
+**Status: the licence question is settled; the build is not.**
 
-libsmb2 is LGPL-2.1. Dynamic linking satisfies the licence; static linking into
-an App Store binary does not, because the user cannot relink. On Android this
-is settled -- it ships as a `.so`. On iOS it depends on what `dart_smb2`
-produces, which cannot be checked without a Mac.
+This was flagged at the M0 gate as a potential hard blocker: libsmb2 is
+LGPL-2.1, and statically linking it into an App Store binary conflicts with
+the licence because the user cannot relink.
 
-If it turns out to be a static archive, iOS distribution needs either a
-dynamic framework build of libsmb2 or a different library. This was flagged at
-the M0 gate as a potential hard blocker.
+**It is not a blocker.** `dart_smb2`'s build hook declares every target with
+`linkMode: DynamicLoadingBundled()`, and on iOS it extracts a slice of
+`libsmb2.xcframework` into `libdart_smb2.framework`. It is a dynamic framework
+on iOS exactly as it is a `.so` on Android. `hooks.user_defines` can also
+substitute a different build of the library, which is the relinking freedom
+the LGPL asks for.
+
+What remains unverified is only that the xcframework actually builds and links
+into an iOS app on a Mac -- the same hardware limitation as everything else in
+this section.
+
+### The build hook needs the network on a cold build
+**Status: deliberate, worth knowing for CI.**
+
+`dart_smb2` does not compile libsmb2. Its hook downloads a prebuilt binary for
+the target from a GitHub release and checks it against a pinned SHA-256,
+caching by checksum. A first build on a fresh machine therefore needs network
+access to `github.com`, and an air-gapped build needs a vendored copy wired up
+through `hooks.user_defines.dart_smb2.libsmb2`.
 
 ---
 

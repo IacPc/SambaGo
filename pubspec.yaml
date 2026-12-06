@@ -65,3 +65,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  assets:
+    # The licences of the native libraries bundled through dart_smb2.
+    # Flutter's own licence page lists neither libsmb2 nor OpenSSL, and the
+    # package's NOTICE requires that an app shipping them add the texts and
+    # point at the corresponding source. See lib/core/licenses.dart.
+    - assets/licenses/LICENCE-LGPL-2.1.txt
+    - assets/licenses/LICENSE-OpenSSL.txt
+    - assets/licenses/NOTICE-dart_smb2.txt

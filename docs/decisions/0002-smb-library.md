@@ -64,10 +64,26 @@ acceptable: if the spike fails, one file changes.
 
 ## Consequences
 
-- libsmb2 is LGPL-2.1. On Android the library is a `.so`, so dynamic linking
-  satisfies the licence. On iOS it must also be dynamically linked, or
-  distribution through the App Store conflicts with the LGPL; this is an open
-  item in KNOWN_LIMITATIONS.md and was flagged at the M0 gate.
+- **The iOS LGPL question raised at the M0 gate is settled.** The build hook
+  declares every target's asset with `linkMode: DynamicLoadingBundled()`, and
+  on iOS it extracts a slice of `libsmb2.xcframework` into
+  `libdart_smb2.framework`. It is a dynamic framework on iOS exactly as it is
+  a `.so` on Android, so LGPL-2.1 distribution through the App Store is not in
+  conflict. `hooks.user_defines` can also substitute another build of the
+  library, which is the relinking freedom the LGPL asks for.
+- **But the licence brings an obligation Flutter does not discharge for us.**
+  The package's NOTICE is explicit that Flutter's own licence page lists
+  neither libsmb2 nor OpenSSL, and that an app shipping them must add the
+  LGPL-2.1 text, OpenSSL's Apache-2.0 text and the notice itself, pointing at
+  the corresponding source. `lib/core/licenses.dart` registers all three with
+  `LicenseRegistry.addLicense` at startup.
+- From `libsmb2-r11` each binary statically links OpenSSL's libcrypto, which
+  is what performs SMB3 signing and encryption. Apache-2.0, so no copyleft
+  reach, but it is a second licence to declare and it makes the binary larger.
+- **The hook needs network access on a cold build.** It downloads the binary
+  from a GitHub release and caches it by checksum. A CI runner or an offline
+  build therefore needs either a warm pub cache or a vendored copy wired up
+  through `hooks.user_defines`.
 - `dart_smb2` is a pure Dart package using build hooks and code assets, not a
   Flutter plugin. It therefore needs Flutter 3.47 or later, which is why the
   project required an SDK upgrade before any code could compile.

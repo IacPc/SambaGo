@@ -39,19 +39,41 @@ upstream's compiler flags, which we do not.
 
 ## If upstream's binaries are not aligned
 
-`dart_smb2` uses Dart build hooks, so the flags are reachable without forking:
-`hooks.user_defines` in `pubspec.yaml` can pass
-`-Wl,-z,max-page-size=16384` (and `-z common-page-size=16384`) to the linker
-for the libsmb2 build. If that is not enough -- for instance if the package
-ships prebuilt binaries rather than compiling from source -- the options
-degrade to:
+`dart_smb2`'s build hook does **not** compile libsmb2. It downloads a prebuilt
+binary for the target from the `libsmb2-r16` GitHub release, verifies it
+against a pinned SHA-256, and bundles it as the code asset
+`package:dart_smb2/libsmb2`. There is therefore no compiler or linker flag
+this project can pass: the alignment of that binary is fixed before we ever
+see it.
 
-1. Fork `dart_smb2`, rebuild libsmb2 with r28, and pin the fork.
-2. Raise it upstream and pin a patched version when it lands.
+What the hook does offer is substitution. `hooks.user_defines` in our own
+`pubspec.yaml` points it at a local copy instead of the download:
 
-Either way it is a build-configuration problem with a known fix, not a
-redesign. That is why this check belongs in M0: finding out now costs an
-afternoon, finding out at release costs a release.
+```yaml
+hooks:
+  user_defines:
+    dart_smb2:
+      libsmb2: third_party/libsmb2
+```
+
+A directory holds files named like the release assets
+(`libsmb2_android-arm64-v8a.so`, `libsmb2_ios.xcframework.zip`, ...), each
+target taking its own, and a local file is bundled as-is with no checksum.
+The constraint is that it must be a build of **libsmb2-scripts at the pinned
+release**; with upstream libsmb2 or any other revision, connecting fails with
+an `Smb2Exception` of type `notSupported`.
+
+So the remediation, if check 2 below fails, is:
+
+1. Build the pinned libsmb2-scripts revision with NDK r28 (which aligns to
+   16 KB by default) or with `-Wl,-z,max-page-size=16384`, and point
+   `user_defines` at the result. This keeps the dependency unforked.
+2. Report it upstream, since every `dart_smb2` user has the same problem, and
+   drop the local binaries once a release ships aligned.
+
+Option 1 is a build-infrastructure task with a known shape, not a redesign.
+That is why this check belongs in M0: finding out now costs an afternoon,
+finding out at release costs a release.
 
 ## Consequences
 
