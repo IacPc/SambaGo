@@ -1,0 +1,29 @@
+{
+  "@@locale": "en",
+  "appTitle": "SambaGo",
+  "serversTitle": "Servers",
+  "serversEmpty": "No servers yet",
+  "serversEmptyAction": "Add a server to get started",
+  "actionAdd": "Add",
+  "actionRetry": "Retry",
+  "actionCancel": "Cancel",
+  "actionDetails": "Details",
+  "errDnsTitle": "Can't find that host",
+  "errTcpTitle": "Can't reach that host",
+  "errDialectTitle": "Server refused SMB 2 or later",
+  "errAuthTitle": "Sign-in refused",
+  "errShareTitle": "No such share",
+  "errSigningTitle": "Server requires SMB signing",
+  "errGuestTitle": "Guest access is disabled on this server",
+  "errAccessDeniedTitle": "Access denied",
+  "errTimeoutTitle": "The server stopped responding",
+  "errLocalNetworkTitle": "Local network access is off",
+  "bytesPerSecond": "{value}/s",
+  "@bytesPerSecond": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "itemsCount": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "@itemsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  }
+}

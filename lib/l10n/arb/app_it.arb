@@ -1,0 +1,37 @@
+{
+  "@@locale": "it",
+  "appTitle": "SambaGo",
+  "serversTitle": "Server",
+  "serversEmpty": "Nessun server",
+  "serversEmptyAction": "Aggiungi un server per iniziare",
+  "actionAdd": "Aggiungi",
+  "actionRetry": "Riprova",
+  "actionCancel": "Annulla",
+  "actionDetails": "Dettagli",
+  "errDnsTitle": "Host non trovato",
+  "errTcpTitle": "Host non raggiungibile",
+  "errDialectTitle": "Il server rifiuta SMB 2 o successivi",
+  "errAuthTitle": "Accesso rifiutato",
+  "errShareTitle": "Condivisione inesistente",
+  "errSigningTitle": "Il server richiede la firma SMB",
+  "errGuestTitle": "L'accesso guest e' disattivato sul server",
+  "errAccessDeniedTitle": "Accesso negato",
+  "errTimeoutTitle": "Il server non risponde piu'",
+  "errLocalNetworkTitle": "Accesso alla rete locale disattivato",
+  "bytesPerSecond": "{value}/s",
+  "itemsCount": "{count, plural, =0{Nessun elemento} =1{1 elemento} other{{count} elementi}}",
+  "@bytesPerSecond": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}
