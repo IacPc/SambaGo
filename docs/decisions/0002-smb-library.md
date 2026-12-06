@@ -1,8 +1,8 @@
 # 2. dart_smb2 as the SMB client
 
 Date: 2026-12-06
-Status: Accepted for the code structure; the go/no-go verdict is pending the
-M0 spike run against a real server (see "Validation" below).
+Status: Accepted. The go/no-go verdict is **go**, measured against a real
+Samba server on 2026-12-06 (see "Validation" below).
 
 ## Context
 
@@ -56,11 +56,59 @@ access and guest refusal, a 10,000-entry directory, 64-bit offsets against a
 write/read round-trip verified byte for byte, concurrent reads, and
 throughput.
 
-**Status: not yet run.** The Docker daemon on the development host requires
-root to start, so the matrix has not been up. Until `dart run
-tool/m0_spike.dart` reports zero failures, this ADR is a structural decision
-only and the go/no-go is open. The structure above is what makes that
-acceptable: if the spike fails, one file changes.
+**Status: run, 2026-12-06. 32 passed, 0 failed, 1 skipped. The verdict is
+go.** What the run established that reading source could not:
+
+| Question | Measured answer |
+| --- | --- |
+| Custom ports | Supported. `127.0.0.1:1445` connects, so libsmb2 does parse a port out of the host string (settles ADR 0003). |
+| Mandatory signing | Works. The signing-mandatory server connects and reads over a signed session. |
+| SMB3 encryption | Works. A seal-required share connects and a 1 MiB read verifies byte for byte. |
+| Guest access | Works, but only with signing dropped -- see ADR 0007, which this run is the reason for. |
+| 64-bit offsets | Correct. A 5 GiB sparse file reports 5368709120 exactly and the marker at offset 5368709104 reads back intact. |
+| Ranged reads | Correct. 64 KiB at offset 1048583 returns the right bytes, not merely the right count. |
+| 10,000-entry directory | Enumerates completely. |
+| Unicode | 13 awkward names present, including an emoji; an NFD name matches its NFC spelling. |
+| Error mapping | Four transport and protocol failures produce four distinct, accurate messages. |
+| Throughput | 256 MiB in 97 ms = 2616 MiB/s over loopback. This only proves the library is not the bottleneck; section 1's 30 MB/s target is a Wi-Fi measurement and still unmade. |
+| Write path | A 4 MiB upload round-trips unchanged; mkdir, rename and delete all behave. |
+
+The single skip is the `'?'` filename check, and it cannot be made to run: see
+"What the run could not test" below.
+
+The first run reported 10 failures, and **none of them were the library's**.
+Both causes are worth recording, because both were disguised:
+
+1. Eight failures were one bug: the repository required SMB signing on a guest
+   session, which is impossible, and Samba reports the impossibility as
+   `ACCESS_DENIED` at tree connect. That reads as a permissions problem and is
+   not one. ADR 0007 covers it.
+2. The ranged-read failure was the spike's own checker. The seeder writes a
+   pattern that repeats every 64 KiB, `(p % 65536) % 251`, while the write
+   group generated its payload as a plain `p % 251` ramp. At offset 1048583
+   the two disagree, so a correct read was reported as "the offset was not
+   honoured". Both sides now call one `_patternByte` function, so they cannot
+   drift apart again.
+
+That is worth stating plainly: a spike that reports failures is only useful if
+its own failures are suspected first. Had the verdict been taken at face
+value, a sound library would have been rejected for two faults in the test.
+
+## What the run could not test
+
+- **A `'?'` in a filename.** The seeder creates `question?mark.txt`, but Samba
+  never exposes it: `'?'` is a wildcard in SMB and cannot travel in a path, so
+  the file is 8.3-mangled and listed as something like `Q4QOO2~F.TXT`. A
+  client therefore never sees a `'?'` to reject. `SmbPath`'s rejection of such
+  names is unit-tested instead, which is where it belongs.
+- **Real-network throughput.** Loopback says nothing about 5 GHz Wi-Fi.
+- **Kerberos.** The test matrix has no KDC.
+- **Negotiated signing as distinct from requested signing.** `Smb2Pool`
+  exposes no accessor for what was actually negotiated, so
+  `ConnectionReport.signed` reports what the client asked for. The server's
+  enforcement is what makes that safe rather than merely optimistic: a server
+  that mandates signing refuses an unsigned session outright, which the
+  signing group verifies.
 
 ## Consequences
 

@@ -1,0 +1,12 @@
+# Declares the tags the suite uses, so `flutter test` stops warning that
+# `integration` was "used in the suite itself".
+#
+# The integration tests need the Samba matrix from ./test_server/up.sh. They
+# skip themselves when it is absent rather than failing, so they are not
+# excluded here: a default `flutter test` should still run them whenever the
+# server happens to be up. To leave them out deliberately:
+#
+#     flutter test --exclude-tags integration
+tags:
+  integration:
+    description: Needs the Samba test matrix (./test_server/up.sh).

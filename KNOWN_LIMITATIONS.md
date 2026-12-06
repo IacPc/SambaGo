@@ -101,25 +101,38 @@ through `hooks.user_defines.dart_smb2.libsmb2`.
 
 ## SMB
 
-### The `dart_smb2` verdict is provisional
-**Status: blocked on the test server.**
+### Throughput is unmeasured on a real network
+**Status: open.**
 
-M0's exit criteria include validating `dart_smb2` against a real Samba matrix:
-signing, encryption, guest, 5 GiB offsets, Unicode, throughput. The harness
-exists (`tool/m0_spike.dart`) and the matrix exists (`test_server/`), but the
-Docker daemon on this host needs root to start, so it has not run.
+The M0 spike sustains 2616 MiB/s over loopback, which only establishes that
+`dart_smb2` is not the bottleneck. Section 1 asks for at least 30 MB/s
+sequential read on 5 GHz Wi-Fi, against a real NAS. That measurement needs
+hardware this host does not have and has not been made.
 
-Until it does, the library choice in
-[ADR 0002](docs/decisions/0002-smb-library.md) is a structural decision only.
-The structure is what makes that tolerable: one file imports `dart_smb2`.
+### A `'?'` in a filename cannot be tested against Samba
+**Status: untestable, not unhandled.**
 
-### Custom ports depend on libsmb2 parsing `host:port`
-**Status: unconfirmed risk.**
+`'?'` is a wildcard in SMB and cannot appear in a path. Samba does not refuse
+such a name, it 8.3-mangles it: a file seeded as `question?mark.txt` is listed
+as something like `Q4QOO2~F.TXT`. So a client never receives a `'?'` to
+reject, and the M0 spike's check for it is permanently skipped rather than
+passing.
 
-`Smb2Pool.connect` has no port parameter, so the repository appends `:port` to
-the host string. Whether that works is a property of libsmb2's URL parser.
-[ADR 0003](docs/decisions/0003-custom-ports.md) sets out what happens if it
-does not: the port field is removed rather than left to mislead.
+`SmbPath`'s rejection of these names is unit-tested in
+`test/smb/smb_path_test.dart` instead. What remains untested is how the app
+behaves when a server hands back a *mangled* name, which it will: the name
+shown is not the name on disk, and a round-trip through the mangled form is at
+the server's discretion.
+
+### `ConnectionReport.signed` reports the request, not the negotiation
+**Status: upstream limitation.**
+
+`Smb2Pool` exposes no accessor for the signing state actually negotiated, so
+the field reports what the client asked for. This is safe rather than merely
+optimistic because the server enforces its own requirement: a
+signing-mandatory server refuses an unsigned session outright, which the spike
+verifies. But it means the field cannot be used to *detect* a server that
+silently accepted an unsigned session when signing was requested.
 
 ### No DFS referrals
 **Status: deliberate.**

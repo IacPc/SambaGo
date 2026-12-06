@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# The Samba test matrix's fixtures are generated, not authored.
+# `test_server/seed_dataset.py` (run by `up.sh`) rebuilds all of them, and the
+# set includes a 10,000-entry folder and a 5 GiB sparse file -- 5.1 GiB
+# apparent. Tracking them would mean a repository far larger than the project
+# and a binary diff every time the generator runs. The generator is the
+# artefact worth versioning.
+/test_server/data/

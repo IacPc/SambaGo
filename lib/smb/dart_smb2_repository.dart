@@ -116,7 +116,7 @@ class DartSmb2Repository implements SmbRepository {
         : Smb2Version.any;
     _log.info(
       'connecting to ${Redact.host(target.host)} '
-      '(signing: ${security.signing}, seal: ${security.encryption}, '
+      '(signing: ${target.signingRequired}, seal: ${security.encryption}, '
       'dialect: ${version.name})',
     );
     final pool = await Smb2Pool.connect(
@@ -131,7 +131,7 @@ class DartSmb2Repository implements SmbRepository {
           : 0,
       timeout: requestTimeout,
       seal: security.encryption,
-      signing: security.signing,
+      signing: target.signingRequired,
       version: version,
       pipelined: pipelined,
     );
@@ -319,7 +319,7 @@ class DartSmb2Repository implements SmbRepository {
         workers: 1,
         timeout: requestTimeout,
         seal: security.encryption,
-        signing: security.signing,
+        signing: probe.signingRequired,
         version: version,
       );
       // A successful connect already did dialect negotiation, authentication
@@ -328,7 +328,7 @@ class DartSmb2Repository implements SmbRepository {
       watch.stop();
       return ConnectionReport.success(
         negotiatedDialect: version == Smb2Version.any3 ? '3.x' : '2.x or 3.x',
-        signed: security.signing,
+        signed: probe.signingRequired,
         encrypted: security.encryption,
         elapsed: watch.elapsed,
       );
@@ -419,7 +419,7 @@ class DartSmb2Repository implements SmbRepository {
         domain: server.domain,
         timeout: requestTimeout,
         seal: security.encryption,
-        signing: security.signing,
+        signing: server.signingRequired,
         version:
             security.encryption || security.minimumDialect == SmbDialect.smb3
             ? Smb2Version.any3

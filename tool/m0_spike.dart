@@ -461,7 +461,18 @@ Future<void> _unicodeGroup(String host) async {
           orElse: () => '',
         );
         if (question.isEmpty) {
-          c4.skip("the server did not expose a '?' name");
+          // Samba does not refuse the name, it 8.3-mangles it: the file
+          // seeded as "question?mark.txt" is listed as something like
+          // "Q4QOO2~F.TXT", because '?' is a wildcard in SMB and cannot
+          // travel in a path. So the case this check wants to exercise is
+          // unreachable through a real server -- the client never sees a '?'
+          // to reject. SmbPath's own rejection of '?' is unit-tested in
+          // test/smb/smb_path_test.dart, which is where it belongs.
+          final mangled = names.where((n) => n.contains('~')).toList();
+          c4.skip(
+            "the server mangles a '?' name instead of exposing it"
+            "${mangled.isEmpty ? '' : ' (listed as "${mangled.first}")'}",
+          );
         } else {
           final parsed = SmbPath.parse('unicode/$question');
           switch (parsed) {
@@ -645,7 +656,7 @@ Future<void> _writeGroup(String host) async {
     );
     final payload = Uint8List(4 * 1024 * 1024);
     for (var i = 0; i < payload.length; i++) {
-      payload[i] = i % 251;
+      payload[i] = _patternByte(i);
     }
     // `upload` takes a local path rather than a stream, so that a transfer can
     // be resumed from a known offset after a reconnect (section 4.3).
@@ -846,10 +857,20 @@ Future<bool> _reachable(String host, int port) async {
   }
 }
 
+/// The byte the test pattern holds at absolute position [p].
+///
+/// This must stay the single definition of the pattern. The seeder writes a
+/// 64 KiB block of `i % 251` and repeats it, so the pattern is periodic in
+/// 64 KiB -- not a plain `p % 251` ramp. When the write group generated its
+/// payload with the ramp instead, a perfectly correct ranged read at offset
+/// 1048583 came back as "the offset was not honoured", because the checker
+/// and the writer disagreed about what the right bytes were. The library was
+/// never at fault. Both sides now call this.
+int _patternByte(int p) => (p % 65536) % 251;
+
 bool _patternIsCorrect(Uint8List bytes, int offset) {
   for (var i = 0; i < bytes.length; i++) {
-    // The seeder writes a 64 KiB block of `i % 251`, repeated.
-    if (bytes[i] != ((offset + i) % 65536) % 251) {
+    if (bytes[i] != _patternByte(offset + i)) {
       return false;
     }
   }

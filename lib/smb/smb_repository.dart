@@ -28,9 +28,9 @@ enum SmbDialect {
 
   /// A stable string for persistence.
   String get wireName => switch (this) {
-        SmbDialect.smb2 => '2.0.2+',
-        SmbDialect.smb3 => '3.0+',
-      };
+    SmbDialect.smb2 => '2.0.2+',
+    SmbDialect.smb3 => '3.0+',
+  };
 }
 
 /// The security posture for a connection.
@@ -57,12 +57,11 @@ final class SmbSecurityOptions {
     SmbDialect? minimumDialect,
     bool? signing,
     bool? encryption,
-  }) =>
-      SmbSecurityOptions(
-        minimumDialect: minimumDialect ?? this.minimumDialect,
-        signing: signing ?? this.signing,
-        encryption: encryption ?? this.encryption,
-      );
+  }) => SmbSecurityOptions(
+    minimumDialect: minimumDialect ?? this.minimumDialect,
+    signing: signing ?? this.signing,
+    encryption: encryption ?? this.encryption,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -75,7 +74,8 @@ final class SmbSecurityOptions {
   int get hashCode => Object.hash(minimumDialect, signing, encryption);
 
   @override
-  String toString() => 'SmbSecurityOptions(${minimumDialect.wireName}, '
+  String toString() =>
+      'SmbSecurityOptions(${minimumDialect.wireName}, '
       'signing: $signing, encryption: $encryption)';
 }
 
@@ -129,6 +129,23 @@ final class SmbTarget {
   /// The security posture for this connection.
   final SmbSecurityOptions security;
 
+  /// Whether this target can require SMB signing.
+  ///
+  /// [SmbSecurityOptions.signing] is on by default, as section 5 requires, but
+  /// it cannot apply to a guest session. An anonymous session has no session
+  /// key, so there is nothing to compute a signature with: requiring signing
+  /// does not yield an unsigned session, it yields no session at all. Measured
+  /// against Samba in M0, the server answered "Signing required by server" and
+  /// the tree connect failed with ACCESS_DENIED -- which looked exactly like a
+  /// permissions problem and was not one.
+  ///
+  /// Returning `false` here drops only *this client's* demand. The server's
+  /// own requirement is untouched and still enforced, which is why a guest
+  /// session against a signing-mandatory server is still refused. Section
+  /// 4.2's one-time guest warning is what tells the user that a guest session
+  /// is both unauthenticated and unsigned.
+  bool get signingRequired => !useGuest && security.signing;
+
   /// A key identifying the (server, share) pair this target connects to.
   ///
   /// Section 3.4 keeps one pool per pair; this is that pool's identity. It
@@ -146,20 +163,20 @@ final class SmbTarget {
     String? domain,
     bool? useGuest,
     SmbSecurityOptions? security,
-  }) =>
-      SmbTarget(
-        host: host ?? this.host,
-        share: share ?? this.share,
-        port: port ?? this.port,
-        username: username ?? this.username,
-        password: password ?? this.password,
-        domain: domain ?? this.domain,
-        useGuest: useGuest ?? this.useGuest,
-        security: security ?? this.security,
-      );
+  }) => SmbTarget(
+    host: host ?? this.host,
+    share: share ?? this.share,
+    port: port ?? this.port,
+    username: username ?? this.username,
+    password: password ?? this.password,
+    domain: domain ?? this.domain,
+    useGuest: useGuest ?? this.useGuest,
+    security: security ?? this.security,
+  );
 
   @override
-  String toString() => 'SmbTarget($host:$port/$share, '
+  String toString() =>
+      'SmbTarget($host:$port/$share, '
       'user: ${useGuest ? 'guest' : username ?? '<none>'}, '
       'password: ${password == null ? '<none>' : '<redacted>'})';
 }
@@ -188,17 +205,17 @@ final class ConnectionReport {
     required this.signed,
     required this.encrypted,
     required this.elapsed,
-  })  : failure = null,
-        reachedStep = ConnectionStep.treeConnect;
+  }) : failure = null,
+       reachedStep = ConnectionStep.treeConnect;
 
   /// Creates a report of a test that failed at [reachedStep].
   const new failed({
     required this.reachedStep,
     required this.failure,
     required this.elapsed,
-  })  : negotiatedDialect = null,
-        signed = false,
-        encrypted = false;
+  }) : negotiatedDialect = null,
+       signed = false,
+       encrypted = false;
 
   /// The last step that was attempted.
   final ConnectionStep reachedStep;
@@ -224,7 +241,7 @@ final class ConnectionReport {
   @override
   String toString() => isSuccess
       ? 'ConnectionReport(ok, dialect: $negotiatedDialect, '
-          'signed: $signed, encrypted: $encrypted)'
+            'signed: $signed, encrypted: $encrypted)'
       : 'ConnectionReport(failed at ${reachedStep.name}: $failure)';
 }
 

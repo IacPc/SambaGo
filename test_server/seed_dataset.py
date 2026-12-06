@@ -248,6 +248,10 @@ def main() -> int:
     # A hidden file and a read-only one, for the browser's toggles.
     (public / ".hidden-file.txt").write_text("hidden\n", encoding="utf-8")
     ro = public / "readonly.txt"
+    # Seeding has to be repeatable. A previous run left this file at 0444, so
+    # writing it again fails with EPERM unless the mode is restored first.
+    if ro.exists():
+        os.chmod(ro, 0o644)
     ro.write_text("read only\n", encoding="utf-8")
     os.chmod(ro, 0o444)
 
