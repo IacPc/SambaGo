@@ -132,6 +132,33 @@ through `hooks.user_defines.dart_smb2.libsmb2`.
 
 ---
 
+## Storage
+
+### The profile database is backed up; the credentials are not
+
+Section 5 requires secure storage to be excluded from Android cloud backup
+and from device-to-device transfer, and it is -- see
+`dataExtractionRules` and `fullBackupContent` in the manifest, and the
+reasoning in those two XML files.
+
+The drift database holding the server profiles is **not** excluded, so it
+does ride along in a cloud backup. That is deliberate: a user restoring a
+phone keeps their server list, and the table has no password column to leak.
+After a restore, a profile comes back usable and passwordless, and the form
+asks for the password again rather than claiming one is saved. There is a
+test for exactly that state in `server_repository_test.dart`.
+
+The judgement call worth surfacing: the table does contain hostnames,
+usernames and domains. Those are not credentials, but a list of internal
+hostnames paired with the accounts that reach them is more than nothing, and
+it ends up in Google's backup. The spec does not address it either way.
+Excluding the database instead would mean a user who replaces a phone
+re-enters every server by hand.
+
+If that trade is the wrong way round for the intended users, the fix is one
+more `<exclude>` per rules file plus a line in the release notes; it is not a
+code change.
+
 ## Tooling
 
 ### `freezed` cannot generate `fromJson` with the current `json_serializable`

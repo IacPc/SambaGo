@@ -197,6 +197,25 @@ void main() {
       expect(await repository.hasPassword('p1'), isTrue);
       expect(await repository.hasPassword('p2'), isFalse);
     });
+
+    test('reports no password when the row survived a backup but the '
+        'credential did not', () async {
+      // This is the state after an Android cloud restore, and it is reachable
+      // by design: the profile table is backed up so a user keeps their
+      // server list, while secure storage is excluded from both cloud backup
+      // and device transfer (see the manifest's dataExtractionRules), because
+      // the Keystore key that encrypted it is not backed up either.
+      //
+      // The profile must therefore come back usable and passwordless, so the
+      // form asks for the password again rather than showing "password
+      // saved" over a credential that no longer exists.
+      await repository.save(profile('p1'), password: 'hunter2');
+      await credentials.delete('p1');
+
+      expect(await repository.load('p1'), isNotNull);
+      expect(await repository.hasPassword('p1'), isFalse);
+      expect(await repository.passwordFor('p1'), isNull);
+    });
   });
 
   group('stored dialect', () {
