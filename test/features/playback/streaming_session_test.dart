@@ -77,7 +77,6 @@ void main() {
     session = StreamingSession(
       host: host,
       resumePositions: ResumePositions(database: db),
-      server: () => text,
     );
   });
 
@@ -104,6 +103,7 @@ void main() {
     path: SmbPath.parseOrThrow(path),
     repository: smb,
     poolKey: 'test',
+    text: text,
     siblings: siblings,
   );
 
@@ -313,7 +313,7 @@ void main() {
   group('now playing', () {
     test('renames the notification without republishing', () async {
       final target = ok(await publish());
-      await session.nowPlaying(target);
+      await session.nowPlaying(target, text);
 
       expect(host.events, ['start', 'update']);
       expect(host.lastBody, 'clip.mp4');

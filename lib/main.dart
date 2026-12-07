@@ -7,6 +7,7 @@ import 'package:flutter/services.dart'
     show SystemChrome, SystemUiMode, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:samba_go/app/app.dart';
 import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/core/licenses.dart';
@@ -26,6 +27,15 @@ void main() {
   // Transparent system bars with `systemNavigationBarContrastEnforced` left
   // on lets the platform draw a scrim only where it is actually needed.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // libmpv is loaded here rather than on the first play, because
+  // `MediaKit.ensureInitialized` must run before any `Player` is constructed
+  // and the in-app player can be reached from several places (a tap in the
+  // browser, the fallback when no external player is installed). Loading a
+  // shared library at start-up costs a few milliseconds; getting the order
+  // wrong throws from native code with no useful Dart stack.
+  MediaKit.ensureInitialized();
+
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

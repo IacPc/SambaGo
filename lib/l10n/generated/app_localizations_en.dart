@@ -965,4 +965,129 @@ class AppL10nEn extends AppL10n {
   @override
   String get errUnknownFix =>
       'Try again. The details below may help if it keeps happening.';
+
+  @override
+  String get playbackOpen => 'Play';
+
+  @override
+  String get playbackOpenWith => 'Open with…';
+
+  @override
+  String get playbackOpenInApp => 'Play in SambaGo';
+
+  @override
+  String get playbackView => 'View';
+
+  @override
+  String get playbackShare => 'Share';
+
+  @override
+  String get playbackPreparing => 'Preparing…';
+
+  @override
+  String playbackPreparingNamed(String name) {
+    return 'Preparing “$name”…';
+  }
+
+  @override
+  String playbackFetching(String done, String total) {
+    return 'Fetching $done of $total';
+  }
+
+  @override
+  String get playbackNoPlayer => 'No app on this phone can play this file';
+
+  @override
+  String get playbackNoPlayerBody =>
+      'Install a player such as VLC or MX Player, or play it in SambaGo.';
+
+  @override
+  String get playbackNoViewer => 'No app on this phone can open this file';
+
+  @override
+  String get playbackCouldNotStart => 'The local media server could not start';
+
+  @override
+  String playbackResumeTitle(String name) {
+    return 'Resume “$name”?';
+  }
+
+  @override
+  String playbackResumeBody(String position) {
+    return 'You stopped at $position.';
+  }
+
+  @override
+  String get playbackResume => 'Resume';
+
+  @override
+  String get playbackFromStart => 'From the start';
+
+  @override
+  String get playbackStreamingChannel => 'Streaming';
+
+  @override
+  String get playbackStreamingChannelDescription =>
+      'Shown while a file is being streamed to a player';
+
+  @override
+  String get playbackStreamingTitle => 'Streaming';
+
+  @override
+  String get playbackStop => 'Stop';
+
+  @override
+  String get playbackStopped => 'Streaming stopped';
+
+  @override
+  String playbackSubtitleTrack(String name) {
+    return 'Subtitles: $name';
+  }
+
+  @override
+  String get playbackNoSubtitles => 'No subtitles found next to this file';
+
+  @override
+  String viewerOf(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get viewerFailed => 'This image could not be loaded';
+
+  @override
+  String get viewerRetry => 'Try again';
+
+  @override
+  String get playerBuffering => 'Buffering…';
+
+  @override
+  String get playerFailed => 'This file could not be played';
+
+  @override
+  String get playerFailedBody =>
+      'The device may not be able to decode it. Try an external player.';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerReplay => 'Play again';
+
+  @override
+  String get playerSubtitlesOff => 'Off';
+
+  @override
+  String get playerSubtitles => 'Subtitles';
+
+  @override
+  String get cacheClear => 'Clear cache';
+
+  @override
+  String cacheCleared(String size) {
+    return 'Freed $size';
+  }
 }

@@ -979,4 +979,133 @@ class AppL10nIt extends AppL10n {
   @override
   String get errUnknownFix =>
       'Riprova. I dettagli qui sotto possono essere utili se continua a succedere.';
+
+  @override
+  String get playbackOpen => 'Riproduci';
+
+  @override
+  String get playbackOpenWith => 'Apri con…';
+
+  @override
+  String get playbackOpenInApp => 'Riproduci in SambaGo';
+
+  @override
+  String get playbackView => 'Visualizza';
+
+  @override
+  String get playbackShare => 'Condividi';
+
+  @override
+  String get playbackPreparing => 'Preparazione…';
+
+  @override
+  String playbackPreparingNamed(String name) {
+    return 'Preparazione di «$name»…';
+  }
+
+  @override
+  String playbackFetching(String done, String total) {
+    return 'Scaricati $done di $total';
+  }
+
+  @override
+  String get playbackNoPlayer =>
+      'Nessuna app su questo telefono può riprodurre questo file';
+
+  @override
+  String get playbackNoPlayerBody =>
+      'Installa un lettore come VLC o MX Player, oppure riproducilo in SambaGo.';
+
+  @override
+  String get playbackNoViewer =>
+      'Nessuna app su questo telefono può aprire questo file';
+
+  @override
+  String get playbackCouldNotStart =>
+      'Impossibile avviare il server multimediale locale';
+
+  @override
+  String playbackResumeTitle(String name) {
+    return 'Riprendere «$name»?';
+  }
+
+  @override
+  String playbackResumeBody(String position) {
+    return 'Ti eri fermato a $position.';
+  }
+
+  @override
+  String get playbackResume => 'Riprendi';
+
+  @override
+  String get playbackFromStart => 'Dall\'inizio';
+
+  @override
+  String get playbackStreamingChannel => 'Streaming';
+
+  @override
+  String get playbackStreamingChannelDescription =>
+      'Mostrato mentre un file viene trasmesso a un lettore';
+
+  @override
+  String get playbackStreamingTitle => 'Streaming';
+
+  @override
+  String get playbackStop => 'Interrompi';
+
+  @override
+  String get playbackStopped => 'Streaming interrotto';
+
+  @override
+  String playbackSubtitleTrack(String name) {
+    return 'Sottotitoli: $name';
+  }
+
+  @override
+  String get playbackNoSubtitles =>
+      'Nessun sottotitolo trovato accanto a questo file';
+
+  @override
+  String viewerOf(int index, int total) {
+    return '$index di $total';
+  }
+
+  @override
+  String get viewerFailed => 'Impossibile caricare questa immagine';
+
+  @override
+  String get viewerRetry => 'Riprova';
+
+  @override
+  String get playerBuffering => 'Buffering…';
+
+  @override
+  String get playerFailed => 'Impossibile riprodurre questo file';
+
+  @override
+  String get playerFailedBody =>
+      'Il dispositivo potrebbe non essere in grado di decodificarlo. Prova un lettore esterno.';
+
+  @override
+  String get playerPlay => 'Riproduci';
+
+  @override
+  String get playerPause => 'Pausa';
+
+  @override
+  String get playerReplay => 'Riproduci di nuovo';
+
+  @override
+  String get playerSubtitlesOff => 'Disattivati';
+
+  @override
+  String get playerSubtitles => 'Sottotitoli';
+
+  @override
+  String get cacheClear => 'Svuota la cache';
+
+  @override
+  String cacheCleared(String size) {
+    return 'Liberati $size';
+  }
 }

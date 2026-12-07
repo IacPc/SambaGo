@@ -1,8 +1,6 @@
 {
   "@@locale": "it",
-
   "appTitle": "SambaGo",
-
   "actionAdd": "Aggiungi",
   "actionCancel": "Annulla",
   "actionClose": "Chiudi",
@@ -11,10 +9,8 @@
   "actionEdit": "Modifica",
   "actionRetry": "Riprova",
   "actionSave": "Salva",
-
   "stateLoading": "Caricamento…",
   "errorDetailsTitle": "Dettagli tecnici",
-
   "serversTitle": "Server",
   "serversEmpty": "Nessun server",
   "serversEmptyAction": "Aggiungi un server per iniziare",
@@ -24,14 +20,21 @@
   "serverGuestBadge": "Ospite",
   "serverDeleteTitle": "Eliminare {name}?",
   "@serverDeleteTitle": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "serverDeleteBody": "Rimuove il server salvato e la sua password da questo dispositivo. Sul server non viene modificato nulla.",
   "serverDeleted": "{name} eliminato",
   "@serverDeleted": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-
   "formNewServer": "Nuovo server",
   "formDisplayName": "Nome visualizzato",
   "formDisplayNameHelp": "Facoltativo. Se vuoto viene usato l'indirizzo.",
@@ -65,7 +68,6 @@
   "formDiscardBody": "Questo server ha modifiche non salvate.",
   "formDiscardConfirm": "Annulla le modifiche",
   "formKeepEditing": "Continua a modificare",
-
   "valHostEmpty": "Inserisci un nome o un indirizzo",
   "valHostScheme": "Togli il prefisso smb://",
   "valHostPath": "Inserisci solo l'indirizzo. La condivisione ha un campo a parte.",
@@ -76,15 +78,18 @@
   "valShareSeparator": "Inserisci solo il nome della condivisione, senza barre",
   "valShareIllegal": "Quel nome contiene un carattere che SMB non può usare",
   "valUsernameRequired": "Inserisci un nome utente, oppure attiva l'accesso come ospite",
-
   "testConnection": "Prova la connessione",
   "testRunning": "Connessione…",
   "testSucceeded": "Connesso",
   "testSucceededDetail": "SMB {dialect} in {milliseconds} ms",
   "@testSucceededDetail": {
     "placeholders": {
-      "dialect": { "type": "String" },
-      "milliseconds": { "type": "int" }
+      "dialect": {
+        "type": "String"
+      },
+      "milliseconds": {
+        "type": "int"
+      }
     }
   },
   "testSigned": "firmata",
@@ -92,20 +97,21 @@
   "testUnsigned": "non firmata",
   "testFailedAt": "Interrotta durante {step}",
   "@testFailedAt": {
-    "placeholders": { "step": { "type": "String" } }
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
   },
-
   "stepDns": "la ricerca del server",
   "stepTcp": "l'apertura della connessione",
   "stepDialect": "l'accordo sulla versione di SMB",
   "stepAuthentication": "l'accesso",
   "stepTreeConnect": "l'apertura della condivisione",
-
   "guestWarningTitle": "Connettersi come ospite?",
   "guestWarningBody": "Una sessione ospite non accede con nessun account, quindi non può essere firmata né cifrata. Chi è sulla stessa rete può vedere cosa sfogli e potrebbe alterare quello che ricevi.\n\nMolti server rifiutano gli ospiti. Windows 11 Pro lo fa per impostazione predefinita.",
   "guestWarningConfirm": "Connetti come ospite",
   "guestWarningRemember": "Non avvisarmi più",
-
   "sharesTitle": "Condivisioni",
   "sharesEmpty": "Nessuna condivisione da mostrare",
   "sharesEmptyHelp": "Questo server non ha condivisioni che l'app possa sfogliare.",
@@ -113,12 +119,15 @@
   "sharesNameLabel": "Nome della condivisione",
   "sharesOpen": "Apri",
   "sharesEnumerationDeniedHelp": "Questo server non elenca le proprie condivisioni. Se conosci il nome di una, puoi aprirla direttamente.",
-
   "browserEmpty": "Questa cartella è vuota",
   "browserFilterHint": "Filtra per nome",
   "browserFilterNoMatch": "Nessun elemento corrisponde a “{query}”",
   "@browserFilterNoMatch": {
-    "placeholders": { "query": { "type": "String" } }
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   },
   "browserClearFilter": "Cancella il filtro",
   "browserRefresh": "Aggiorna",
@@ -136,31 +145,47 @@
   "browserNameNotOpenable": "Quel nome non può essere aperto",
   "browserFolderLabel": "Cartella",
   "browserParent": "Su di un livello",
-
   "itemsCount": "{count, plural, =0{Nessun elemento} =1{1 elemento} other{{count} elementi}}",
   "@itemsCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "foldersAndFiles": "{folders, plural, =0{} =1{1 cartella} other{{folders} cartelle}}{separator}{files, plural, =0{} =1{1 file} other{{files} file}}",
   "@foldersAndFiles": {
     "placeholders": {
-      "folders": { "type": "int" },
-      "files": { "type": "int" },
-      "separator": { "type": "String" }
+      "folders": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      },
+      "separator": {
+        "type": "String"
+      }
     }
   },
   "bytesPerSecond": "{value}/s",
   "@bytesPerSecond": {
-    "placeholders": { "value": { "type": "String" } }
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   },
-
   "transfersTitle": "Trasferimenti",
   "transfersEmpty": "Ancora nessun trasferimento",
   "transfersEmptyDetail": "I file che scarichi da una condivisione compaiono qui.",
   "transfersLoadFailed": "Non è stato possibile leggere la coda dei trasferimenti",
   "transfersActive": "{count, plural, =1{1 trasferimento} other{{count} trasferimenti}}",
   "@transfersActive": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "transfersSectionActive": "In corso",
   "transfersSectionFinished": "Conclusi",
@@ -181,18 +206,30 @@
   "transferClearFinished": "Cancella i conclusi",
   "transferClearedFinished": "{count, plural, =0{Niente da cancellare} =1{1 trasferimento concluso cancellato} other{{count} trasferimenti conclusi cancellati}}",
   "@transferClearedFinished": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "transferProgressOf": "{done} di {total}",
   "@transferProgressOf": {
     "placeholders": {
-      "done": { "type": "String" },
-      "total": { "type": "String" }
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
     }
   },
   "transferEta": "{duration} rimanenti",
   "@transferEta": {
-    "placeholders": { "duration": { "type": "String" } }
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
   },
   "transferCancelAllTitle": "Annullare tutti i trasferimenti non conclusi?",
   "transferCancelAllBody": "I file scaricati solo in parte vengono eliminati. Quelli conclusi restano.",
@@ -201,15 +238,22 @@
   "transfersNotificationsHidden": "I trasferimenti proseguono, ma la notifica di avanzamento resta nascosta finché non consenti le notifiche.",
   "transferRestartedSizeChanged": "{name} è cambiato sul server, quindi è ripartito da capo",
   "@transferRestartedSizeChanged": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "browserDownload": "Scarica",
   "browserDownloadFolderUnsupported": "Non è ancora possibile scaricare le cartelle",
-
   "browserSelect": "Seleziona",
   "browserSelectionTitle": "{count, plural, =1{1 selezionato} other{{count} selezionati}}",
   "@browserSelectionTitle": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "browserSelectAll": "Seleziona tutto",
   "browserSelectNone": "Annulla selezione",
@@ -219,32 +263,52 @@
   "browserNewFolderCreate": "Crea",
   "browserNewFolderCreated": "Creata «{name}»",
   "@browserNewFolderCreated": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "browserRename": "Rinomina",
   "browserRenameTo": "Nuovo nome",
   "browserRenameSave": "Rinomina",
   "browserRenamed": "Rinominato in «{name}»",
   "@browserRenamed": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "browserDelete": "Elimina",
   "browserDeleteConfirmTitle": "{count, plural, =1{Eliminare questo elemento?} other{Eliminare {count} elementi?}}",
   "@browserDeleteConfirmTitle": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "browserDeleteConfirmBody": "L'operazione non può essere annullata.",
   "browserDeleteConfirmFolderBody": "Una cartella viene eliminata con tutto il suo contenuto. L'operazione non può essere annullata.",
   "browserDeleteConfirm": "Elimina",
   "browserDeleted": "{count, plural, =1{1 elemento eliminato} other{{count} elementi eliminati}}",
   "@browserDeleted": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "browserDeletedPartly": "Eliminati {done} di {total}",
   "@browserDeletedPartly": {
     "placeholders": {
-      "done": { "type": "int" },
-      "total": { "type": "int" }
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "browserDeleteNothing": "Non è stato eliminato nulla",
@@ -265,24 +329,34 @@
   "browserAttributeNone": "Nessuno",
   "browserCopyPath": "Copia percorso",
   "browserPathCopied": "Percorso copiato",
-
   "uploadHere": "Carica file qui",
   "uploadPick": "Scegli i file",
   "uploadNothingPicked": "Nessun file scelto",
   "uploadQueued": "{count, plural, =1{1 file in coda per il caricamento} other{{count} file in coda per il caricamento}}",
   "@uploadQueued": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "uploadUnreadable": "Non è stato possibile leggere il file",
   "uploadSharedQueued": "{count, plural, =1{1 file condiviso in coda} other{{count} file condivisi in coda}}",
   "@uploadSharedQueued": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "uploadSharedNoDestination": "Apri prima una cartella, poi condividi di nuovo il file",
-
   "conflictTitle": "«{name}» esiste già",
   "@conflictTitle": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "conflictBody": "Scegli cosa fare.",
   "conflictOverwrite": "Sostituisci",
@@ -290,7 +364,11 @@
   "conflictKeepBoth": "Mantieni entrambi",
   "conflictKeepBothDetail": "Caricato a fianco, come «{name}».",
   "@conflictKeepBothDetail": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "conflictSkip": "Ignora",
   "conflictSkipDetail": "Non viene caricato nulla e il file resta com'è.",
@@ -298,49 +376,69 @@
   "conflictResolveAction": "Scegli",
   "conflictPending": "{count, plural, =1{1 caricamento in attesa di risposta} other{{count} caricamenti in attesa di risposta}}",
   "@conflictPending": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "conflictAppliedToAll": "{count, plural, =1{Applicato a 1 caricamento} other{Applicato a {count} caricamenti}}",
   "@conflictAppliedToAll": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-
   "transferDirectionUpload": "Caricamento",
   "transferDirectionDownload": "Scaricamento",
   "transferUploadSkipped": "Ignorato; il file era già presente",
   "transferUploadKeptBoth": "Caricato come «{name}»",
   "@transferUploadKeptBoth": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-
   "transferChannelName": "Trasferimenti di file",
   "transferChannelDescription": "Mostra l'avanzamento dei download in corso. Chiuderla non li interrompe.",
   "transferNotifyIdle": "Nessun trasferimento in corso",
   "transferNotifyDownloading": "{count, plural, =1{Download di 1 file} other{Download di {count} file}}",
   "@transferNotifyDownloading": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "transferNotifyDownloadingPercent": "{body} · {percent}%",
   "@transferNotifyDownloadingPercent": {
     "placeholders": {
-      "body": { "type": "String" },
-      "percent": { "type": "int" }
+      "body": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "transferNotifyWaiting": "In attesa di una rete",
   "transferNotifyPaused": "In pausa — apri SambaGo per continuare",
-
   "downloadLocationTitle": "Posizione dei download",
   "downloadLocationDownloads": "Download",
   "downloadLocationDownloadsDetail": "La cartella Download del telefono",
   "downloadLocationChoose": "Scegli una cartella…",
   "downloadLocationChosen": "Salvataggio in {name}",
   "@downloadLocationChosen": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "downloadLocationUnreachable": "Quella cartella non è più raggiungibile, quindi viene usata Download",
   "downloadLocationIosDetail": "La cartella SambaGo in File",
-
   "errHostNotFoundTitle": "Indirizzo non trovato",
   "errHostNotFoundFix": "Controlla come l'hai scritto. Se è un nome .local, assicurati di essere sulla stessa rete del server.",
   "errHostUnreachableTitle": "Indirizzo non raggiungibile",
@@ -382,5 +480,41 @@
   "errCancelledTitle": "Annullato",
   "errCancelledFix": "",
   "errUnknownTitle": "Qualcosa è andato storto",
-  "errUnknownFix": "Riprova. I dettagli qui sotto possono essere utili se continua a succedere."
+  "errUnknownFix": "Riprova. I dettagli qui sotto possono essere utili se continua a succedere.",
+  "playbackOpen": "Riproduci",
+  "playbackOpenWith": "Apri con…",
+  "playbackOpenInApp": "Riproduci in SambaGo",
+  "playbackView": "Visualizza",
+  "playbackShare": "Condividi",
+  "playbackPreparing": "Preparazione…",
+  "playbackPreparingNamed": "Preparazione di «{name}»…",
+  "playbackFetching": "Scaricati {done} di {total}",
+  "playbackNoPlayer": "Nessuna app su questo telefono può riprodurre questo file",
+  "playbackNoPlayerBody": "Installa un lettore come VLC o MX Player, oppure riproducilo in SambaGo.",
+  "playbackNoViewer": "Nessuna app su questo telefono può aprire questo file",
+  "playbackCouldNotStart": "Impossibile avviare il server multimediale locale",
+  "playbackResumeTitle": "Riprendere «{name}»?",
+  "playbackResumeBody": "Ti eri fermato a {position}.",
+  "playbackResume": "Riprendi",
+  "playbackFromStart": "Dall'inizio",
+  "playbackStreamingChannel": "Streaming",
+  "playbackStreamingChannelDescription": "Mostrato mentre un file viene trasmesso a un lettore",
+  "playbackStreamingTitle": "Streaming",
+  "playbackStop": "Interrompi",
+  "playbackStopped": "Streaming interrotto",
+  "playbackSubtitleTrack": "Sottotitoli: {name}",
+  "playbackNoSubtitles": "Nessun sottotitolo trovato accanto a questo file",
+  "viewerOf": "{index} di {total}",
+  "viewerFailed": "Impossibile caricare questa immagine",
+  "viewerRetry": "Riprova",
+  "playerBuffering": "Buffering…",
+  "playerFailed": "Impossibile riprodurre questo file",
+  "playerFailedBody": "Il dispositivo potrebbe non essere in grado di decodificarlo. Prova un lettore esterno.",
+  "playerPlay": "Riproduci",
+  "playerPause": "Pausa",
+  "playerReplay": "Riproduci di nuovo",
+  "playerSubtitlesOff": "Disattivati",
+  "playerSubtitles": "Sottotitoli",
+  "cacheClear": "Svuota la cache",
+  "cacheCleared": "Liberati {size}"
 }

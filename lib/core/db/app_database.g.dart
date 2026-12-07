@@ -2127,7 +2127,7 @@ class ResumeRow extends DataClass implements Insertable<ResumeRow> {
   /// The share the file is on.
   final String share;
 
-  /// The share-relative path, as [SmbPath.libraryPath] spells it.
+  /// The share-relative path, as `SmbPath.libraryPath` spells it.
   final String path;
 
   /// How far in the player had got, in milliseconds.

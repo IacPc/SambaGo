@@ -18,6 +18,7 @@ import 'package:samba_go/features/browser/domain/entry_view.dart';
 import 'package:samba_go/features/browser/ui/browser_toolbar.dart';
 import 'package:samba_go/features/browser/ui/file_operation_actions.dart';
 import 'package:samba_go/features/browser/ui/properties_sheet.dart';
+import 'package:samba_go/features/playback/ui/open_entry_action.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
 import 'package:samba_go/features/transfers_ui/application/pending_shared_files.dart';
 import 'package:samba_go/features/transfers_ui/application/start_upload.dart';
@@ -350,6 +351,13 @@ class _EntryMenu extends ConsumerWidget {
   final BrowseLocation location;
   final SmbEntry entry;
 
+  /// Whether this is something a player streams rather than something an app
+  /// opens from a file.
+  bool get _isPlayable => switch (MimeMap.kindOf(entry.name)) {
+    MediaKind.video || MediaKind.audio => true,
+    _ => false,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppL10n.of(context);
@@ -358,6 +366,19 @@ class _EntryMenu extends ConsumerWidget {
       tooltip: l10n.browserProperties,
       onSelected: (action) => unawaited(_run(context, ref, l10n, action)),
       itemBuilder: (context) => [
+        if (!entry.isDirectory) ...[
+          PopupMenuItem(
+            value: _EntryAction.open,
+            child: Text(_isPlayable ? l10n.playbackOpen : l10n.playbackView),
+          ),
+          // Section 4.4.2: the chooser is a *separate* action. Wrapping the
+          // default one in it would bypass the user's own default player.
+          if (_isPlayable)
+            PopupMenuItem(
+              value: _EntryAction.openWith,
+              child: Text(l10n.playbackOpenWith),
+            ),
+        ],
         PopupMenuItem(
           value: _EntryAction.download,
           // A folder download needs a recursive walk, which is not built.
@@ -389,6 +410,15 @@ class _EntryMenu extends ConsumerWidget {
     _EntryAction action,
   ) async {
     switch (action) {
+      case _EntryAction.open:
+      case _EntryAction.openWith:
+        await openEntry(
+          context: context,
+          ref: ref,
+          location: location,
+          entry: entry,
+          withChooser: action == _EntryAction.openWith,
+        );
       case _EntryAction.download:
         await downloadEntry(
           ref: ref,
@@ -428,7 +458,7 @@ class _EntryMenu extends ConsumerWidget {
   }
 }
 
-enum _EntryAction { download, rename, delete, properties }
+enum _EntryAction { open, openWith, download, rename, delete, properties }
 
 class _EmptyListing extends StatelessWidget {
   const new({required this.filter, required this.onClearFilter});
@@ -534,7 +564,7 @@ class _EntryTile extends ConsumerWidget {
       return InkWell(
         onTap: selection.active
             ? () => controller.toggle(entry.name)
-            : () => _open(context, l10n),
+            : () => _open(context, ref, l10n),
         // Long-press enters selection, as it does in every file manager and
         // in the system gallery. It used to start a download, which is now
         // the trailing button's job and the selection bar's.
@@ -593,7 +623,7 @@ class _EntryTile extends ConsumerWidget {
           : _EntryMenu(location: location, entry: entry),
       onTap: selection.active
           ? () => controller.toggle(entry.name)
-          : () => _open(context, l10n),
+          : () => _open(context, ref, l10n),
       onLongPress: () => controller.begin(entry.name),
     );
   }
@@ -607,11 +637,14 @@ class _EntryTile extends ConsumerWidget {
     return '$lead · $when';
   }
 
-  void _open(BuildContext context, AppL10n l10n) {
+  void _open(BuildContext context, WidgetRef ref, AppL10n l10n) {
     if (!entry.isDirectory) {
-      // Opening a file is M4's job (external player, in-app player, image
-      // viewer). Until then a tap on a file does nothing rather than
-      // pretending: a dead dialog would be worse than an inert row.
+      // Section 4.4: a video or audio file streams to the user's player, an
+      // image opens the built-in viewer, and anything else is fetched to the
+      // cache and handed to whichever app opens its type.
+      unawaited(
+        openEntry(context: context, ref: ref, location: location, entry: entry),
+      );
       return;
     }
     switch (location.child(entry.name)) {

@@ -1653,6 +1653,222 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Try again. The details below may help if it keeps happening.'**
   String get errUnknownFix;
+
+  /// No description provided for @playbackOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playbackOpen;
+
+  /// No description provided for @playbackOpenWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with…'**
+  String get playbackOpenWith;
+
+  /// No description provided for @playbackOpenInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play in SambaGo'**
+  String get playbackOpenInApp;
+
+  /// No description provided for @playbackView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get playbackView;
+
+  /// No description provided for @playbackShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get playbackShare;
+
+  /// No description provided for @playbackPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get playbackPreparing;
+
+  /// No description provided for @playbackPreparingNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing “{name}”…'**
+  String playbackPreparingNamed(String name);
+
+  /// No description provided for @playbackFetching.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching {done} of {total}'**
+  String playbackFetching(String done, String total);
+
+  /// No description provided for @playbackNoPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can play this file'**
+  String get playbackNoPlayer;
+
+  /// No description provided for @playbackNoPlayerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a player such as VLC or MX Player, or play it in SambaGo.'**
+  String get playbackNoPlayerBody;
+
+  /// No description provided for @playbackNoViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can open this file'**
+  String get playbackNoViewer;
+
+  /// No description provided for @playbackCouldNotStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The local media server could not start'**
+  String get playbackCouldNotStart;
+
+  /// No description provided for @playbackResumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume “{name}”?'**
+  String playbackResumeTitle(String name);
+
+  /// No description provided for @playbackResumeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped at {position}.'**
+  String playbackResumeBody(String position);
+
+  /// No description provided for @playbackResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get playbackResume;
+
+  /// No description provided for @playbackFromStart.
+  ///
+  /// In en, this message translates to:
+  /// **'From the start'**
+  String get playbackFromStart;
+
+  /// No description provided for @playbackStreamingChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get playbackStreamingChannel;
+
+  /// No description provided for @playbackStreamingChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown while a file is being streamed to a player'**
+  String get playbackStreamingChannelDescription;
+
+  /// No description provided for @playbackStreamingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get playbackStreamingTitle;
+
+  /// No description provided for @playbackStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get playbackStop;
+
+  /// No description provided for @playbackStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming stopped'**
+  String get playbackStopped;
+
+  /// No description provided for @playbackSubtitleTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles: {name}'**
+  String playbackSubtitleTrack(String name);
+
+  /// No description provided for @playbackNoSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles found next to this file'**
+  String get playbackNoSubtitles;
+
+  /// No description provided for @viewerOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String viewerOf(int index, int total);
+
+  /// No description provided for @viewerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This image could not be loaded'**
+  String get viewerFailed;
+
+  /// No description provided for @viewerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get viewerRetry;
+
+  /// No description provided for @playerBuffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffering…'**
+  String get playerBuffering;
+
+  /// No description provided for @playerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be played'**
+  String get playerFailed;
+
+  /// No description provided for @playerFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device may not be able to decode it. Try an external player.'**
+  String get playerFailedBody;
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// No description provided for @playerReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get playerReplay;
+
+  /// No description provided for @playerSubtitlesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get playerSubtitlesOff;
+
+  /// No description provided for @playerSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerSubtitles;
+
+  /// No description provided for @cacheClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cache'**
+  String get cacheClear;
+
+  /// No description provided for @cacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}'**
+  String cacheCleared(String size);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

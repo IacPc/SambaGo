@@ -426,8 +426,43 @@ class FakeSmbRepository implements SmbRepository {
   }) async {
     final node = nodeAt(remote);
     if (node == null) return Err(SmbFailure.of(SmbFailureKind.notFound));
-    onProgress?.call(node.size, node.size);
-    return Ok(node.size);
+    if (node.type == SmbEntryType.directory) {
+      // There is no "not a file" kind; a directory opened for reading is a
+      // sharing violation on a real server too.
+      return Err(SmbFailure.of(SmbFailureKind.sharingViolation));
+    }
+    if (cancel?.isCancelled ?? false) {
+      return Err(SmbFailure.of(SmbFailureKind.cancelled));
+    }
+
+    // The bytes are really written. A stub that reported a size and wrote
+    // nothing made every test over this method meaningless -- the caller
+    // renames the file it was promised and gets PathNotFound -- and that is
+    // exactly how it was first written.
+    final file = File(localPath);
+    file.parent.createSync(recursive: true);
+    final sink = file.openSync(mode: FileMode.write);
+    try {
+      const chunk = 64 * 1024;
+      var written = 0;
+      while (written < node.size) {
+        if (cancel?.isCancelled ?? false) {
+          return Err(SmbFailure.of(SmbFailureKind.cancelled));
+        }
+        final end = (written + chunk).clamp(0, node.size);
+        sink.writeFromSync(node.bytes, written, end);
+        written = end;
+        onProgress?.call(written, node.size);
+        // Yield, so a cancellation from a progress callback is seen on the
+        // next turn rather than after the whole file.
+        await Future<void>.delayed(Duration.zero);
+      }
+      // A zero-byte file gets one report, so a caller's bar completes.
+      if (node.size == 0) onProgress?.call(0, 0);
+      return Ok(node.size);
+    } finally {
+      sink.closeSync();
+    }
   }
 
   @override

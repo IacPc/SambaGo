@@ -39,7 +39,6 @@ final class StreamingUnavailableFailure extends Failure {
 final class StreamingSession {
   /// Creates a session.
   new({
-    required this.server,
     required this.host,
     required this.resumePositions,
     LocalMediaServer? proxy,
@@ -53,9 +52,6 @@ final class StreamingSession {
 
   /// Where the user stopped last time.
   final ResumePositions resumePositions;
-
-  /// Looks up the notification's wording. Set by the UI, which has a context.
-  final StreamingNotificationText Function() server;
 
   static final _log = Logger('playback.session');
 
@@ -84,6 +80,7 @@ final class StreamingSession {
     required SmbPath path,
     required SmbRepository repository,
     required String poolKey,
+    required StreamingNotificationText text,
     Iterable<SmbEntry> siblings = const [],
   }) async {
     try {
@@ -150,16 +147,21 @@ final class StreamingSession {
     _current = target;
 
     // Started here, not by the caller, so the ordering above cannot be got
-    // wrong by a new call site.
-    final text = server();
+    // wrong by a new call site. The wording is passed in for the same reason
+    // `TransfersCoordinator.ensureRunning` takes it: this isolate has no
+    // `BuildContext`, and section 8 requires every string to come from the
+    // ARB files.
     await host.start(text, body: entry.name);
     return Ok(target);
   }
 
   /// Updates the notification to name [target], without republishing.
-  Future<void> nowPlaying(PlaybackTarget target) async {
+  Future<void> nowPlaying(
+    PlaybackTarget target,
+    StreamingNotificationText text,
+  ) async {
     _current = target;
-    await host.update(title: server().title, body: target.name);
+    await host.update(title: text.title, body: target.name);
   }
 
   /// Remembers where a player stopped.
