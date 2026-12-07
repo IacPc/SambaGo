@@ -22,6 +22,26 @@ If the declaration is rejected, the fallback is to accept the `dataSync` cap
 and tell the user plainly when playback stops. See
 [ADR 0001](docs/decisions/0001-foreground-service-types.md).
 
+### The external-player handoff has never run on a device
+**Status: blocked on a device, before any release.**
+
+Everything in section 4.4.2 past the proxy is written and unverified: the
+`ACTION_VIEW` intent with its explicit MIME type, the VLC and MX Player
+subtitle and resume extras, the `registerForActivityResult` launch, and the
+position those players report on exit. The same is true of the
+`StreamingService` keep-alive (ADR 0017), the `FlutterFragmentActivity` switch
+(ADR 0018), the share sheet and MediaStore publishing.
+
+The manifest is asserted by `test/android/manifest_test.dart`, which is the
+part a Dart test can reach. Whether a real VLC answers with `extra_position`,
+and whether the freezer leaves the process alone while it does, cannot be
+known from here.
+
+Owed, on a physical phone with VLC and MX Player installed: play a file from
+the browser, seek, exit, and confirm the resume prompt offers the position the
+player reported; confirm the notification's stop button stops the proxy;
+confirm a 20-minute playback is not interrupted.
+
 ### Performance has only been measured on loopback
 
 `test/integration/m1_bench_test.dart` reports a 10,000-entry folder listed in
@@ -277,6 +297,67 @@ the whole file is returned. No real player sends multi-range requests for
 video; supporting `multipart/byteranges` would add a response encoder for no
 user-visible gain.
 
+### The in-app player has never decoded anything on a device
+
+`MediaKitPlayerBackend` is tested only over its interface: libmpv is not
+loaded on a test host, so every player test runs against a fake backend. That
+covers the state machine -- a deferred resume, a sticky failure, a dead scrub
+bar until the duration is known -- and nothing about decoding.
+
+What is measured is the binary rather than the behaviour: `libmpv.so` is 16 KB
+aligned on all three ABIs and its embedded ffmpeg configure string reports
+`--disable-gpl --enable-version3`. See
+[ADR 0019](docs/decisions/0019-media-kit-for-the-in-app-player.md).
+
+Owed: play an MKV with HEVC video and AC-3 audio, and a file with an embedded
+subtitle track, on a physical device.
+
+### The APK is 111 MB, mostly libmpv
+
+Release APK 111 MB, release app bundle 88.8 MB. Uncompressed `libmpv.so` is
+24 MB for arm64-v8a, 59 MB for armeabi-v7a and 98 MB for x86_64.
+
+Play serves per-ABI splits from the app bundle, so a phone downloads one
+`libmpv.so` rather than three -- the 111 MB figure is the universal APK and
+not what a user installs. A bare `flutter build apk --split-per-abi` is
+currently **rejected**, because `android/build.gradle.kts` pins `ndk.abiFilters`
+and Gradle refuses both at once:
+
+```
+Conflicting configuration : 'armeabi-v7a,arm64-v8a,x86_64' in ndk abiFilters
+cannot be present when splits abi filters are set
+```
+
+That is a release-packaging task rather than a code change. `armeabi-v7a` is
+the biggest single contributor and the least valuable ABI; dropping it is the
+obvious lever and is deliberately not taken in M4, since ADR 0005 records that
+this project already ships a *misaligned* armeabi-v7a libsmb2 and the ABI's
+future needs deciding on its own terms.
+
+### Cache eviction depends on access times the platform may not keep
+
+The media cache evicts least-recently-*used* first, which needs the filesystem
+to honour access times. A `relatime` mount updates one at most once a day and
+a `noatime` mount not at all. The mount options for an app cache directory are
+the platform's business and vary by vendor, and this has not been measured on
+a device.
+
+`MediaCache.lookup` sets the access time explicitly rather than relying on the
+read to do it, which is the best available mitigation. The alternative -- a
+sidecar index of access times -- can disagree with the directory it describes
+and then evicts the wrong file with confidence. See
+[ADR 0020](docs/decisions/0020-the-media-cache-key.md).
+
+### Two foreground notifications when a download and a stream overlap
+
+The transfer queue is `dataSync` and the streaming proxy is `specialUse`
+(ADR 0001), and a service declares one type. They are therefore two services
+with two notifications.
+
+Deliberate: they are two pieces of work the user can stop independently, and
+one notification would have to lie about one of them. It is listed because it
+is a visible consequence rather than an invisible one.
+
 ### No transcoding
 **Status: deliberate, permanently.**
 
@@ -422,9 +503,8 @@ These are scoped out by the spec itself, listed so the boundary is explicit:
   user.
 - **Multiple simultaneous servers in one browsing session** -- one connection
   at a time, though several can be saved.
-- **An in-app player** -- M4. Until then, playback uses the device's own
-  player via the loopback proxy, which is the path section 4.4.2 specifies
-  anyway.
+- **Chromecast, DLNA or any other sender** -- the proxy serves one local
+  player at a time.
 - **Printing, or SMB printer shares** -- administrative and printer shares are
   identified and marked, not used.
 - **Any analytics or telemetry** -- section 5 forbids it. Diagnostics are

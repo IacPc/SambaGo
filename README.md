@@ -4,11 +4,19 @@ An SMB2/3 client for Android and iOS, built with Flutter. Browse network
 shares, transfer files, and play media in whatever player you already have --
 without your password ever leaving the app.
 
-> **Status: M3 (uploads, conflict handling, file operations) complete.** You
-> can save servers, browse shares, download and upload files through one
-> persistent queue that resumes downloads and runs in an Android foreground
-> service, and create, rename and delete on the share. Playback is M4.
-> Nothing has been run on a physical device or on iOS -- see
+> **Status: M4 (streaming hardening, in-app player, image viewer, media
+> cache) complete.** You can save servers, browse shares, download and upload
+> files through one persistent queue that resumes downloads and runs in an
+> Android foreground service, create, rename and delete on the share, and open
+> a file: a video or audio file streams to your own player over loopback with
+> its sidecar subtitles and resumes where you stopped, an image opens a viewer
+> that swipes through the folder, and anything else is fetched to an LRU cache
+> and handed to whichever app opens its type. Discovery, thumbnails,
+> diagnostics and the accessibility pass are M5.
+>
+> Nothing has been run on a physical device or on iOS -- in particular the
+> external-player handoff, the foreground services and the in-app player's
+> decoding are written and unverified. See
 > [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). The per-milestone reports in
 > [docs/reports/](docs/reports/) say exactly what is done, what is measured,
 > and what is still unverified.
@@ -34,7 +42,19 @@ without your password ever leaving the app.
   entry or a multi-selection, with a confirmation before anything goes.
 - **Stream** video and audio to VLC, MX Player or the system player through a
   loopback HTTP server that speaks RFC 9110 ranges. Seeking works; the file is
-  never downloaded first; the player never sees your credentials.
+  never downloaded first; the player never sees your credentials. Sidecar
+  subtitles next to the file are published alongside it and passed as external
+  tracks, and the position the player reports on exit is remembered, so
+  reopening the file offers to resume.
+- **Play in the app** when no external player will take the file, behind a
+  `PlayerBackend` interface with libmpv behind that -- so MKV, HEVC, AC-3 and
+  DTS work on devices whose own decoders refuse them. A file nothing can decode
+  says so rather than pretending.
+- **View images** in a viewer that swipes through the folder, pinch-zooms, and
+  fetches the neighbour before you reach it.
+- **Open anything else** in whichever app handles its type, fetched first to an
+  LRU cache with a 500 MB cap, because a gallery or document app will not take
+  an `http` URL. "Clear cache" is on the home screen's menu.
 
 ## Security
 
