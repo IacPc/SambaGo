@@ -1869,6 +1869,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Freed {size}'**
   String cacheCleared(String size);
+
+  /// No description provided for @actionMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get actionMore;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -1108,4 +1108,7 @@ class AppL10nIt extends AppL10n {
   String cacheCleared(String size) {
     return 'Liberati $size';
   }
+
+  @override
+  String get actionMore => 'Altro';
 }

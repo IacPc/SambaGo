@@ -146,7 +146,14 @@ class _PageState extends State<_Page> {
   }
 
   void _retry() {
-    setState(() => _file = widget.gallery.fileFor(widget.index));
+    // A block body, not an arrow: `=> _file = future` *returns* the future,
+    // and setState asserts when its callback returns one. With the arrow the
+    // assignment still happened but the frame was never rebuilt, so the
+    // button looked inert -- which is how the widget test found it.
+    final next = widget.gallery.fileFor(widget.index);
+    setState(() {
+      _file = next;
+    });
   }
 
   @override

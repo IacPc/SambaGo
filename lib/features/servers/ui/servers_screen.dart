@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
+import 'package:samba_go/features/playback/ui/clear_cache_action.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
 import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
@@ -30,7 +31,7 @@ class ServersScreen extends ConsumerWidget {
         // Section 4.3's compact indicator. On the home screen too, because
         // this is where a user comes back to and the queue may be running in
         // the foreground service with nothing else on screen to say so.
-        actions: const [TransferIndicator()],
+        actions: const [TransferIndicator(), ClearCacheMenuItem()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.newServer),

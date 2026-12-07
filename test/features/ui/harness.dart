@@ -11,6 +11,9 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// `Override` is in misc.dart, not the main library: Riverpod 3 moved the
+// types you only need when overriding providers out of the default import.
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +149,7 @@ Future<FakeServerRepository> pumpApp(
   SessionFactory? sessions,
   Locale locale = const Locale('en'),
   Size surface = const Size(400, 800),
+  List<Override> overrides = const [],
 }) async {
   await tester.binding.setSurfaceSize(surface);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -180,6 +184,9 @@ Future<FakeServerRepository> pumpApp(
         serverRepositoryProvider.overrideWithValue(repo),
         smbSessionManagerProvider.overrideWithValue(manager),
         listingCacheProvider.overrideWithValue(ListingCache()),
+        // Last, so a caller can replace one of the three above as well as
+        // add its own.
+        ...overrides,
       ],
       child: MaterialApp.router(
         locale: locale,

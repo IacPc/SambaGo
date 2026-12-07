@@ -1090,4 +1090,7 @@ class AppL10nEn extends AppL10n {
   String cacheCleared(String size) {
     return 'Freed $size';
   }
+
+  @override
+  String get actionMore => 'More';
 }

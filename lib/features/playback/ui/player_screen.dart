@@ -143,7 +143,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               else
                 const ColoredBox(color: Colors.black),
               if (_state.phase == PlayerPhase.failed)
-                _Failed(error: _state.error)
+                const _Failed()
               else if (_state.phase == PlayerPhase.buffering)
                 Center(
                   child: Column(
@@ -268,10 +268,14 @@ class _Controls extends StatelessWidget {
   }
 }
 
+/// Says the file would not play, without saying what libmpv said about it.
+///
+/// `PlayerState.error` is deliberately not shown: it is libmpv's own message
+/// and routinely contains the proxy URL, which carries the session token.
+/// Section 5 forbids that on screen as firmly as in a log. It is logged
+/// redacted by the backend, which is where a diagnosis belongs.
 class _Failed extends StatelessWidget {
-  const new({required this.error});
-
-  final String? error;
+  const new();
 
   @override
   Widget build(BuildContext context) {

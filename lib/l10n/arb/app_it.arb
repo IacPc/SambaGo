@@ -516,5 +516,6 @@
   "playerSubtitlesOff": "Disattivati",
   "playerSubtitles": "Sottotitoli",
   "cacheClear": "Svuota la cache",
-  "cacheCleared": "Liberati {size}"
+  "cacheCleared": "Liberati {size}",
+  "actionMore": "Altro"
 }
