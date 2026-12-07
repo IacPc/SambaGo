@@ -126,9 +126,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           serverRepositoryProvider.overrideWithValue(FakeServerRepository()),
           transferRepositoryProvider.overrideWithValue(transfers),
-          transfersCoordinatorProvider.overrideWith(
-            (ref) async => coordinator,
-          ),
+          transfersCoordinatorProvider.overrideWith((ref) async => coordinator),
           transferListProvider.overrideWith((ref) => Stream.value(items)),
           // The screen reads live rates from the event stream and the stored
           // rows from the database, so both are supplied rather than stubbing
@@ -180,8 +178,9 @@ void main() {
       expect(find.text('Finished'), findsNothing);
     });
 
-    testWidgets('separates finished transfers from active ones',
-        (tester) async {
+    testWidgets('separates finished transfers from active ones', (
+      tester,
+    ) async {
       add(id: 'a', fileName: 'running.mkv');
       add(
         id: 'b',
@@ -197,8 +196,9 @@ void main() {
       expect(find.text('done.mkv'), findsOne);
     });
 
-    testWidgets('shows a failure reason rather than just "Failed"',
-        (tester) async {
+    testWidgets('shows a failure reason rather than just "Failed"', (
+      tester,
+    ) async {
       add(
         state: TransferState.failed,
         failure: SmbFailure.of(SmbFailureKind.accessDenied),
@@ -246,8 +246,9 @@ void main() {
       expect(find.byTooltip('Cancel transfer'), findsNothing);
     });
 
-    testWidgets('live progress overrides the stored byte count',
-        (tester) async {
+    testWidgets('live progress overrides the stored byte count', (
+      tester,
+    ) async {
       add();
       await pumpScreen(
         tester,
@@ -353,10 +354,7 @@ void main() {
 
       // Partly downloaded files are discarded, so this one asks; a single
       // row's cancel does not.
-      expect(
-        find.text('Cancel every unfinished transfer?'),
-        findsOne,
-      );
+      expect(find.text('Cancel every unfinished transfer?'), findsOne);
     });
   });
 
@@ -409,10 +407,7 @@ void main() {
 
       // Section 8's TalkBack pass: without the wrapping label the badge is
       // read as a bare digit next to an unlabelled icon.
-      expect(
-        find.bySemanticsLabel('Transfers, 1 transfer'),
-        findsOne,
-      );
+      expect(find.bySemanticsLabel('Transfers, 1 transfer'), findsOne);
     });
   });
 }
@@ -420,8 +415,10 @@ void main() {
 /// Nothing connects in these tests, so no session is ever handed out.
 class _NoSessions implements TransferSessions {
   @override
-  Future<Result<SmbRepository>> sessionFor(String serverId, String share) async
-  => const Err(MissingTransferServerFailure());
+  Future<Result<SmbRepository>> sessionFor(
+    String serverId,
+    String share,
+  ) async => const Err(MissingTransferServerFailure());
 
   @override
   Future<void> closeAll() async {}

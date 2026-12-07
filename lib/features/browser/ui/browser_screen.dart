@@ -242,19 +242,16 @@ class _EntryTile extends ConsumerWidget {
     return '$lead · $when';
   }
 
-  Future<void> _download(
-    BuildContext context,
-    WidgetRef ref,
-    AppL10n l10n,
-  ) => downloadEntry(
-    ref: ref,
-    // Taken before the first await: the row can be rebuilt out of existence
-    // while the notification permission dialog is up.
-    messenger: ScaffoldMessenger.of(context),
-    l10n: l10n,
-    location: location,
-    entry: entry,
-  );
+  Future<void> _download(BuildContext context, WidgetRef ref, AppL10n l10n) =>
+      downloadEntry(
+        ref: ref,
+        // Taken before the first await: the row can be rebuilt out of existence
+        // while the notification permission dialog is up.
+        messenger: ScaffoldMessenger.of(context),
+        l10n: l10n,
+        location: location,
+        entry: entry,
+      );
 
   void _open(BuildContext context, AppL10n l10n) {
     if (!entry.isDirectory) {

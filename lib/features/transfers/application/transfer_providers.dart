@@ -61,8 +61,7 @@ Stream<TransferEvent> transferEvents(Ref ref) async* {
 /// The queue as the app bar's compact indicator needs it.
 @Riverpod(keepAlive: true)
 QueueSnapshot queueSnapshot(Ref ref) =>
-    ref.watch(transferEventsProvider).value?.snapshot ??
-    QueueSnapshot.idle;
+    ref.watch(transferEventsProvider).value?.snapshot ?? QueueSnapshot.idle;
 
 /// Every transfer, newest first, kept current.
 ///
@@ -74,10 +73,7 @@ QueueSnapshot queueSnapshot(Ref ref) =>
 @Riverpod(keepAlive: true)
 Stream<List<TransferItem>> transferList(Ref ref) {
   final repository = ref.watch(transferRepositoryProvider);
-  final revision = ref
-      .watch(transferEventsProvider)
-      .value
-      ?.revision;
+  final revision = ref.watch(transferEventsProvider).value?.revision;
 
   final controller = StreamController<List<TransferItem>>();
   final subscription = repository.watchAll().listen(
@@ -87,12 +83,9 @@ Stream<List<TransferItem>> transferList(Ref ref) {
   // One extra read per revision. The alternative -- polling -- would either
   // lag the notification or wake the UI when nothing had happened.
   if (revision != null) {
-    repository
-        .loadAll()
-        .then((items) {
-          if (!controller.isClosed) controller.add(items);
-        })
-        .ignore();
+    repository.loadAll().then((items) {
+      if (!controller.isClosed) controller.add(items);
+    }).ignore();
   }
   ref.onDispose(() {
     subscription.cancel().ignore();

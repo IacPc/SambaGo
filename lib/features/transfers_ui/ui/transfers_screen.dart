@@ -85,11 +85,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 }
 
 class _TransferList extends StatelessWidget {
-  const new({
-    required this.items,
-    required this.snapshot,
-    required this.onAct,
-  });
+  const new({required this.items, required this.snapshot, required this.onAct});
 
   final List<TransferItem> items;
   final QueueSnapshot snapshot;

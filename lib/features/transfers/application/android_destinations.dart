@@ -127,9 +127,7 @@ final class SafDestination implements DownloadDestination {
       // is this app's job.
       if (partFile.existsSync()) await partFile.delete();
       _log.fine('published into the chosen folder');
-      return Ok(
-        PublishedFile(location: created.uri.toString(), isPath: false),
-      );
+      return Ok(PublishedFile(location: created.uri.toString(), isPath: false));
     } on PlatformException catch (e) {
       return Err(
         StorageFailure(

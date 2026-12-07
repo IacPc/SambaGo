@@ -162,10 +162,7 @@ class _StateIcon extends StatelessWidget {
     final theme = Theme.of(context);
     final (icon, colour) = switch (state) {
       TransferState.queued => (Icons.schedule, theme.colorScheme.outline),
-      TransferState.running => (
-        Icons.download,
-        theme.colorScheme.primary,
-      ),
+      TransferState.running => (Icons.download, theme.colorScheme.primary),
       TransferState.paused => (
         Icons.pause_circle_outline,
         theme.colorScheme.outline,
@@ -174,10 +171,7 @@ class _StateIcon extends StatelessWidget {
         Icons.wifi_off,
         theme.colorScheme.outline,
       ),
-      TransferState.failed => (
-        Icons.error_outline,
-        theme.colorScheme.error,
-      ),
+      TransferState.failed => (Icons.error_outline, theme.colorScheme.error),
       TransferState.completed => (
         Icons.check_circle_outline,
         theme.colorScheme.primary,

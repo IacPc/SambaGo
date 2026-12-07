@@ -75,9 +75,6 @@ final class PigeonDownloadsPublisher implements DownloadsPublisher {
       mimeType,
       subdirectory,
     );
-    return PublishedDownload(
-      uri: result.uri,
-      displayName: result.displayName,
-    );
+    return PublishedDownload(uri: result.uri, displayName: result.displayName);
   }
 }

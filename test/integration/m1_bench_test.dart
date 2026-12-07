@@ -68,19 +68,23 @@ void main() {
     if (available) await repository.disconnect();
   });
 
-  test('measures listing, sorting and filtering', () async {
-    stdout
-      ..writeln('\nSambaGo M1 benchmark')
-      ..writeln('server: $_host:$_port/$_share (loopback Samba)\n');
+  test(
+    'measures listing, sorting and filtering',
+    () async {
+      stdout
+        ..writeln('\nSambaGo M1 benchmark')
+        ..writeln('server: $_host:$_port/$_share (loopback Samba)\n');
 
-    final entries = await _listingBenchmark(repository);
-    _equivalenceCheck(entries);
-    _sortBenchmark(entries);
-    _filterBenchmark(entries);
-    await _offloadBenchmark(entries);
-    _cacheBenchmark(entries);
-  }, timeout: const Timeout(Duration(minutes: 5)),
-      skip: available ? null : unavailable);
+      final entries = await _listingBenchmark(repository);
+      _equivalenceCheck(entries);
+      _sortBenchmark(entries);
+      _filterBenchmark(entries);
+      await _offloadBenchmark(entries);
+      _cacheBenchmark(entries);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+    skip: available ? null : unavailable,
+  );
 }
 
 /// Lists the big folder [_runs] times and reports the spread.

@@ -109,9 +109,7 @@ final class TransfersCoordinator {
   /// section 6.2 notes Android only lets a foreground service start then. The
   /// in-flight future is shared, because a user who taps Download on three
   /// files in quick succession must not start three services.
-  Future<Result<TransfersReady>> ensureRunning(
-    TransferNotificationText text,
-  ) {
+  Future<Result<TransfersReady>> ensureRunning(TransferNotificationText text) {
     final pending = _starting;
     if (pending != null) return pending;
     final attempt = _start(text);

@@ -249,9 +249,7 @@ void main() {
       await controller.cancelAll();
       await controller.refresh();
 
-      final kinds = sent
-          .map((m) => TransferCommand.fromWire(m)!.kind)
-          .toList();
+      final kinds = sent.map((m) => TransferCommand.fromWire(m)!.kind).toList();
       expect(kinds, [
         TransferCommandKind.enqueueDownload,
         TransferCommandKind.pause,
@@ -278,10 +276,7 @@ void main() {
       addTearDown(sub.cancel);
 
       deliver(
-        const TransferEvent(
-          revision: 4,
-          snapshot: QueueSnapshot.idle,
-        ).toWire(),
+        const TransferEvent(revision: 4, snapshot: QueueSnapshot.idle).toWire(),
       );
       await pumpEventQueue();
 

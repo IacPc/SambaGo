@@ -101,8 +101,10 @@ void main() {
 
   group('shortDuration', () {
     test('minutes and seconds, zero-padded', () {
-      expect(Formatters.shortDuration(const Duration(minutes: 4, seconds: 5)),
-          '4:05');
+      expect(
+        Formatters.shortDuration(const Duration(minutes: 4, seconds: 5)),
+        '4:05',
+      );
       expect(Formatters.shortDuration(const Duration(seconds: 59)), '0:59');
     });
 
@@ -113,10 +115,7 @@ void main() {
         ),
         '1:02:03',
       );
-      expect(
-        Formatters.shortDuration(const Duration(hours: 10)),
-        '10:00:00',
-      );
+      expect(Formatters.shortDuration(const Duration(hours: 10)), '10:00:00');
     });
 
     test('never counts down to zero while bytes are still moving', () {
@@ -129,5 +128,4 @@ void main() {
       );
     });
   });
-
 }

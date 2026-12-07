@@ -75,8 +75,10 @@ class FakeHost implements BackgroundHost {
 
 class _NoSessions implements TransferSessions {
   @override
-  Future<Result<SmbRepository>> sessionFor(String serverId, String share) async
-  => const Err(MissingTransferServerFailure());
+  Future<Result<SmbRepository>> sessionFor(
+    String serverId,
+    String share,
+  ) async => const Err(MissingTransferServerFailure());
 
   @override
   Future<void> closeAll() async {}
@@ -153,10 +155,7 @@ void main() {
       addListener: (_) {},
       removeListener: (_) {},
     );
-    final coordinator = coordinatorWith(
-      host: FakeHost(),
-      service: service,
-    );
+    final coordinator = coordinatorWith(host: FakeHost(), service: service);
 
     final ready = await coordinator.ensureRunning(_text);
 
@@ -167,31 +166,35 @@ void main() {
     expect(coordinator.controller, same(service));
   });
 
-  test('a refused service leaves the queue local rather than failing',
-      () async {
-    // Section 6.2's degradation: the user asked for a download, and running
-    // it only while the app is open beats not running it.
-    final coordinator = coordinatorWith(
-      host: FakeHost(name: 'foreground-service (fallback)'),
-    );
+  test(
+    'a refused service leaves the queue local rather than failing',
+    () async {
+      // Section 6.2's degradation: the user asked for a download, and running
+      // it only while the app is open beats not running it.
+      final coordinator = coordinatorWith(
+        host: FakeHost(name: 'foreground-service (fallback)'),
+      );
 
-    final ready = await coordinator.ensureRunning(_text);
+      final ready = await coordinator.ensureRunning(_text);
 
-    expect((ready as Ok<TransfersReady>).value.inService, isFalse);
-    expect(coordinator.controller, isA<LocalTransferController>());
-  });
+      expect((ready as Ok<TransfersReady>).value.inService, isFalse);
+      expect(coordinator.controller, isA<LocalTransferController>());
+    },
+  );
 
-  test('a refused notification is reported, not treated as a failure',
-      () async {
-    final coordinator = coordinatorWith(
-      host: FakeHost(notificationsAllowed: false),
-    );
+  test(
+    'a refused notification is reported, not treated as a failure',
+    () async {
+      final coordinator = coordinatorWith(
+        host: FakeHost(notificationsAllowed: false),
+      );
 
-    final ready = await coordinator.ensureRunning(_text);
+      final ready = await coordinator.ensureRunning(_text);
 
-    expect(ready, isA<Ok<TransfersReady>>());
-    expect((ready as Ok<TransfersReady>).value.notificationsAllowed, isFalse);
-  });
+      expect(ready, isA<Ok<TransfersReady>>());
+      expect((ready as Ok<TransfersReady>).value.notificationsAllowed, isFalse);
+    },
+  );
 
   test('a host that cannot start at all returns its failure', () async {
     final coordinator = coordinatorWith(
@@ -221,8 +224,7 @@ void main() {
   });
 
   test('a later tap can try again after a refusal', () async {
-    final host = FakeHost()
-      ..failure = const StorageFailure(message: 'not now');
+    final host = FakeHost()..failure = const StorageFailure(message: 'not now');
     final coordinator = coordinatorWith(host: host);
 
     expect(await coordinator.ensureRunning(_text), isA<Err<TransfersReady>>());

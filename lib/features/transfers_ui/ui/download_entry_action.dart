@@ -45,10 +45,7 @@ Future<void> downloadEntry({
   final path = (remote as Ok<BrowseLocation>).value.path;
 
   final coordinator = await ref.read(transfersCoordinatorProvider.future);
-  final result = await StartDownload(
-    coordinator: coordinator,
-    l10n: l10n,
-  ).call(
+  final result = await StartDownload(coordinator: coordinator, l10n: l10n).call(
     serverId: location.profileId,
     share: location.share,
     remotePath: path.libraryPath,

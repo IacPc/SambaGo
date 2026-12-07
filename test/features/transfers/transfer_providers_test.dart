@@ -139,9 +139,7 @@ void main() {
     // not fire for it -- that connection is in another isolate -- so without
     // the re-read the screen would never see it.
     repository.rows = [anItem(), anItem(id: 't2', fileName: 'other.mkv')];
-    events.add(
-      const TransferEvent(revision: 1, snapshot: QueueSnapshot.idle),
-    );
+    events.add(const TransferEvent(revision: 1, snapshot: QueueSnapshot.idle));
     await pumpEventQueue();
 
     expect(repository.loadAllCalls, greaterThan(before));

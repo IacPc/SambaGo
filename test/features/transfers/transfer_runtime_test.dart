@@ -69,10 +69,7 @@ void main() {
     // that to a half-finished 5 GB download throws away the one thing a
     // resume needs.
     expect(directory.path, startsWith('${paths.path}/support'));
-    expect(
-      directory.path,
-      endsWith(TransferRuntimeBuilder.partSubdirectory),
-    );
+    expect(directory.path, endsWith(TransferRuntimeBuilder.partSubdirectory));
   });
 
   test('the part directory exists once a runtime is built', () async {

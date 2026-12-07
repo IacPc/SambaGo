@@ -110,18 +110,20 @@ void main() {
       expect((destination as DirectoryDestination).directory.path, legacy.path);
     });
 
-    test('falls back to app storage when there is no public Downloads',
-        () async {
-      // An unmounted SD card. Somewhere is better than failing a transfer
-      // that has already moved every byte, and the item records where.
-      final resolver = DownloadDestinationResolver(
-        publisher: FakePublisher(mediaStore: false),
-        picker: FakePicker(),
-        isAndroid: true,
-      );
+    test(
+      'falls back to app storage when there is no public Downloads',
+      () async {
+        // An unmounted SD card. Somewhere is better than failing a transfer
+        // that has already moved every byte, and the item records where.
+        final resolver = DownloadDestinationResolver(
+          publisher: FakePublisher(mediaStore: false),
+          picker: FakePicker(),
+          isAndroid: true,
+        );
 
-      expect(await resolver.resolve(), isA<DirectoryDestination>());
-    });
+        expect(await resolver.resolve(), isA<DirectoryDestination>());
+      },
+    );
 
     test('uses the chosen folder once the user picks one', () async {
       final picker = FakePicker(picks: 'content://tree/primary%3AMovies');
@@ -152,28 +154,27 @@ void main() {
       expect(await resolver.resolve(), isA<MediaStoreDestination>());
     });
 
-    test('falls back to Downloads when the folder permission is revoked',
-        () async {
-      final picker = FakePicker(picks: 'content://tree/primary%3AMovies');
-      final resolver = DownloadDestinationResolver(
-        publisher: FakePublisher(),
-        picker: picker,
-        isAndroid: true,
-      );
-      await resolver.chooseFolder();
+    test(
+      'falls back to Downloads when the folder permission is revoked',
+      () async {
+        final picker = FakePicker(picks: 'content://tree/primary%3AMovies');
+        final resolver = DownloadDestinationResolver(
+          publisher: FakePublisher(),
+          picker: picker,
+          isAndroid: true,
+        );
+        await resolver.chooseFolder();
 
-      // The user revoked it, or the card came out. Failing the transfer here
-      // would throw away a completed download.
-      picker.granted = false;
+        // The user revoked it, or the card came out. Failing the transfer here
+        // would throw away a completed download.
+        picker.granted = false;
 
-      expect(await resolver.resolve(), isA<MediaStoreDestination>());
-      // The setting is left alone, so the settings screen can still say which
-      // folder was chosen and that it is unreachable.
-      expect(
-        await resolver.settings.target(),
-        DownloadTarget.chosenFolder,
-      );
-    });
+        expect(await resolver.resolve(), isA<MediaStoreDestination>());
+        // The setting is left alone, so the settings screen can still say which
+        // folder was chosen and that it is unreachable.
+        expect(await resolver.settings.target(), DownloadTarget.chosenFolder);
+      },
+    );
 
     test('going back to Downloads clears the choice', () async {
       final resolver = DownloadDestinationResolver(

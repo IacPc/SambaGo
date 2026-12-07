@@ -171,7 +171,9 @@ void main() {
         snapshot: snapshotWith(running: [running(totalBytes: null, eta: null)]),
       );
 
-      final row = TransferEvent.fromWire(event.toWire())!.snapshot.running
+      final row = TransferEvent.fromWire(event.toWire())!
+          .snapshot
+          .running
           .single;
 
       expect(row.item.totalBytes, isNull);

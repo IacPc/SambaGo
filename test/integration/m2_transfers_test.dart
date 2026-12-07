@@ -121,10 +121,7 @@ void main() {
       expect(published.existsSync(), isTrue);
       expect(published.readAsBytesSync(), equals(expected));
       // Section 4.3: no partial file is left behind.
-      expect(
-        DownloadWorker.partFileIn(parts, 't1').existsSync(),
-        isFalse,
-      );
+      expect(DownloadWorker.partFileIn(parts, 't1').existsSync(), isFalse);
     }, skip: available ? null : noServer);
 
     test('resumes at the right offset, not merely the right length', () async {
@@ -149,34 +146,37 @@ void main() {
       );
     }, skip: available ? null : noServer);
 
-    test('restarts rather than appending when the part file is wrong',
-        () async {
-      final session = DartSmb2Repository(target: target());
-      addTearDown(session.disconnect);
+    test(
+      'restarts rather than appending when the part file is wrong',
+      () async {
+        final session = DartSmb2Repository(target: target());
+        addTearDown(session.disconnect);
 
-      final expected = await remoteBytes(session, patternFile);
-      // The right length for a *different* file: the item claims a size that
-      // does not match what the server reports.
-      DownloadWorker.partFileIn(parts, 't1')
-        ..createSync()
-        ..writeAsBytesSync(Uint8List(1024));
+        final expected = await remoteBytes(session, patternFile);
+        // The right length for a *different* file: the item claims a size that
+        // does not match what the server reports.
+        DownloadWorker.partFileIn(parts, 't1')
+          ..createSync()
+          ..writeAsBytesSync(Uint8List(1024));
 
-      final outcome = _expectOk(
-        await workerOver(session).run(
-          anItem().copyWith(
-            totalBytes: 999,
-            remoteModified: DateTime.utc(2000),
+        final outcome = _expectOk(
+          await workerOver(session).run(
+            anItem().copyWith(
+              totalBytes: 999,
+              remoteModified: DateTime.utc(2000),
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(outcome.decision, ResumeDecision.restarted);
-      expect(outcome.restartReason, RestartReason.sizeChanged);
-      expect(
-        File(outcome.published!.location).readAsBytesSync(),
-        equals(expected),
-      );
-    }, skip: available ? null : noServer);
+        expect(outcome.decision, ResumeDecision.restarted);
+        expect(outcome.restartReason, RestartReason.sizeChanged);
+        expect(
+          File(outcome.published!.location).readAsBytesSync(),
+          equals(expected),
+        );
+      },
+      skip: available ? null : noServer,
+    );
 
     test('an interrupted download resumes from where it stopped', () async {
       final session = DartSmb2Repository(target: target());
@@ -227,9 +227,9 @@ void main() {
       expect(partial.lengthSync(), resumeAt);
 
       final outcome = _expectOk(
-        await workerOver(session).run(
-          anItem(id: 't2', remotePath: sparseFile, fileName: 'sparse.bin'),
-        ),
+        await workerOver(
+          session,
+        ).run(anItem(id: 't2', remotePath: sparseFile, fileName: 'sparse.bin')),
       );
 
       expect(outcome.decision, ResumeDecision.resumed);
@@ -247,65 +247,71 @@ void main() {
   });
 
   group('the queue', () {
-    test('runs two downloads to completion through the real scheduler',
-        () async {
-      final db = AppDatabase.memory();
-      addTearDown(db.close);
-      final credentials = _GuestCredentials();
-      final servers = DriftServerRepository(
-        database: db,
-        credentialStore: credentials,
-      );
-      await servers.save(
-        ServerProfile(
-          id: 's1',
-          displayName: 'test matrix',
-          host: host,
-          port: port,
-          useGuest: true,
-        ),
-      );
-      final transfers = DriftTransferRepository(database: db);
-      final queue = TransferQueue(
-        repository: transfers,
-        sessions: SmbTransferSessions(
-          servers: servers,
-          credentials: credentials,
-        ),
-        partDirectory: parts,
-        destination: () => DirectoryDestination(directory: out),
-      );
-      addTearDown(queue.dispose);
+    test(
+      'runs two downloads to completion through the real scheduler',
+      () async {
+        final db = AppDatabase.memory();
+        addTearDown(db.close);
+        final credentials = _GuestCredentials();
+        final servers = DriftServerRepository(
+          database: db,
+          credentialStore: credentials,
+        );
+        await servers.save(
+          ServerProfile(
+            id: 's1',
+            displayName: 'test matrix',
+            host: host,
+            port: port,
+            useGuest: true,
+          ),
+        );
+        final transfers = DriftTransferRepository(database: db);
+        final queue = TransferQueue(
+          repository: transfers,
+          sessions: SmbTransferSessions(
+            servers: servers,
+            credentials: credentials,
+          ),
+          partDirectory: parts,
+          destination: () => DirectoryDestination(directory: out),
+        );
+        addTearDown(queue.dispose);
 
-      await queue.start();
-      await queue.enqueueDownload(
-        serverId: 's1',
-        share: 'public',
-        remotePath: patternFile,
-        fileName: 'one.bin',
-      );
-      await queue.enqueueDownload(
-        serverId: 's1',
-        share: 'public',
-        remotePath: patternFile,
-        fileName: 'two.bin',
-      );
+        await queue.start();
+        await queue.enqueueDownload(
+          serverId: 's1',
+          share: 'public',
+          remotePath: patternFile,
+          fileName: 'one.bin',
+        );
+        await queue.enqueueDownload(
+          serverId: 's1',
+          share: 'public',
+          remotePath: patternFile,
+          fileName: 'two.bin',
+        );
 
-      await _until(() async {
+        await _until(() async {
+          final items = await transfers.loadAll();
+          return items.length == 2 &&
+              items.every((i) => i.state == TransferState.completed);
+        });
+
         final items = await transfers.loadAll();
-        return items.length == 2 &&
-            items.every((i) => i.state == TransferState.completed);
-      });
-
-      final items = await transfers.loadAll();
-      expect(items.map((i) => i.state), everyElement(TransferState.completed));
-      expect(items.map((i) => i.bytesDone), everyElement(patternBytes));
-      // Two different names, so neither overwrote the other.
-      expect(
-        out.listSync().map((e) => e.path.split('/').last).toSet(),
-        {'one.bin', 'two.bin'},
-      );
-    }, skip: available ? null : noServer);
+        expect(
+          items.map((i) => i.state),
+          everyElement(TransferState.completed),
+        );
+        expect(items.map((i) => i.bytesDone), everyElement(patternBytes));
+        // Two different names, so neither overwrote the other.
+        expect(out.listSync().map((e) => e.path.split('/').last).toSet(), {
+          'one.bin',
+          'two.bin',
+        });
+      },
+      skip: available ? null : noServer,
+    );
   });
 }
 

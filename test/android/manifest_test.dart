@@ -22,8 +22,7 @@ void main() {
     );
   });
 
-  Iterable<XmlElement> elements(String name) =>
-      manifest.findAllElements(name);
+  Iterable<XmlElement> elements(String name) => manifest.findAllElements(name);
 
   String? attribute(XmlElement element, String name) =>
       element.getAttribute('android:$name');
@@ -139,8 +138,7 @@ void main() {
       // the app does not use.
       final write = elements('uses-permission').firstWhere(
         (e) =>
-            attribute(e, 'name') ==
-            'android.permission.WRITE_EXTERNAL_STORAGE',
+            attribute(e, 'name') == 'android.permission.WRITE_EXTERNAL_STORAGE',
       );
 
       expect(attribute(write, 'maxSdkVersion'), '28');
