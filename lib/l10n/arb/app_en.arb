@@ -154,6 +154,86 @@
     "placeholders": { "value": { "type": "String" } }
   },
 
+  "transfersTitle": "Transfers",
+  "transfersEmpty": "No transfers yet",
+  "transfersEmptyDetail": "Files you download from a share show up here.",
+  "transfersLoadFailed": "The transfer queue could not be read",
+  "transfersActive": "{count, plural, =1{1 transfer} other{{count} transfers}}",
+  "@transfersActive": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transfersSectionActive": "Active",
+  "transfersSectionFinished": "Finished",
+  "transferStateQueued": "Queued",
+  "transferStateRunning": "Downloading",
+  "transferStatePaused": "Paused",
+  "transferStateWaitingForNetwork": "Waiting for a network",
+  "transferStateFailed": "Failed",
+  "transferStateCompleted": "Saved",
+  "transferStateCancelled": "Cancelled",
+  "transferPause": "Pause",
+  "transferResume": "Resume",
+  "transferCancel": "Cancel transfer",
+  "transferRetry": "Retry",
+  "transferPauseAll": "Pause all",
+  "transferResumeAll": "Resume all",
+  "transferCancelAll": "Cancel all",
+  "transferClearFinished": "Clear finished",
+  "transferClearedFinished": "{count, plural, =0{Nothing to clear} =1{Cleared 1 finished transfer} other{Cleared {count} finished transfers}}",
+  "@transferClearedFinished": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transferProgressOf": "{done} of {total}",
+  "@transferProgressOf": {
+    "placeholders": {
+      "done": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "transferEta": "{duration} left",
+  "@transferEta": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "transferCancelAllTitle": "Cancel every unfinished transfer?",
+  "transferCancelAllBody": "Partly downloaded files are discarded. Finished ones are kept.",
+  "transferQueued": "Added to transfers",
+  "transferQueueFailed": "That could not be added to the transfers",
+  "transfersNotificationsHidden": "Transfers will run, but the progress notification is hidden until you allow notifications.",
+  "transferRestartedSizeChanged": "{name} changed on the server, so it restarted",
+  "@transferRestartedSizeChanged": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserDownload": "Download",
+  "browserDownloadFolderUnsupported": "Folders cannot be downloaded yet",
+
+  "transferChannelName": "File transfers",
+  "transferChannelDescription": "Shows how far the current downloads have got. Dismissing it does not stop them.",
+  "transferNotifyIdle": "No transfers running",
+  "transferNotifyDownloading": "{count, plural, =1{Downloading 1 file} other{Downloading {count} files}}",
+  "@transferNotifyDownloading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transferNotifyDownloadingPercent": "{body} · {percent}%",
+  "@transferNotifyDownloadingPercent": {
+    "placeholders": {
+      "body": { "type": "String" },
+      "percent": { "type": "int" }
+    }
+  },
+  "transferNotifyWaiting": "Waiting for a network",
+  "transferNotifyPaused": "Paused — open SambaGo to continue",
+
+  "downloadLocationTitle": "Download location",
+  "downloadLocationDownloads": "Downloads",
+  "downloadLocationDownloadsDetail": "The phone's own Downloads folder",
+  "downloadLocationChoose": "Choose a folder…",
+  "downloadLocationChosen": "Saving to {name}",
+  "@downloadLocationChosen": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "downloadLocationUnreachable": "That folder can no longer be reached, so Downloads is used instead",
+  "downloadLocationIosDetail": "The SambaGo folder in Files",
+
   "errHostNotFoundTitle": "Can't find that host",
   "errHostNotFoundFix": "Check the spelling. If it is a .local name, make sure you are on the same network as the server.",
   "errHostUnreachableTitle": "Can't reach that host",

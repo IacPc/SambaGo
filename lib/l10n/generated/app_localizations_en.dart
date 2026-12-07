@@ -386,6 +386,189 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String get transfersTitle => 'Transfers';
+
+  @override
+  String get transfersEmpty => 'No transfers yet';
+
+  @override
+  String get transfersEmptyDetail =>
+      'Files you download from a share show up here.';
+
+  @override
+  String get transfersLoadFailed => 'The transfer queue could not be read';
+
+  @override
+  String transfersActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transfers',
+      one: '1 transfer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transfersSectionActive => 'Active';
+
+  @override
+  String get transfersSectionFinished => 'Finished';
+
+  @override
+  String get transferStateQueued => 'Queued';
+
+  @override
+  String get transferStateRunning => 'Downloading';
+
+  @override
+  String get transferStatePaused => 'Paused';
+
+  @override
+  String get transferStateWaitingForNetwork => 'Waiting for a network';
+
+  @override
+  String get transferStateFailed => 'Failed';
+
+  @override
+  String get transferStateCompleted => 'Saved';
+
+  @override
+  String get transferStateCancelled => 'Cancelled';
+
+  @override
+  String get transferPause => 'Pause';
+
+  @override
+  String get transferResume => 'Resume';
+
+  @override
+  String get transferCancel => 'Cancel transfer';
+
+  @override
+  String get transferRetry => 'Retry';
+
+  @override
+  String get transferPauseAll => 'Pause all';
+
+  @override
+  String get transferResumeAll => 'Resume all';
+
+  @override
+  String get transferCancelAll => 'Cancel all';
+
+  @override
+  String get transferClearFinished => 'Clear finished';
+
+  @override
+  String transferClearedFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cleared $count finished transfers',
+      one: 'Cleared 1 finished transfer',
+      zero: 'Nothing to clear',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transferProgressOf(String done, String total) {
+    return '$done of $total';
+  }
+
+  @override
+  String transferEta(String duration) {
+    return '$duration left';
+  }
+
+  @override
+  String get transferCancelAllTitle => 'Cancel every unfinished transfer?';
+
+  @override
+  String get transferCancelAllBody =>
+      'Partly downloaded files are discarded. Finished ones are kept.';
+
+  @override
+  String get transferQueued => 'Added to transfers';
+
+  @override
+  String get transferQueueFailed => 'That could not be added to the transfers';
+
+  @override
+  String get transfersNotificationsHidden =>
+      'Transfers will run, but the progress notification is hidden until you allow notifications.';
+
+  @override
+  String transferRestartedSizeChanged(String name) {
+    return '$name changed on the server, so it restarted';
+  }
+
+  @override
+  String get browserDownload => 'Download';
+
+  @override
+  String get browserDownloadFolderUnsupported =>
+      'Folders cannot be downloaded yet';
+
+  @override
+  String get transferChannelName => 'File transfers';
+
+  @override
+  String get transferChannelDescription =>
+      'Shows how far the current downloads have got. Dismissing it does not stop them.';
+
+  @override
+  String get transferNotifyIdle => 'No transfers running';
+
+  @override
+  String transferNotifyDownloading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Downloading $count files',
+      one: 'Downloading 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transferNotifyDownloadingPercent(String body, int percent) {
+    return '$body · $percent%';
+  }
+
+  @override
+  String get transferNotifyWaiting => 'Waiting for a network';
+
+  @override
+  String get transferNotifyPaused => 'Paused — open SambaGo to continue';
+
+  @override
+  String get downloadLocationTitle => 'Download location';
+
+  @override
+  String get downloadLocationDownloads => 'Downloads';
+
+  @override
+  String get downloadLocationDownloadsDetail =>
+      'The phone\'s own Downloads folder';
+
+  @override
+  String get downloadLocationChoose => 'Choose a folder…';
+
+  @override
+  String downloadLocationChosen(String name) {
+    return 'Saving to $name';
+  }
+
+  @override
+  String get downloadLocationUnreachable =>
+      'That folder can no longer be reached, so Downloads is used instead';
+
+  @override
+  String get downloadLocationIosDetail => 'The SambaGo folder in Files';
+
+  @override
   String get errHostNotFoundTitle => 'Can\'t find that host';
 
   @override

@@ -4,19 +4,26 @@ An SMB2/3 client for Android and iOS, built with Flutter. Browse network
 shares, transfer files, and play media in whatever player you already have --
 without your password ever leaving the app.
 
-> **Status: M0 (foundations) in progress.** The SMB layer, the streaming proxy
-> and the Android build configuration exist and are tested. There is no user
-> interface yet beyond a status page. See
-> [docs/reports/M0.md](docs/reports/M0.md) for exactly what is done, what is
-> measured, and what is still unverified.
+> **Status: M2 (transfer queue and downloads) complete.** You can save
+> servers, browse shares, and download files through a persistent queue that
+> resumes, runs in an Android foreground service, and publishes into Downloads.
+> Uploads, file operations and playback are M3 and M4. Nothing has been run on
+> a physical device or on iOS -- see
+> [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). The per-milestone reports in
+> [docs/reports/](docs/reports/) say exactly what is done, what is measured,
+> and what is still unverified.
 
 ## What it does
 
 - **Browse** SMB shares with signing on by default, SMB1 refused outright, and
   an error message that tells you which of "wrong password", "no such share",
   "host unreachable" and "guest refused" actually happened.
-- **Transfer** files in either direction, with resume, conflict handling and a
-  foreground service that checkpoints its queue rather than losing it.
+- **Transfer** files through one persistent queue that survives the process
+  being killed: it resumes from the byte offset, parks itself when the network
+  goes away, runs in an Android foreground service so swiping the app away
+  does not stop it, and checkpoints rather than losing its place when the
+  platform takes the service back. Downloads land in the phone's Downloads
+  folder, or one you choose. Uploads are M3.
 - **Stream** video and audio to VLC, MX Player or the system player through a
   loopback HTTP server that speaks RFC 9110 ranges. Seeking works; the file is
   never downloaded first; the player never sees your credentials.
@@ -103,6 +110,30 @@ It prints a pass/fail table and a verdict. This is the check M0 is gated on:
 whether `dart_smb2` really does signing, encryption, guest access, 64-bit
 offsets, Unicode and the error mappings against a real server.
 
+## Regenerating code
+
+Three generators run over this project. After editing a freezed model, a
+Riverpod provider or a drift table:
+
+```bash
+dart run build_runner build
+```
+
+After editing an ARB file:
+
+```bash
+flutter gen-l10n
+```
+
+After editing a Pigeon definition in `pigeons/`:
+
+```bash
+dart run pigeon --input pigeons/media_store.dart
+```
+
+The generated files are committed, so a clean checkout builds without running
+any of these.
+
 ## Checking 16 KB page alignment
 
 Android 15+ devices may use 16 KB memory pages, and a `.so` aligned to the old
@@ -122,18 +153,33 @@ packaging. Exits non-zero on failure, so CI can gate on it. See
 
 ```
 lib/
-  core/        Result/Failure, redacted logging, MIME mapping
+  app/         App shell, router, theme, the dependency graph
+  core/        Result/Failure, redacted logging, MIME mapping, formatters,
+               the drift database, the credential store
   smb/         SmbRepository (the seam), its dart_smb2 implementation,
                an in-memory fake, paths, errors, cancellation
   streaming/   The loopback range server, range parsing, token registry,
                chunk cache, subtitle matching
-  app/         Theme and app shell
+  platform/    Pigeon channels, and the app's own interfaces in front of them
+  features/
+    servers/   Saved servers: the form, the list, the connection test
+    browser/   Shares and directories, sorting, filtering, the listing cache
+    transfers/ The queue, its state machine, the download engine, the
+               background host, and where a finished file is published
+    transfers_ui/  The transfer screen, its rows, the app-bar indicator
+  l10n/        ARB files (en, it) and the generated localisations
 ```
 
-The one rule worth knowing: **`lib/smb/dart_smb2_repository.dart` is the only
-file that imports `dart_smb2`.** Everything else talks to the `SmbRepository`
-interface, which also has an in-memory implementation that the streaming tests
-use. Replacing the SMB library means rewriting one file.
+Two rules worth knowing:
+
+- **`lib/smb/dart_smb2_repository.dart` is the only file that imports
+  `dart_smb2`.** Everything else talks to the `SmbRepository` interface, which
+  also has an in-memory implementation that the streaming tests use. Replacing
+  the SMB library means rewriting one file.
+- **The UI never holds a `TransferQueue`.** On Android that queue usually
+  lives in the foreground service's own Flutter engine, so feature code goes
+  through `TransfersCoordinator` and cannot tell where it is. See
+  [ADR 0011](docs/decisions/0011-transfer-background-host.md).
 
 ## Documentation
 

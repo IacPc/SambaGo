@@ -9,6 +9,7 @@ import 'package:samba_go/features/browser/ui/browser_screen.dart';
 import 'package:samba_go/features/browser/ui/shares_screen.dart';
 import 'package:samba_go/features/servers/ui/server_form_screen.dart';
 import 'package:samba_go/features/servers/ui/servers_screen.dart';
+import 'package:samba_go/features/transfers_ui/ui/transfers_screen.dart';
 import 'package:samba_go/smb/smb_path.dart';
 
 part 'router.g.dart';
@@ -20,6 +21,15 @@ abstract final class Routes {
 
   /// The form for a new server.
   static const newServer = '/servers/new';
+
+  /// The transfer queue.
+  ///
+  /// Must stay equal to `transfersDeepLink`, which the foreground service's
+  /// isolate uses when the user taps the progress notification. That isolate
+  /// cannot import this file -- doing so would pull every screen in the app
+  /// into the service's engine -- so `router_test.dart` asserts the two
+  /// agree instead.
+  static const transfers = '/transfers';
 
   /// The form for an existing server, by id.
   static String editServer(String id) => '/servers/$id';
@@ -61,6 +71,13 @@ GoRouter router(Ref ref) => GoRouter(
           // try to load a server called "new".
           path: 'servers/new',
           builder: (context, state) => const ServerFormScreen(),
+        ),
+        GoRoute(
+          // Relative, so it nests under the home route and `pop` returns to
+          // the server list however the user arrived -- including from the
+          // notification, which launches the app at this path.
+          path: 'transfers',
+          builder: (context, state) => const TransfersScreen(),
         ),
         GoRoute(
           path: 'servers/:id',

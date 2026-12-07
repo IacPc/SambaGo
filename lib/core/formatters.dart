@@ -103,6 +103,25 @@ abstract final class Formatters {
     return DateFormat.yMMMd(locale).format(local);
   }
 
+  /// [d] as a compact "1:02:03" or "4:05" clock, for a transfer's ETA.
+  ///
+  /// Digits rather than words, and no localisation of the separator: a colon
+  /// reads as a duration in every locale the app ships, and "about 4 minutes
+  /// remaining" is both longer than the row it has to fit in and less honest
+  /// than the number it is rounding.
+  ///
+  /// Anything under a second is "0:01" rather than "0:00", because a countdown
+  /// that reaches zero while bytes are still moving looks stuck.
+  static String shortDuration(Duration d) {
+    final total = d.inSeconds < 1 ? 1 : d.inSeconds;
+    final hours = total ~/ 3600;
+    final minutes = (total % 3600) ~/ 60;
+    final seconds = total % 60;
+    final paddedSeconds = seconds.toString().padLeft(2, '0');
+    if (hours == 0) return '$minutes:$paddedSeconds';
+    return '$hours:${minutes.toString().padLeft(2, '0')}:$paddedSeconds';
+  }
+
   static String _number(num value, int decimals, String? locale) =>
       NumberFormat.decimalPatternDigits(
         locale: locale,

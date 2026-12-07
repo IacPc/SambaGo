@@ -154,6 +154,86 @@
     "placeholders": { "value": { "type": "String" } }
   },
 
+  "transfersTitle": "Trasferimenti",
+  "transfersEmpty": "Ancora nessun trasferimento",
+  "transfersEmptyDetail": "I file che scarichi da una condivisione compaiono qui.",
+  "transfersLoadFailed": "Non è stato possibile leggere la coda dei trasferimenti",
+  "transfersActive": "{count, plural, =1{1 trasferimento} other{{count} trasferimenti}}",
+  "@transfersActive": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transfersSectionActive": "In corso",
+  "transfersSectionFinished": "Conclusi",
+  "transferStateQueued": "In coda",
+  "transferStateRunning": "Download in corso",
+  "transferStatePaused": "In pausa",
+  "transferStateWaitingForNetwork": "In attesa di una rete",
+  "transferStateFailed": "Non riuscito",
+  "transferStateCompleted": "Salvato",
+  "transferStateCancelled": "Annullato",
+  "transferPause": "Metti in pausa",
+  "transferResume": "Riprendi",
+  "transferCancel": "Annulla trasferimento",
+  "transferRetry": "Riprova",
+  "transferPauseAll": "Metti tutto in pausa",
+  "transferResumeAll": "Riprendi tutto",
+  "transferCancelAll": "Annulla tutto",
+  "transferClearFinished": "Cancella i conclusi",
+  "transferClearedFinished": "{count, plural, =0{Niente da cancellare} =1{1 trasferimento concluso cancellato} other{{count} trasferimenti conclusi cancellati}}",
+  "@transferClearedFinished": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transferProgressOf": "{done} di {total}",
+  "@transferProgressOf": {
+    "placeholders": {
+      "done": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "transferEta": "{duration} rimanenti",
+  "@transferEta": {
+    "placeholders": { "duration": { "type": "String" } }
+  },
+  "transferCancelAllTitle": "Annullare tutti i trasferimenti non conclusi?",
+  "transferCancelAllBody": "I file scaricati solo in parte vengono eliminati. Quelli conclusi restano.",
+  "transferQueued": "Aggiunto ai trasferimenti",
+  "transferQueueFailed": "Non è stato possibile aggiungerlo ai trasferimenti",
+  "transfersNotificationsHidden": "I trasferimenti proseguono, ma la notifica di avanzamento resta nascosta finché non consenti le notifiche.",
+  "transferRestartedSizeChanged": "{name} è cambiato sul server, quindi è ripartito da capo",
+  "@transferRestartedSizeChanged": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserDownload": "Scarica",
+  "browserDownloadFolderUnsupported": "Le cartelle non si possono ancora scaricare",
+
+  "transferChannelName": "Trasferimenti di file",
+  "transferChannelDescription": "Mostra l'avanzamento dei download in corso. Chiuderla non li interrompe.",
+  "transferNotifyIdle": "Nessun trasferimento in corso",
+  "transferNotifyDownloading": "{count, plural, =1{Download di 1 file} other{Download di {count} file}}",
+  "@transferNotifyDownloading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "transferNotifyDownloadingPercent": "{body} · {percent}%",
+  "@transferNotifyDownloadingPercent": {
+    "placeholders": {
+      "body": { "type": "String" },
+      "percent": { "type": "int" }
+    }
+  },
+  "transferNotifyWaiting": "In attesa di una rete",
+  "transferNotifyPaused": "In pausa — apri SambaGo per continuare",
+
+  "downloadLocationTitle": "Posizione dei download",
+  "downloadLocationDownloads": "Download",
+  "downloadLocationDownloadsDetail": "La cartella Download del telefono",
+  "downloadLocationChoose": "Scegli una cartella…",
+  "downloadLocationChosen": "Salvataggio in {name}",
+  "@downloadLocationChosen": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "downloadLocationUnreachable": "Quella cartella non è più raggiungibile, quindi viene usata Download",
+  "downloadLocationIosDetail": "La cartella SambaGo in File",
+
   "errHostNotFoundTitle": "Indirizzo non trovato",
   "errHostNotFoundFix": "Controlla come l'hai scritto. Se è un nome .local, assicurati di essere sulla stessa rete del server.",
   "errHostUnreachableTitle": "Indirizzo non raggiungibile",

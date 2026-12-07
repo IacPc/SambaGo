@@ -1,0 +1,83 @@
+/// Starting a download from the browser.
+library;
+
+import 'package:logging/logging.dart';
+import 'package:samba_go/core/result.dart';
+import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
+import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
+import 'package:samba_go/l10n/generated/app_localizations.dart';
+
+/// What the UI should tell the user after queuing a download.
+final class DownloadQueued {
+  /// Creates a result.
+  const new({required this.notificationsAllowed, required this.inService});
+
+  /// Whether a progress notification will be shown.
+  ///
+  /// Section 6.2: when `POST_NOTIFICATIONS` is refused the transfer still
+  /// runs, and the user is told the notification is hidden rather than left
+  /// to wonder why nothing appeared.
+  final bool notificationsAllowed;
+
+  /// Whether the queue is running in the foreground service.
+  final bool inService;
+}
+
+/// Queues one file for download, starting the background host if needed.
+///
+/// A use case rather than a method on a widget, because the order matters and
+/// is easy to get wrong: the host has to be started from the user's gesture
+/// while the app is in the foreground (section 6.2), and the command has to
+/// go to whichever controller that start produced -- sending it to the local
+/// queue first would run the transfer in the wrong isolate.
+final class StartDownload {
+  /// Creates the use case.
+  const new({required this.coordinator, required this.l10n});
+
+  /// Where transfers are commanded.
+  final TransfersCoordinator coordinator;
+
+  /// The strings the progress notification is built from.
+  ///
+  /// Passed in from a widget that has a `BuildContext`, because this runs
+  /// while the UI is alive. The service builds its own when it is restarted
+  /// without one.
+  final AppL10n l10n;
+
+  static final _log = Logger('transfers.start');
+
+  /// Queues [fileName] at [remotePath] on [serverId].
+  Future<Result<DownloadQueued>> call({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    int? totalBytes,
+    DateTime? remoteModified,
+  }) async {
+    final ready = await coordinator.ensureRunning(
+      transferNotificationTextFrom(l10n),
+    );
+    if (ready case Err(:final failure)) {
+      _log.warning('could not start the transfer host: ${failure.message}');
+      return Err(failure);
+    }
+    final started = (ready as Ok<TransfersReady>).value;
+
+    await coordinator.controller.enqueueDownload(
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      totalBytes: totalBytes,
+      remoteModified: remoteModified,
+    );
+
+    return Ok(
+      DownloadQueued(
+        notificationsAllowed: started.notificationsAllowed,
+        inService: started.inService,
+      ),
+    );
+  }
+}

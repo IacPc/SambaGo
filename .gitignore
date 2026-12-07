@@ -51,3 +51,7 @@ app.*.map.json
 # and a binary diff every time the generator runs. The generator is the
 # artefact worth versioning.
 /test_server/data/
+
+# The Kotlin compiler's own build-session cache, written by AGP from the
+# Kotlin 2.x daemon. Build output, not configuration.
+android/.kotlin/

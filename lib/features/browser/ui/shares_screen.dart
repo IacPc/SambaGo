@@ -14,6 +14,7 @@ import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/servers/ui/guest_warning.dart';
 import 'package:samba_go/features/shared/failure_messages.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
+import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 
@@ -64,6 +65,7 @@ class _SharesScreenState extends ConsumerState<SharesScreen> {
       appBar: AppBar(
         title: Text(profile.value?.effectiveName ?? l10n.sharesTitle),
         actions: [
+          const TransferIndicator(),
           IconButton(
             tooltip: l10n.browserRefresh,
             onPressed: () =>

@@ -69,6 +69,13 @@ dev_dependencies:
   pigeon: 30.0.4
   riverpod_generator: 4.0.10
   very_good_analysis: 11.1.0
+  # Test-only, for `test/android/manifest_test.dart`. The Android manifest is
+  # the one file in this project that nothing else checks -- the analyzer does
+  # not read it and the merger does not know what the app needs -- and a
+  # missing declaration there surfaces as a service that will not start on a
+  # device. A real parser rather than regexes, because the assertions are
+  # about attributes on specific elements.
+  xml: 7.2.0
 
 flutter:
   uses-material-design: true

@@ -283,12 +283,101 @@ different product.
 
 ---
 
+## Transfers
+
+### The foreground service has never run on a device
+**Status: blocked on hardware; the largest untested claim in M2.**
+
+The transfer queue, its state machine, the resume rules and the download
+engine are covered by 233 tests. What is *not* covered is the thing those
+tests cannot reach: `flutter_foreground_task` actually starting a `dataSync`
+service, that service's second Flutter engine running the queue, and the queue
+surviving the app being swiped away -- which is section 4.3's own acceptance
+test. The design is reasoned from the platform's documented behaviour and
+tested against fakes; see
+[ADR 0011](docs/decisions/0011-transfer-background-host.md).
+
+Three specific things need a device:
+
+- The service starts, and the progress notification appears and updates.
+- Swiping the app away leaves a download running.
+- `Service.onTimeout` fires after six hours of `dataSync` in a day, and the
+  queue is left with every item `paused`.
+
+### MediaStore publishing has never run on a device
+**Status: blocked on hardware.**
+
+`MediaStoreWriter.kt` compiles, and the Dart side is tested against a fake
+publisher, so the naming and failure rules are covered. The provider's own
+behaviour is not: whether `IS_PENDING` really hides a part-written file from
+the media scanner, what MediaStore renames a collision to, and whether the
+API 24-28 public-Downloads path works on an API 24 image. Only API 36 is
+installed on this host, so the legacy branch cannot even be launched. See
+[ADR 0012](docs/decisions/0012-publishing-downloads.md).
+
+### A download's conflict policy is "keep both", with no dialog
+**Status: deliberate for M2.**
+
+A finished download never overwrites a file the user already has: it becomes
+`name (1).ext`. Section 4.3 asks for a conflict dialog with overwrite / keep
+both / skip and "apply to all" -- but it asks for it under **uploads**, which
+are M3. Silently overwriting a download would be a data-loss bug, so the safe
+half of the policy is in place now and the choice arrives with M3.
+
+### Folders cannot be downloaded
+**Status: M3.**
+
+The download button acts on files. A recursive folder download is part of
+section 4.3's file operations, which M3 covers; until then tapping it on a
+folder says so rather than doing nothing.
+
+### Uploads are not implemented
+**Status: M3, by the milestone plan.**
+
+The queue, its database row, its state machine and its `TransferDirection`
+carry uploads throughout -- section 4.3 requires one queue for both -- but only
+the download worker exists. An upload enqueued today would have nothing to run
+it.
+
+### Two database connections, and what that costs
+**Status: accepted.**
+
+The UI and the service each open the database file, because they are separate
+Flutter engines (ADR 0011). WAL and a 5-second busy timeout make that safe,
+but drift re-runs a stream query only for writes through its own instance, so
+the UI learns of the service's writes from a revision counter in each progress
+event and re-reads. The cost is one extra read of a small table per change;
+the alternative was serialising every query across engines.
+
+### Transfer concurrency is not yet configurable
+**Status: M5, with the rest of the settings screen.**
+
+Section 4.3 says "default concurrency 2 (configurable)". It is 2, and
+`TransferQueue.concurrency` takes any value, but nothing in the UI sets it --
+the settings screen section 8 describes is M5. The same is true of the
+download-location choice: `DownloadDestinationResolver.chooseFolder` and
+`useDownloads` are implemented and tested, and have no screen yet.
+
+### The transfer integration tests have not been run
+
+`test/integration/m2_transfers_test.dart` asserts the things only a real
+server can settle: that a resumed download appends at the right *offset* and
+not merely to the right length, that a changed remote file restarts rather
+than being corrupted, that an offset past 4 GiB works, and that the queue
+drives two downloads through the real scheduler. They are written and they
+skip cleanly, but they need the Docker matrix and have never executed.
+
+Close them with `sudo systemctl start docker && ./test_server/up.sh`, then
+`flutter test test/integration/m2_transfers_test.dart --tags integration`.
+
+The same logic is covered against `FakeSmbRepository` by 24 tests in
+`download_worker_test.dart`, so what is untested is the server's half of the
+conversation, not the resume arithmetic.
+
 ## Not in v1
 
 These are scoped out by the spec itself, listed so the boundary is explicit:
 
-- **Write access through SAF for arbitrary trees** -- downloads go to a chosen
-  directory or MediaStore, not an arbitrary user-granted tree.
 - **Background sync or scheduled mirroring** -- transfers are started by the
   user.
 - **Multiple simultaneous servers in one browsing session** -- one connection

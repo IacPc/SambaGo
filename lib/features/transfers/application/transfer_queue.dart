@@ -328,6 +328,14 @@ class TransferQueue {
     }
   }
 
+  /// Emits a snapshot without changing anything.
+  ///
+  /// The UI asks for this when it returns to the foreground. The queue only
+  /// emits on change, and when it is running in the foreground service the UI
+  /// may have been away for a whole transfer, so it has nothing to draw until
+  /// the next byte arrives -- or nothing at all, if the queue has gone quiet.
+  Future<void> refreshSnapshot() async => _emit();
+
   /// Fills free slots with queued items, oldest first.
   ///
   /// Serialised by [_pumping]: several things call this at once -- a worker

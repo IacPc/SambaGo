@@ -754,6 +754,288 @@ abstract class AppL10n {
   /// **'{value}/s'**
   String bytesPerSecond(String value);
 
+  /// No description provided for @transfersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get transfersTitle;
+
+  /// No description provided for @transfersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transfers yet'**
+  String get transfersEmpty;
+
+  /// No description provided for @transfersEmptyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Files you download from a share show up here.'**
+  String get transfersEmptyDetail;
+
+  /// No description provided for @transfersLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer queue could not be read'**
+  String get transfersLoadFailed;
+
+  /// No description provided for @transfersActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transfer} other{{count} transfers}}'**
+  String transfersActive(int count);
+
+  /// No description provided for @transfersSectionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get transfersSectionActive;
+
+  /// No description provided for @transfersSectionFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get transfersSectionFinished;
+
+  /// No description provided for @transferStateQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get transferStateQueued;
+
+  /// No description provided for @transferStateRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get transferStateRunning;
+
+  /// No description provided for @transferStatePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get transferStatePaused;
+
+  /// No description provided for @transferStateWaitingForNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a network'**
+  String get transferStateWaitingForNetwork;
+
+  /// No description provided for @transferStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get transferStateFailed;
+
+  /// No description provided for @transferStateCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get transferStateCompleted;
+
+  /// No description provided for @transferStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get transferStateCancelled;
+
+  /// No description provided for @transferPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get transferPause;
+
+  /// No description provided for @transferResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get transferResume;
+
+  /// No description provided for @transferCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel transfer'**
+  String get transferCancel;
+
+  /// No description provided for @transferRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get transferRetry;
+
+  /// No description provided for @transferPauseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause all'**
+  String get transferPauseAll;
+
+  /// No description provided for @transferResumeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume all'**
+  String get transferResumeAll;
+
+  /// No description provided for @transferCancelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all'**
+  String get transferCancelAll;
+
+  /// No description provided for @transferClearFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear finished'**
+  String get transferClearFinished;
+
+  /// No description provided for @transferClearedFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to clear} =1{Cleared 1 finished transfer} other{Cleared {count} finished transfers}}'**
+  String transferClearedFinished(int count);
+
+  /// No description provided for @transferProgressOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String transferProgressOf(String done, String total);
+
+  /// No description provided for @transferEta.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} left'**
+  String transferEta(String duration);
+
+  /// No description provided for @transferCancelAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel every unfinished transfer?'**
+  String get transferCancelAllTitle;
+
+  /// No description provided for @transferCancelAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly downloaded files are discarded. Finished ones are kept.'**
+  String get transferCancelAllBody;
+
+  /// No description provided for @transferQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to transfers'**
+  String get transferQueued;
+
+  /// No description provided for @transferQueueFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That could not be added to the transfers'**
+  String get transferQueueFailed;
+
+  /// No description provided for @transfersNotificationsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers will run, but the progress notification is hidden until you allow notifications.'**
+  String get transfersNotificationsHidden;
+
+  /// No description provided for @transferRestartedSizeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} changed on the server, so it restarted'**
+  String transferRestartedSizeChanged(String name);
+
+  /// No description provided for @browserDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get browserDownload;
+
+  /// No description provided for @browserDownloadFolderUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders cannot be downloaded yet'**
+  String get browserDownloadFolderUnsupported;
+
+  /// No description provided for @transferChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'File transfers'**
+  String get transferChannelName;
+
+  /// No description provided for @transferChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows how far the current downloads have got. Dismissing it does not stop them.'**
+  String get transferChannelDescription;
+
+  /// No description provided for @transferNotifyIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'No transfers running'**
+  String get transferNotifyIdle;
+
+  /// No description provided for @transferNotifyDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Downloading 1 file} other{Downloading {count} files}}'**
+  String transferNotifyDownloading(int count);
+
+  /// No description provided for @transferNotifyDownloadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{body} · {percent}%'**
+  String transferNotifyDownloadingPercent(String body, int percent);
+
+  /// No description provided for @transferNotifyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a network'**
+  String get transferNotifyWaiting;
+
+  /// No description provided for @transferNotifyPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused — open SambaGo to continue'**
+  String get transferNotifyPaused;
+
+  /// No description provided for @downloadLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download location'**
+  String get downloadLocationTitle;
+
+  /// No description provided for @downloadLocationDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadLocationDownloads;
+
+  /// No description provided for @downloadLocationDownloadsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s own Downloads folder'**
+  String get downloadLocationDownloadsDetail;
+
+  /// No description provided for @downloadLocationChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder…'**
+  String get downloadLocationChoose;
+
+  /// No description provided for @downloadLocationChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving to {name}'**
+  String downloadLocationChosen(String name);
+
+  /// No description provided for @downloadLocationUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder can no longer be reached, so Downloads is used instead'**
+  String get downloadLocationUnreachable;
+
+  /// No description provided for @downloadLocationIosDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The SambaGo folder in Files'**
+  String get downloadLocationIosDetail;
+
   /// No description provided for @errHostNotFoundTitle.
   ///
   /// In en, this message translates to:

@@ -213,6 +213,19 @@ class AppDatabase extends _$AppDatabase {
       // pragma has to already be in place when it does. TransferRows
       // references ServerRows with ON DELETE CASCADE and relies on it.
       await customStatement('PRAGMA foreign_keys = ON');
+
+      // Two connections open this file at once: the UI isolate's, and the
+      // transfer foreground service's, which is a separate Flutter engine
+      // with no way to share the first (section 3.3). The defaults do not
+      // survive that.
+      //
+      // WAL lets the service write progress while the UI reads the queue,
+      // instead of the rollback journal's one-at-a-time locking. The busy
+      // timeout covers the moments WAL still serialises -- a checkpoint, or
+      // two writers -- where the default is to fail the statement
+      // immediately rather than wait at all.
+      await customStatement('PRAGMA journal_mode = WAL');
+      await customStatement('PRAGMA busy_timeout = 5000');
     },
   );
 

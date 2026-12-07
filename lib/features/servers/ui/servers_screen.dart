@@ -10,6 +10,7 @@ import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
+import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
 /// Lists the user's saved servers, and lets them be added, edited, reordered
@@ -24,7 +25,13 @@ class ServersScreen extends ConsumerWidget {
     final servers = ref.watch(serverListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.serversTitle)),
+      appBar: AppBar(
+        title: Text(l10n.serversTitle),
+        // Section 4.3's compact indicator. On the home screen too, because
+        // this is where a user comes back to and the queue may be running in
+        // the foreground service with nothing else on screen to say so.
+        actions: const [TransferIndicator()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(Routes.newServer),
         icon: const Icon(Icons.add),

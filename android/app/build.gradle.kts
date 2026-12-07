@@ -80,6 +80,15 @@ kotlin {
     }
 }
 
+dependencies {
+    // Pigeon generates `suspend fun` for an @async host method and dispatches
+    // it with `CoroutineScope(Dispatchers.Main).launch`, so the coroutines
+    // runtime is a requirement of the generated code rather than a choice.
+    // The version is the one the Kotlin stdlib the Flutter Gradle plugin
+    // selects is built against.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+}
+
 flutter {
     source = "../.."
 }

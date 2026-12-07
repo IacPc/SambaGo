@@ -15,6 +15,8 @@ import 'package:samba_go/features/browser/application/browser_providers.dart';
 import 'package:samba_go/features/browser/domain/entry_view.dart';
 import 'package:samba_go/features/browser/ui/browser_toolbar.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
+import 'package:samba_go/features/transfers_ui/ui/download_entry_action.dart';
+import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 
@@ -35,6 +37,7 @@ class BrowserScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(location.path.isRoot ? location.share : location.path.name),
+        actions: const [TransferIndicator()],
         bottom: BrowserBreadcrumbs(location: location),
       ),
       body: SafeArea(
@@ -184,6 +187,9 @@ class _EntryTile extends ConsumerWidget {
     if (asGrid) {
       return InkWell(
         onTap: () => _open(context, l10n),
+        onLongPress: entry.isDirectory
+            ? null
+            : () => unawaited(_download(context, ref, l10n)),
         borderRadius: BorderRadius.circular(12),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -213,7 +219,16 @@ class _EntryTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: entry.isDirectory ? const Icon(Icons.chevron_right) : null,
+      trailing: entry.isDirectory
+          ? const Icon(Icons.chevron_right)
+          : IconButton(
+              onPressed: () => unawaited(_download(context, ref, l10n)),
+              icon: const Icon(Icons.download_outlined),
+              // Section 8 asks for semantic labels and 48 dp targets; a
+              // tooltip supplies the first and IconButton's own minimum size
+              // the second.
+              tooltip: l10n.browserDownload,
+            ),
       onTap: () => _open(context, l10n),
     );
   }
@@ -226,6 +241,20 @@ class _EntryTile extends ConsumerWidget {
         : Formatters.fileSize(entry.size, locale: locale);
     return '$lead · $when';
   }
+
+  Future<void> _download(
+    BuildContext context,
+    WidgetRef ref,
+    AppL10n l10n,
+  ) => downloadEntry(
+    ref: ref,
+    // Taken before the first await: the row can be rebuilt out of existence
+    // while the notification permission dialog is up.
+    messenger: ScaffoldMessenger.of(context),
+    l10n: l10n,
+    location: location,
+    entry: entry,
+  );
 
   void _open(BuildContext context, AppL10n l10n) {
     if (!entry.isDirectory) {

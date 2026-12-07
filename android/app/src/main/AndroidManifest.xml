@@ -64,9 +64,15 @@
         </intent>
     </queries>
 
+    <!-- android:name is this app's own Application rather than the usual
+         ${applicationName} placeholder, whose default is the
+         android.app.Application that SambaGoApplication extends. The reason
+         is in that class: the transfer foreground service runs a second
+         Flutter engine, and the app's Pigeon channels have to be registered
+         on it too. -->
     <application
         android:label="SambaGo"
-        android:name="${applicationName}"
+        android:name=".SambaGoApplication"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -108,5 +114,28 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- The service the transfer queue runs in (sections 3.3 and 6.2).
+             flutter_foreground_task declares only its receivers in its own
+             manifest, so this is the app's to declare. The class name is the
+             plugin's to choose, because it looks the service up by name.
+
+             foregroundServiceType is dataSync alone. ADR 0001 reserves
+             specialUse for the streaming proxy, whose sessions must not be
+             cut by the 6 h / 24 h cap dataSync carries; M4 adds that service
+             and its own type here. Declaring both on one service would make
+             every transfer claim a type Play reviews separately. -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
+
+        <!-- The transfer notification's small icon. Declared as meta-data
+             because flutter_foreground_task resolves it by name from the
+             service's own Flutter engine, which has no access to R. The name
+             must match TransfersCoordinator.notificationIconMetaDataName. -->
+        <meta-data
+            android:name="com.example.samba_go.TRANSFER_NOTIFICATION_ICON"
+            android:resource="@drawable/ic_transfer_notification" />
     </application>
 </manifest>

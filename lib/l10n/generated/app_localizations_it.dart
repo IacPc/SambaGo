@@ -392,6 +392,192 @@ class AppL10nIt extends AppL10n {
   }
 
   @override
+  String get transfersTitle => 'Trasferimenti';
+
+  @override
+  String get transfersEmpty => 'Ancora nessun trasferimento';
+
+  @override
+  String get transfersEmptyDetail =>
+      'I file che scarichi da una condivisione compaiono qui.';
+
+  @override
+  String get transfersLoadFailed =>
+      'Non è stato possibile leggere la coda dei trasferimenti';
+
+  @override
+  String transfersActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trasferimenti',
+      one: '1 trasferimento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transfersSectionActive => 'In corso';
+
+  @override
+  String get transfersSectionFinished => 'Conclusi';
+
+  @override
+  String get transferStateQueued => 'In coda';
+
+  @override
+  String get transferStateRunning => 'Download in corso';
+
+  @override
+  String get transferStatePaused => 'In pausa';
+
+  @override
+  String get transferStateWaitingForNetwork => 'In attesa di una rete';
+
+  @override
+  String get transferStateFailed => 'Non riuscito';
+
+  @override
+  String get transferStateCompleted => 'Salvato';
+
+  @override
+  String get transferStateCancelled => 'Annullato';
+
+  @override
+  String get transferPause => 'Metti in pausa';
+
+  @override
+  String get transferResume => 'Riprendi';
+
+  @override
+  String get transferCancel => 'Annulla trasferimento';
+
+  @override
+  String get transferRetry => 'Riprova';
+
+  @override
+  String get transferPauseAll => 'Metti tutto in pausa';
+
+  @override
+  String get transferResumeAll => 'Riprendi tutto';
+
+  @override
+  String get transferCancelAll => 'Annulla tutto';
+
+  @override
+  String get transferClearFinished => 'Cancella i conclusi';
+
+  @override
+  String transferClearedFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trasferimenti conclusi cancellati',
+      one: '1 trasferimento concluso cancellato',
+      zero: 'Niente da cancellare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transferProgressOf(String done, String total) {
+    return '$done di $total';
+  }
+
+  @override
+  String transferEta(String duration) {
+    return '$duration rimanenti';
+  }
+
+  @override
+  String get transferCancelAllTitle =>
+      'Annullare tutti i trasferimenti non conclusi?';
+
+  @override
+  String get transferCancelAllBody =>
+      'I file scaricati solo in parte vengono eliminati. Quelli conclusi restano.';
+
+  @override
+  String get transferQueued => 'Aggiunto ai trasferimenti';
+
+  @override
+  String get transferQueueFailed =>
+      'Non è stato possibile aggiungerlo ai trasferimenti';
+
+  @override
+  String get transfersNotificationsHidden =>
+      'I trasferimenti proseguono, ma la notifica di avanzamento resta nascosta finché non consenti le notifiche.';
+
+  @override
+  String transferRestartedSizeChanged(String name) {
+    return '$name è cambiato sul server, quindi è ripartito da capo';
+  }
+
+  @override
+  String get browserDownload => 'Scarica';
+
+  @override
+  String get browserDownloadFolderUnsupported =>
+      'Le cartelle non si possono ancora scaricare';
+
+  @override
+  String get transferChannelName => 'Trasferimenti di file';
+
+  @override
+  String get transferChannelDescription =>
+      'Mostra l\'avanzamento dei download in corso. Chiuderla non li interrompe.';
+
+  @override
+  String get transferNotifyIdle => 'Nessun trasferimento in corso';
+
+  @override
+  String transferNotifyDownloading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Download di $count file',
+      one: 'Download di 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transferNotifyDownloadingPercent(String body, int percent) {
+    return '$body · $percent%';
+  }
+
+  @override
+  String get transferNotifyWaiting => 'In attesa di una rete';
+
+  @override
+  String get transferNotifyPaused => 'In pausa — apri SambaGo per continuare';
+
+  @override
+  String get downloadLocationTitle => 'Posizione dei download';
+
+  @override
+  String get downloadLocationDownloads => 'Download';
+
+  @override
+  String get downloadLocationDownloadsDetail =>
+      'La cartella Download del telefono';
+
+  @override
+  String get downloadLocationChoose => 'Scegli una cartella…';
+
+  @override
+  String downloadLocationChosen(String name) {
+    return 'Salvataggio in $name';
+  }
+
+  @override
+  String get downloadLocationUnreachable =>
+      'Quella cartella non è più raggiungibile, quindi viene usata Download';
+
+  @override
+  String get downloadLocationIosDetail => 'La cartella SambaGo in File';
+
+  @override
   String get errHostNotFoundTitle => 'Indirizzo non trovato';
 
   @override

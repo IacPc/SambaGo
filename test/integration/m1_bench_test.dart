@@ -45,18 +45,28 @@ void main() {
     security: SmbSecurityOptions(signing: false),
   );
 
+  // Skipped rather than failed when the server is absent, because section
+  // 10.2 requires that a plain `flutter test` stay usable without Docker and
+  // this file is reached by one. The skip reason still says how to start it,
+  // so running the benchmark deliberately and getting nothing is not silent.
+  var available = false;
+  var unavailable = 'the Samba test matrix is not running';
+
   setUpAll(() async {
     repository = DartSmb2Repository(target: target);
     final report = await repository.testConnection(target);
-    if (!report.isSuccess) {
-      fail(
-        'cannot reach the test server at $_host:$_port -- '
-        'start it with ./test_server/up.sh\n${report.failure?.message}',
-      );
+    available = report.isSuccess;
+    if (!available) {
+      unavailable =
+          'cannot reach the test server at $_host:$_port -- '
+          'start it with ./test_server/up.sh: '
+          '${report.failure?.message}';
     }
   });
 
-  tearDownAll(() => repository.disconnect());
+  tearDownAll(() async {
+    if (available) await repository.disconnect();
+  });
 
   test('measures listing, sorting and filtering', () async {
     stdout
@@ -69,7 +79,8 @@ void main() {
     _filterBenchmark(entries);
     await _offloadBenchmark(entries);
     _cacheBenchmark(entries);
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 5)),
+      skip: available ? null : unavailable);
 }
 
 /// Lists the big folder [_runs] times and reports the spread.

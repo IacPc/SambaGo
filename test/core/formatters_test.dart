@@ -98,4 +98,36 @@ void main() {
       expect(text, isNot(contains('09:05')));
     });
   });
+
+  group('shortDuration', () {
+    test('minutes and seconds, zero-padded', () {
+      expect(Formatters.shortDuration(const Duration(minutes: 4, seconds: 5)),
+          '4:05');
+      expect(Formatters.shortDuration(const Duration(seconds: 59)), '0:59');
+    });
+
+    test('hours once there are any', () {
+      expect(
+        Formatters.shortDuration(
+          const Duration(hours: 1, minutes: 2, seconds: 3),
+        ),
+        '1:02:03',
+      );
+      expect(
+        Formatters.shortDuration(const Duration(hours: 10)),
+        '10:00:00',
+      );
+    });
+
+    test('never counts down to zero while bytes are still moving', () {
+      // A countdown that reads 0:00 and keeps going looks stuck, so anything
+      // under a second rounds up rather than down.
+      expect(Formatters.shortDuration(Duration.zero), '0:01');
+      expect(
+        Formatters.shortDuration(const Duration(milliseconds: 400)),
+        '0:01',
+      );
+    });
+  });
+
 }

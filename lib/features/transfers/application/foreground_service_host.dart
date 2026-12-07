@@ -3,15 +3,16 @@ library;
 
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'dart:isolate';
-import 'dart:ui' show IsolateNameServer;
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:logging/logging.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/background_host.dart';
+import 'package:samba_go/features/transfers/application/transfer_messages.dart';
+import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
+import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
 
 /// Could not start the foreground service.
 final class ForegroundServiceFailure extends Failure {
@@ -20,19 +21,13 @@ final class ForegroundServiceFailure extends Failure {
     : super(isRetryable: true);
 }
 
-/// The port name the service isolate finds the shared database under.
+/// Where tapping the progress notification takes the user.
 ///
-/// `IsolateNameServer` is the one registry that works between two Flutter
-/// engines, which is what the service's isolate is -- see the note in
-/// docs/decisions/0011-transfer-background-host.md.
-const transferDatabasePortName = 'sambago.transfers.database';
-
-/// The key the translated notification wording is stored under.
-///
-/// `FlutterForegroundTask.saveData` rather than a port message: the service
-/// can be restarted by the system without the UI running, and then it has to
-/// find this for itself.
-const transferNotificationDataKey = 'sambago.transfers.notification';
+/// A literal rather than `Routes.transfers`: this file runs inside the
+/// service's engine, and importing the router would pull every screen in the
+/// app into it. `router_test.dart` asserts the two agree, which is what the
+/// single-source-of-truth rule is actually protecting against.
+const transfersDeepLink = '/transfers';
 
 /// Runs transfers in a foreground service, per sections 3.3 and 6.2.
 ///
@@ -97,11 +92,6 @@ final class ForegroundServiceHost implements BackgroundHost {
     final notificationsAllowed = await _requestNotificationPermission();
 
     _configure(text);
-    _publishDatabasePort();
-    await FlutterForegroundTask.saveData(
-      key: transferNotificationDataKey,
-      value: text.idle,
-    );
 
     if (await FlutterForegroundTask.isRunningService) {
       return Ok(
@@ -161,7 +151,6 @@ final class ForegroundServiceHost implements BackgroundHost {
       return;
     }
     await FlutterForegroundTask.stopService();
-    IsolateNameServer.removePortNameMapping(transferDatabasePortName);
   }
 
   @override
@@ -186,22 +175,6 @@ final class ForegroundServiceHost implements BackgroundHost {
       iosNotificationOptions: const IOSNotificationOptions(),
       foregroundTaskOptions: transferForegroundTaskOptions,
     );
-  }
-
-  /// Publishes the shared database connection for the service isolate.
-  ///
-  /// The service runs a second Flutter engine, so it cannot see this
-  /// isolate's drift instance. Registering the connect port by name is the
-  /// one handoff that works between engines -- `flutter_foreground_task`
-  /// itself uses `IsolateNameServer` for the same reason.
-  void _publishDatabasePort() {
-    final port = transferDatabaseConnectPort;
-    if (port == null) {
-      _log.warning('no database port published; the service cannot queue');
-      return;
-    }
-    IsolateNameServer.removePortNameMapping(transferDatabasePortName);
-    IsolateNameServer.registerPortWithName(port, transferDatabasePortName);
   }
 
   /// Asks for notification permission, explaining why first.
@@ -264,14 +237,6 @@ ForegroundTaskOptions get transferForegroundTaskOptions =>
       allowWifiLock: true,
     );
 
-/// The drift connect port the service isolate should attach to.
-///
-/// Set during start-up by the app's bootstrap, which is the only place that
-/// has the database. A top-level variable because the value has to be
-/// reachable from [ForegroundServiceHost] without threading the database
-/// through a host that has no other use for it.
-SendPort? transferDatabaseConnectPort;
-
 /// The service isolate's entry point.
 ///
 /// Must be a top-level function annotated for AOT, because the platform
@@ -283,23 +248,142 @@ void startTransferService() {
 
 /// Runs the queue inside the foreground service's isolate.
 ///
-/// Built by `transferTaskHandlerBuilder`, which the app sets during start-up
-/// so this file does not have to know how a queue is assembled.
+/// This is a second Flutter engine: nothing the UI built exists here, so the
+/// queue, its database, its SMB sessions and its credential store are all
+/// opened from scratch by [TransferRuntimeBuilder]. Section 3.3 asks for
+/// exactly that -- "the background isolate opens its own SMB pool and reads
+/// credentials from secure storage itself; the UI never passes passwords over
+/// ports".
 class TransferTaskHandler extends TaskHandler {
-  TransferQueue? _queue;
+  TransferRuntime? _runtime;
+  StreamSubscription<QueueSnapshot>? _snapshots;
+  TransferNotificationText? _text;
+  var _revision = 0;
+
   static final _log = Logger('transfers.service');
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    final builder = transferTaskHandlerBuilder;
-    if (builder == null) {
-      _log.severe('no queue builder registered; the service can do nothing');
+    // Read from the ARB files for the device's locale rather than passed in
+    // from the UI. The platform can start this service when no UI is running,
+    // and a closure cannot cross between two Flutter engines anyway.
+    _text = transferNotificationTextForPlatformLocale();
+
+    final runtime =
+        await (transferRuntimeBuilder ?? TransferRuntimeBuilder.build)();
+    _runtime = runtime;
+    _snapshots = runtime.queue.snapshots.listen(_onSnapshot);
+    await runtime.queue.start();
+    _log.info('transfer service isolate started (${starter.name})');
+  }
+
+  /// Reflects a change onto the notification and back to the UI.
+  void _onSnapshot(QueueSnapshot snapshot) {
+    final event = TransferEvent(snapshot: snapshot, revision: ++_revision);
+    // The UI may not be running. `sendDataToMain` looks the port up by name
+    // and does nothing when there is nobody there, which is the behaviour
+    // wanted: the database is the durable record either way.
+    FlutterForegroundTask.sendDataToMain(event.toWire());
+
+    final text = _text;
+    if (text != null) {
+      unawaited(
+        _ignoringFailure(
+          'notification update',
+          () => FlutterForegroundTask.updateService(
+            notificationTitle: text.channelName,
+            notificationText: TransferNotificationBody.of(snapshot, text),
+          ),
+        ),
+      );
+    }
+
+    // Nothing left to do. Section 4.3 requires the wake and Wi-Fi locks to be
+    // released as soon as transfers are idle, and the plugin ties both to the
+    // service's lifetime, so stopping the service is how that happens.
+    if (snapshot.isEmpty) {
+      _log.info('queue is empty; stopping the service');
+      unawaited(
+        _ignoringFailure('service stop', FlutterForegroundTask.stopService),
+      );
+    }
+  }
+
+  /// Runs [action], logging rather than throwing if it fails.
+  ///
+  /// Both callers talk to a service that may already be on its way out while
+  /// a last snapshot is still in flight. Neither failure is worth taking a
+  /// transfer down for, and an unhandled error in a service isolate is not
+  /// something a user can see or act on.
+  static Future<void> _ignoringFailure(
+    String what,
+    Future<Object?> Function() action,
+  ) async {
+    try {
+      await action();
+    } on Object catch (e) {
+      _log.fine('$what dropped: $e');
+    }
+  }
+
+  @override
+  void onReceiveData(Object data) {
+    final command = TransferCommand.fromWire(data);
+    if (command == null) return;
+    final queue = _runtime?.queue;
+    if (queue == null) {
+      _log.warning('a command arrived before the queue was built');
       return;
     }
-    final queue = await builder();
-    _queue = queue;
-    await queue.start();
-    _log.info('transfer service isolate started (${starter.name})');
+    unawaited(_apply(command, queue));
+  }
+
+  Future<void> _apply(TransferCommand command, TransferQueue queue) async {
+    try {
+      switch (command.kind) {
+        case TransferCommandKind.enqueueDownload:
+          final serverId = command.serverId;
+          final share = command.share;
+          final remotePath = command.remotePath;
+          final fileName = command.fileName;
+          if (serverId == null ||
+              share == null ||
+              remotePath == null ||
+              fileName == null) {
+            _log.warning('an incomplete enqueue command was dropped');
+            return;
+          }
+          final millis = command.remoteModifiedMillis;
+          await queue.enqueueDownload(
+            serverId: serverId,
+            share: share,
+            remotePath: remotePath,
+            fileName: fileName,
+            totalBytes: command.totalBytes,
+            remoteModified: millis == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true),
+          );
+        case TransferCommandKind.pause:
+          if (command.id != null) await queue.pause(command.id!);
+        case TransferCommandKind.resume:
+          if (command.id != null) await queue.resume(command.id!);
+        case TransferCommandKind.cancel:
+          if (command.id != null) await queue.cancel(command.id!);
+        case TransferCommandKind.pauseAll:
+          await queue.pauseAll();
+        case TransferCommandKind.resumeAll:
+          await queue.resumeAll();
+        case TransferCommandKind.cancelAll:
+          await queue.cancelAll();
+        case TransferCommandKind.refresh:
+          await queue.refreshSnapshot();
+      }
+    } on Object catch (error, stack) {
+      // A command that throws must not kill the service and every transfer
+      // with it.
+      _log.severe('command ${command.kind.name} failed', error, stack);
+    }
   }
 
   @override
@@ -318,19 +402,24 @@ class TransferTaskHandler extends TaskHandler {
     if (isTimeout) {
       _log.warning('dataSync budget exhausted; checkpointing the queue');
     }
-    await _queue?.stop();
-    _queue = null;
+    await _snapshots?.cancel();
+    _snapshots = null;
+    // `dispose` stops the queue *and* closes the database this isolate
+    // opened. Leaving it open would hold a connection for a service that no
+    // longer exists.
+    await _runtime?.dispose();
+    _runtime = null;
   }
 
   @override
   void onNotificationPressed() {
-    FlutterForegroundTask.launchApp('/transfers');
+    FlutterForegroundTask.launchApp(transfersDeepLink);
   }
 }
 
-/// Builds the queue the service isolate runs.
+/// Builds the runtime the service isolate drives.
 ///
-/// Registered by the app's bootstrap. A function rather than an instance
-/// because the service isolate is a different engine: nothing the UI built
-/// exists there, so it has to be built again from the shared database.
-Future<TransferQueue> Function()? transferTaskHandlerBuilder;
+/// Null in production, where [TransferRuntimeBuilder.build] is used. A test
+/// sets this to supply an in-memory database and a fake SMB server, which is
+/// the only way to exercise the handler without a device.
+Future<TransferRuntime> Function()? transferRuntimeBuilder;
