@@ -115,6 +115,50 @@ final class DownloadDestinationResolverProvider
 String _$downloadDestinationResolverHash() =>
     r'bb5c73a139213f0c745ae39e48226046093b4932';
 
+/// Files arriving from the system share sheet, staged out of the cache.
+
+@ProviderFor(sharedFileIntake)
+final sharedFileIntakeProvider = SharedFileIntakeProvider._();
+
+/// Files arriving from the system share sheet, staged out of the cache.
+
+final class SharedFileIntakeProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SharedFileIntake>,
+          SharedFileIntake,
+          FutureOr<SharedFileIntake>
+        >
+    with $FutureModifier<SharedFileIntake>, $FutureProvider<SharedFileIntake> {
+  /// Files arriving from the system share sheet, staged out of the cache.
+  SharedFileIntakeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sharedFileIntakeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sharedFileIntakeHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<SharedFileIntake> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SharedFileIntake> create(Ref ref) {
+    return sharedFileIntake(ref);
+  }
+}
+
+String _$sharedFileIntakeHash() => r'348dfd1dfde89cf7638399a2234e79f9ee93ba4b';
+
 /// The coordinator the UI commands transfers through.
 ///
 /// Built once and kept: it owns the queue in this isolate, the background

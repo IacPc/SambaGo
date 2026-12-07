@@ -14,12 +14,17 @@ import 'package:samba_go/features/transfers/application/download_destination.dar
 import 'package:samba_go/features/transfers/application/download_worker.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
+import 'package:samba_go/features/transfers/application/transfer_worker.dart';
+import 'package:samba_go/features/transfers/application/upload_source.dart';
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/cancel_token.dart';
 import 'package:samba_go/smb/dart_smb2_repository.dart';
 import 'package:samba_go/smb/smb_path.dart';
 import 'package:samba_go/smb/smb_repository.dart';
+
+import '../support/fake_connectivity.dart';
+import 'matrix.dart';
 
 /// Section 4.3's download acceptance tests, against the real Samba matrix.
 ///
@@ -31,8 +36,10 @@ import 'package:samba_go/smb/smb_repository.dart';
 /// Skips cleanly when the matrix is not running, per section 10.2. Start it
 /// with `./test_server/up.sh`.
 void main() {
-  final host = Platform.environment['SMB_TEST_HOST'] ?? '127.0.0.1';
-  const port = 1445;
+  // The queue subscribes to connectivity, and cancelling that subscription
+  // goes through a platform channel even when the stream is a fake's -- so the
+  // binding has to exist before any queue is disposed.
+  TestWidgetsFlutterBinding.ensureInitialized();
 
   /// A 1 MiB file whose bytes depend on their position, so a wrong offset
   /// produces a file of the right *length* and the wrong contents -- the one
@@ -40,25 +47,20 @@ void main() {
   const patternFile = 'pattern-1MiB.bin';
   const patternBytes = 1024 * 1024;
 
+  /// The same pattern at 32 MiB. Needed where a download has to be cancelled
+  /// part-way: 1 MiB over loopback can arrive inside a single SMB chunk, so a
+  /// cancel fired from the first progress report lands after the file is
+  /// already whole and the test proves nothing.
+  const bigPatternFile = 'pattern-32MiB.bin';
+
   /// 5 GiB sparse, with 'ENDOFSPARSEFILE1' in its final 16 bytes.
   const sparseFile = 'large/sparse-5GiB.bin';
   const sparseBytes = 5 * 1024 * 1024 * 1024;
   const sparseMarker = 'ENDOFSPARSEFILE1';
 
-  var available = false;
-  var noServer = 'the Samba test matrix is not running';
   late Directory root;
   late Directory parts;
   late Directory out;
-
-  setUpAll(() async {
-    available = await _reachable(host, port);
-    if (!available) {
-      noServer =
-          'the Samba test matrix is not running on $host:$port; '
-          'start it with ./test_server/up.sh';
-    }
-  });
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('m2_transfers');
@@ -70,8 +72,12 @@ void main() {
     if (root.existsSync()) root.deleteSync(recursive: true);
   });
 
-  SmbTarget target() =>
-      SmbTarget(host: host, share: 'public', port: port, useGuest: true);
+  SmbTarget target() => SmbTarget(
+    host: matrixHost,
+    share: 'public',
+    port: matrixPort,
+    useGuest: true,
+  );
 
   TransferItem anItem({
     String id = 't1',
@@ -98,20 +104,20 @@ void main() {
   /// `readAll` rather than `download`, which writes to a file and returns a
   /// count: what these tests compare against is the content.
   Future<Uint8List> remoteBytes(SmbRepository session, String path) async {
-    final parsed = _expectOk(SmbPath.parse(path));
+    final parsed = expectOk(SmbPath.parse(path));
     // The type argument is written out: inferred from the return context it
     // becomes `FutureOr<Uint8List>`, which the analyzer then reads as a
     // future returned without an await.
-    return _expectOk<Uint8List>(await session.readAll(parsed));
+    return expectOk<Uint8List>(await session.readAll(parsed));
   }
 
   group('a download', () {
-    test('lands byte-identical to the file on the server', () async {
+    matrixTest('lands byte-identical to the file on the server', () async {
       final session = DartSmb2Repository(target: target());
       addTearDown(session.disconnect);
 
       final expected = await remoteBytes(session, patternFile);
-      final outcome = _expectOk(await workerOver(session).run(anItem()));
+      final outcome = expectOk(await workerOver(session).run(anItem()));
 
       expect(outcome.decision, ResumeDecision.fresh);
       expect(outcome.item.state, TransferState.completed);
@@ -122,31 +128,34 @@ void main() {
       expect(published.readAsBytesSync(), equals(expected));
       // Section 4.3: no partial file is left behind.
       expect(DownloadWorker.partFileIn(parts, 't1').existsSync(), isFalse);
-    }, skip: available ? null : noServer);
+    });
 
-    test('resumes at the right offset, not merely the right length', () async {
-      final session = DartSmb2Repository(target: target());
-      addTearDown(session.disconnect);
+    matrixTest(
+      'resumes at the right offset, not merely the right length',
+      () async {
+        final session = DartSmb2Repository(target: target());
+        addTearDown(session.disconnect);
 
-      final expected = await remoteBytes(session, patternFile);
-      // Half a file already on disk, as an interrupted download would leave.
-      const half = patternBytes ~/ 2;
-      DownloadWorker.partFileIn(parts, 't1')
-        ..createSync()
-        ..writeAsBytesSync(expected.sublist(0, half));
+        final expected = await remoteBytes(session, patternFile);
+        // Half a file already on disk, as an interrupted download would leave.
+        const half = patternBytes ~/ 2;
+        DownloadWorker.partFileIn(parts, 't1')
+          ..createSync()
+          ..writeAsBytesSync(expected.sublist(0, half));
 
-      final outcome = _expectOk(await workerOver(session).run(anItem()));
+        final outcome = expectOk(await workerOver(session).run(anItem()));
 
-      expect(outcome.decision, ResumeDecision.resumed);
-      // The assertion that matters. An append at the wrong offset gives a
-      // file of exactly the right size and the wrong bytes throughout.
-      expect(
-        File(outcome.published!.location).readAsBytesSync(),
-        equals(expected),
-      );
-    }, skip: available ? null : noServer);
+        expect(outcome.decision, ResumeDecision.resumed);
+        // The assertion that matters. An append at the wrong offset gives a
+        // file of exactly the right size and the wrong bytes throughout.
+        expect(
+          File(outcome.published!.location).readAsBytesSync(),
+          equals(expected),
+        );
+      },
+    );
 
-    test(
+    matrixTest(
       'restarts rather than appending when the part file is wrong',
       () async {
         final session = DartSmb2Repository(target: target());
@@ -159,7 +168,7 @@ void main() {
           ..createSync()
           ..writeAsBytesSync(Uint8List(1024));
 
-        final outcome = _expectOk(
+        final outcome = expectOk(
           await workerOver(session).run(
             anItem().copyWith(
               totalBytes: 999,
@@ -175,43 +184,60 @@ void main() {
           equals(expected),
         );
       },
-      skip: available ? null : noServer,
     );
 
-    test('an interrupted download resumes from where it stopped', () async {
-      final session = DartSmb2Repository(target: target());
-      addTearDown(session.disconnect);
+    matrixTest(
+      'an interrupted download resumes from where it stopped',
+      () async {
+        final session = DartSmb2Repository(target: target());
+        addTearDown(session.disconnect);
 
-      final expected = await remoteBytes(session, patternFile);
+        final expected = await remoteBytes(session, bigPatternFile);
 
-      // Cancelled part-way, which is what process death looks like to the
-      // worker: the `.part` file survives and the attempt returns a failure.
-      final cancel = CancelToken();
-      final first = await workerOver(session).run(
-        anItem(),
-        cancel: cancel,
-        onProgress: (bytesDone, total, rate) {
-          if (bytesDone > 0) cancel.cancel();
-        },
-      );
-      expect(first, isA<Err<DownloadOutcome>>());
+        // Cancelled part-way, which is what process death looks like to the
+        // worker: the `.part` file survives and the attempt returns a failure.
+        // `progressInterval: Duration.zero` so every chunk reports, rather than
+        // one report every 250 ms by which time a fast link is finished.
+        final cancel = CancelToken();
+        final first =
+            await DownloadWorker(
+              session: session,
+              destination: DirectoryDestination(directory: out),
+              partDirectory: parts,
+              progressInterval: Duration.zero,
+            ).run(
+              anItem(remotePath: bigPatternFile),
+              cancel: cancel,
+              onProgress: (bytesDone, total, rate) {
+                if (bytesDone > 0) cancel.cancel();
+              },
+            );
+        expect(first, isA<Err<TransferOutcome>>());
 
-      final partial = DownloadWorker.partFileIn(parts, 't1');
-      final stoppedAt = partial.existsSync() ? partial.lengthSync() : 0;
+        final partial = DownloadWorker.partFileIn(parts, 't1');
+        final stoppedAt = partial.existsSync() ? partial.lengthSync() : 0;
+        expect(
+          stoppedAt,
+          allOf(greaterThan(0), lessThan(expected.length)),
+          reason: 'the cancel has to land mid-file for this to test a resume',
+        );
 
-      // Section 4.3's acceptance test: relaunch, and it continues.
-      final second = _expectOk(await workerOver(session).run(anItem()));
+        // Section 4.3's acceptance test: relaunch, and it continues.
+        final second = expectOk(
+          await workerOver(session).run(anItem(remotePath: bigPatternFile)),
+        );
 
-      expect(
-        File(second.published!.location).readAsBytesSync(),
-        equals(expected),
-        reason: 'stopped at $stoppedAt bytes and resumed from there',
-      );
-    }, skip: available ? null : noServer);
+        expect(
+          File(second.published!.location).readAsBytesSync(),
+          equals(expected),
+          reason: 'stopped at $stoppedAt bytes and resumed from there',
+        );
+      },
+    );
   });
 
   group('64-bit offsets', () {
-    test('a resume past 4 GiB reads the right final bytes', () async {
+    matrixTest('a resume past 4 GiB reads the right final bytes', () async {
       final session = DartSmb2Repository(target: target());
       addTearDown(session.disconnect);
 
@@ -226,7 +252,7 @@ void main() {
         ..closeSync();
       expect(partial.lengthSync(), resumeAt);
 
-      final outcome = _expectOk(
+      final outcome = expectOk(
         await workerOver(
           session,
         ).run(anItem(id: 't2', remotePath: sparseFile, fileName: 'sparse.bin')),
@@ -243,15 +269,17 @@ void main() {
       final bytes = (tail..setPositionSync(resumeAt)).readSync(16);
       tail.closeSync();
       expect(String.fromCharCodes(bytes), sparseMarker);
-    }, skip: available ? null : noServer);
+    });
   });
 
   group('the queue', () {
-    test(
+    matrixTest(
       'runs two downloads to completion through the real scheduler',
       () async {
         final db = AppDatabase.memory();
         addTearDown(db.close);
+        final connectivity = FakeConnectivity();
+        addTearDown(connectivity.dispose);
         final credentials = _GuestCredentials();
         final servers = DriftServerRepository(
           database: db,
@@ -261,8 +289,8 @@ void main() {
           ServerProfile(
             id: 's1',
             displayName: 'test matrix',
-            host: host,
-            port: port,
+            host: matrixHost,
+            port: matrixPort,
             useGuest: true,
           ),
         );
@@ -274,7 +302,11 @@ void main() {
             credentials: credentials,
           ),
           partDirectory: parts,
+          uploadSource: PlatformUploadSource(stagingDirectory: parts),
           destination: () => DirectoryDestination(directory: out),
+          // The real plugin needs a running platform; what this test is about
+          // is the scheduler, so connectivity is a fake that says "wifi".
+          connectivity: connectivity,
         );
         addTearDown(queue.dispose);
 
@@ -310,7 +342,6 @@ void main() {
           'two.bin',
         });
       },
-      skip: available ? null : noServer,
     );
   });
 }
@@ -344,31 +375,4 @@ Future<void> _until(
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
   fail('timed out after ${timeout.inSeconds}s waiting for the queue');
-}
-
-Future<bool> _reachable(String host, int port) async {
-  try {
-    final socket = await Socket.connect(
-      host,
-      port,
-      timeout: const Duration(seconds: 2),
-    );
-    socket.destroy();
-    return true;
-  } on Object {
-    return false;
-  }
-}
-
-T _expectOk<T>(Result<T> result) {
-  switch (result) {
-    case Ok(:final value):
-      return value;
-    case Err(:final failure):
-      final detail = failure.technicalDetail;
-      fail(
-        'expected Ok but got ${failure.runtimeType}: ${failure.message}'
-        '${detail == null ? '' : ' ($detail)'}',
-      );
-  }
 }

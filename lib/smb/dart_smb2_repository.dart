@@ -23,6 +23,7 @@ import 'package:logging/logging.dart';
 import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/smb/cancel_token.dart';
+import 'package:samba_go/smb/conflict_naming.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 import 'package:samba_go/smb/smb_failure.dart';
 import 'package:samba_go/smb/smb_path.dart';
@@ -625,7 +626,7 @@ class DartSmb2Repository implements SmbRepository {
   }
 
   @override
-  Future<Result<SmbPath>> upload(
+  Future<Result<UploadReceipt>> upload(
     String localPath,
     SmbPath remote, {
     ConflictPolicy conflict = ConflictPolicy.fail,
@@ -633,15 +634,22 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<SmbPath>((pool) async {
+    return _guard<UploadReceipt>((pool) async {
       try {
+        // Asked for before the policy is applied, because `overwrite`
+        // leaves nothing afterwards to tell the caller what it displaced.
+        final existed = await pool.exists(
+          remote.libraryPath,
+          cancelToken: bridge.token,
+        );
         final destination = await _resolveConflict(
           pool,
           remote,
           conflict,
+          existing: existed,
           cancel: bridge.token,
         );
-        if (destination == null) return remote; // skipped
+        if (destination == null) return UploadReceipt.skipped(remote);
         await pool.uploadFile(
           localPath,
           destination.libraryPath,
@@ -651,7 +659,10 @@ class DartSmb2Repository implements SmbRepository {
               : (sent, total) => onProgress(sent, total),
           cancelToken: bridge.token,
         );
-        return destination;
+        // Replaced only when the write went to the path that was taken.
+        return existed && destination.libraryPath == remote.libraryPath
+            ? UploadReceipt.replacedFile(destination)
+            : UploadReceipt.written(destination);
       } finally {
         bridge.dispose();
       }
@@ -667,10 +678,10 @@ class DartSmb2Repository implements SmbRepository {
     Smb2Pool pool,
     SmbPath remote,
     ConflictPolicy conflict, {
+    required bool existing,
     required Smb2CancelToken cancel,
   }) async {
-    final exists = await pool.exists(remote.libraryPath, cancelToken: cancel);
-    if (!exists) return remote;
+    if (!existing) return remote;
     switch (conflict) {
       case ConflictPolicy.overwrite:
         return remote;
@@ -862,36 +873,5 @@ class DartSmb2Repository implements SmbRepository {
       // Section: disconnect must not throw even when the network is gone.
       _log.fine('disconnect ignored an error: $e');
     }
-  }
-}
-
-/// The "keep both" naming rule from section 4.3.
-abstract final class ConflictNaming {
-  /// How many alternatives to try before giving up.
-  static const maxAttempts = 1000;
-
-  /// Splits [name] into its stem and its extension, including the dot.
-  ///
-  /// A leading dot does not start an extension, so `.profile` is all stem.
-  /// A double extension keeps only the last part, so `archive.tar.gz`
-  /// becomes `archive.tar` + `.gz`, which is what desktop file managers do.
-  static (String stem, String extension) split(String name) {
-    final dot = name.lastIndexOf('.');
-    if (dot <= 0 || dot == name.length - 1) return (name, '');
-    return (name.substring(0, dot), name.substring(dot));
-  }
-
-  /// `name (1).ext`, `name (2).ext`, ... for [name].
-  static Iterable<String> candidates(String name) sync* {
-    final (stem, extension) = split(name);
-    for (var i = 1; i <= maxAttempts; i++) {
-      yield '$stem ($i)$extension';
-    }
-  }
-
-  /// The [n]th alternative name for [name].
-  static String nth(String name, int n) {
-    final (stem, extension) = split(name);
-    return '$stem ($n)$extension';
   }
 }

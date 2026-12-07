@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:samba_go/smb/dart_smb2_repository.dart';
+import 'package:samba_go/smb/conflict_naming.dart';
 
 void main() {
   group('ConflictNaming.split', () {

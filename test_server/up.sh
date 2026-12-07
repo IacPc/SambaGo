@@ -4,28 +4,51 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here"
 
-compose() {
-  if docker compose version >/dev/null 2>&1; then
-    docker compose "$@"
-  elif command -v podman-compose >/dev/null 2>&1; then
-    podman-compose "$@"
-  else
-    echo "Neither 'docker compose' nor 'podman-compose' is available." >&2
-    exit 1
-  fi
-}
+# shellcheck source=test_server/runtime.sh
+source "$here/runtime.sh"
 
-if ! docker info >/dev/null 2>&1; then
+if ! compose_cmd="$(samba_go_find_compose)"; then
+  echo "Neither 'docker compose' nor 'podman-compose' is available." >&2
+  exit 1
+fi
+compose() { $compose_cmd "$@"; }
+
+if ! samba_go_find_engine; then
   cat >&2 <<'MSG'
-The Docker daemon is not reachable.
+No container engine answered.
 
-Start it with:
+Start one with either of:
+    systemctl --user start podman.socket     # rootless, no sudo
     sudo systemctl start docker
 
 The integration tests skip themselves when the server is absent, so this is
 only needed to run them.
 MSG
   exit 1
+fi
+echo "==> engine: ${DOCKER_HOST:-the default docker socket}"
+
+# Stopped before the dataset is touched, and started again after. Both of the
+# steps below change who owns files under ./data, and a container that is
+# already serving them would keep the permissions it started with -- so a
+# second ./up.sh would leave a matrix whose write tests fail. Stopping first
+# also makes the script idempotent rather than order-dependent.
+echo "==> stopping anything already running"
+compose down >/dev/null 2>&1 || true
+
+# A rootless engine maps the container's users into this account's subuid
+# range, so files the Samba containers created are owned by a uid this user
+# cannot write to directly -- and re-seeding fails with EACCES on its second
+# run. Inside the user namespace this account *is* uid 0, so `chown 0:0` there
+# is what hands the tree back -- `chown $(id -u)` would aim at a subuid and
+# leave it just as unreadable. Harmless when the tree is already ours, and
+# skipped when the engine is a rootful Docker, where the question does not
+# arise.
+if [[ -d "$here/data" ]] && [[ -n "${DOCKER_HOST:-}" ]] \
+  && command -v podman >/dev/null 2>&1; then
+  echo "==> reclaiming $here/data from the container's user namespace"
+  podman unshare chown -R 0:0 "$here/data" || true
+  podman unshare chmod -R u+rwX "$here/data" || true
 fi
 
 echo "==> seeding the dataset (section 10.3)"

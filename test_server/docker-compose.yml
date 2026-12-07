@@ -12,6 +12,13 @@
 # The Android emulator reaches the host at 10.0.2.2:1445, the iOS simulator
 # at 127.0.0.1:1445.
 #
+# The `z` on every bind mount is the shared SELinux label. Without it a
+# rootless Podman on a host with SELinux enforcing (Fedora, RHEL) gives smbd
+# "Permission denied" on its own smb.conf, and the only symptom is a
+# container that restarts for ever logging "Can't load /etc/samba/smb.conf".
+# Docker accepts the same option and ignores it where SELinux is off. Shared
+# rather than private (`Z`) because both containers mount ./data.
+#
 # Bring it up with ./test_server/up.sh, which also seeds the dataset.
 services:
   samba:
@@ -26,8 +33,8 @@ services:
       SMB_USER: smbuser
       SMB_PASSWORD: smbpassword
     volumes:
-      - ./conf/smb.conf:/etc/samba/smb.conf:ro
-      - ./data:/samba/data
+      - ./conf/smb.conf:/etc/samba/smb.conf:ro,z
+      - ./data:/samba/data:z
 
   samba-signed:
     build: .
@@ -41,5 +48,5 @@ services:
       SMB_USER: smbuser
       SMB_PASSWORD: smbpassword
     volumes:
-      - ./conf/smb-signed.conf:/etc/samba/smb.conf:ro
-      - ./data:/samba/data
+      - ./conf/smb-signed.conf:/etc/samba/smb.conf:ro,z
+      - ./data:/samba/data:z

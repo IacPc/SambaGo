@@ -10,6 +10,9 @@ import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/download_worker.dart';
 import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
+import 'package:samba_go/features/transfers/application/transfer_worker.dart';
+import 'package:samba_go/features/transfers/application/upload_source.dart';
+import 'package:samba_go/features/transfers/application/upload_worker.dart';
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
@@ -97,8 +100,11 @@ final class QueueSnapshot {
 /// Schedules and runs transfers.
 ///
 /// Owns the decision of what runs and what happens when something stops. It
-/// does not own the bytes -- [DownloadWorker] does -- and it does not own the
-/// foreground service, which starts and stops it.
+/// does not own the bytes -- a [TransferWorker] does -- and it does not own
+/// the foreground service, which starts and stops it.
+///
+/// Both directions share this one scheduler, as section 4.3 requires. The
+/// only place the direction is consulted is the worker factory.
 class TransferQueue {
   /// Creates a queue.
   new({
@@ -106,9 +112,10 @@ class TransferQueue {
     required this.sessions,
     required this.partDirectory,
     required this.destination,
+    required this.uploadSource,
     this.concurrency = defaultConcurrency,
     Connectivity? connectivity,
-    DownloadWorker Function(TransferQueueWorkerRequest)? workerFactory,
+    TransferWorker Function(TransferQueueWorkerRequest)? workerFactory,
   }) : _connectivity = connectivity ?? Connectivity(),
        _workerFactory = workerFactory ?? _defaultWorkerFactory;
 
@@ -138,8 +145,11 @@ class TransferQueue {
   /// one transfer and the next.
   final DownloadDestination Function() destination;
 
+  /// Where an upload's local bytes are read from.
+  final UploadSource uploadSource;
+
   final Connectivity _connectivity;
-  final DownloadWorker Function(TransferQueueWorkerRequest) _workerFactory;
+  final TransferWorker Function(TransferQueueWorkerRequest) _workerFactory;
 
   final Map<String, _ActiveTransfer> _active = <String, _ActiveTransfer>{};
   final Set<Future<void>> _inFlight = <Future<void>>{};
@@ -262,6 +272,62 @@ class TransferQueue {
     );
     await _pump();
     return item;
+  }
+
+  /// Adds an upload of the local file or URI [localTarget].
+  ///
+  /// [remotePath] is where it should land, [fileName] the name to give it.
+  /// [conflict] is what to do if something is already there; the default
+  /// reports the collision back rather than guessing, which is what makes
+  /// section 4.3's dialog possible.
+  Future<TransferItem> enqueueUpload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    required String localTarget,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+    int? totalBytes,
+  }) async {
+    final item = await repository.enqueue(
+      TransferItem(
+        id: repository.newId(),
+        direction: TransferDirection.upload,
+        serverId: serverId,
+        share: share,
+        remotePath: remotePath,
+        fileName: fileName,
+        localTarget: localTarget,
+        totalBytes: totalBytes,
+        conflict: conflict,
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _pump();
+    return item;
+  }
+
+  /// Queues [id] again with [conflict], after the user answered the dialog.
+  ///
+  /// The policy is stored on the item rather than held in memory, because
+  /// the upload it applies to may not start for minutes and may outlive the
+  /// process. Returns the item, or `null` when it has gone or is not in a
+  /// state that can be resumed.
+  Future<TransferItem?> resolveConflict(
+    String id,
+    ConflictPolicy conflict,
+  ) async {
+    final item = await repository.load(id);
+    if (item == null) return null;
+    if (!item.state.isResumable) return null;
+    final queued =
+        item.copyWith(conflict: conflict).transitionTo(TransferState.queued) ??
+        item.copyWith(conflict: conflict, state: TransferState.queued);
+    // `transitionTo` clears the failure for us, so the item stops reading as
+    // "already exists" the moment the user has answered.
+    await repository.save(queued);
+    await _pump();
+    return queued;
   }
 
   /// Pauses [id], stopping it mid-transfer if it is running.
@@ -399,9 +465,11 @@ class TransferQueue {
 
       final worker = _workerFactory(
         TransferQueueWorkerRequest(
+          item: item,
           session: (session as Ok<SmbRepository>).value,
           destination: destination(),
           partDirectory: partDirectory,
+          uploadSource: uploadSource,
           tracker: active.tracker,
         ),
       );
@@ -618,14 +686,23 @@ class TransferQueue {
     );
   }
 
-  static DownloadWorker _defaultWorkerFactory(
+  /// Builds the worker for a request, which is the only place the direction
+  /// changes what the queue does.
+  static TransferWorker _defaultWorkerFactory(
     TransferQueueWorkerRequest request,
-  ) => DownloadWorker(
-    session: request.session,
-    destination: request.destination,
-    partDirectory: request.partDirectory,
-    rateTracker: request.tracker,
-  );
+  ) => switch (request.item.direction) {
+    TransferDirection.download => DownloadWorker(
+      session: request.session,
+      destination: request.destination,
+      partDirectory: request.partDirectory,
+      rateTracker: request.tracker,
+    ),
+    TransferDirection.upload => UploadWorker(
+      session: request.session,
+      source: request.uploadSource,
+      rateTracker: request.tracker,
+    ),
+  };
 
   static String _short(String id) =>
       id.length <= 8 ? id : '${id.substring(0, 8)}...';
@@ -638,13 +715,18 @@ class TransferQueue {
 final class TransferQueueWorkerRequest {
   /// Creates a request.
   const new({
+    required this.item,
     required this.session,
     required this.destination,
     required this.partDirectory,
+    required this.uploadSource,
     required this.tracker,
   });
 
-  /// The SMB session to read through.
+  /// The item about to run. Its direction decides which worker is built.
+  final TransferItem item;
+
+  /// The SMB session to read or write through.
   final SmbRepository session;
 
   /// Where the finished file is published.
@@ -652,6 +734,9 @@ final class TransferQueueWorkerRequest {
 
   /// The app-private `.part` directory.
   final Directory partDirectory;
+
+  /// Where an upload's local bytes are read from.
+  final UploadSource uploadSource;
 
   /// The rate tracker whose readings the queue publishes.
   final TransferRateTracker tracker;

@@ -35,7 +35,11 @@ final class StartDownload {
   const new({required this.coordinator, required this.l10n});
 
   /// Where transfers are commanded.
-  final TransfersCoordinator coordinator;
+  ///
+  /// The narrow [TransferHost] rather than the whole coordinator, so this
+  /// use case's ordering rule can be tested without a database and a
+  /// service behind it.
+  final TransferHost coordinator;
 
   /// The strings the progress notification is built from.
   ///

@@ -96,6 +96,27 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- "Receive files from the system share sheet" (section 4.3).
+                 Without these filters the app simply does not appear in the
+                 sheet, and no Dart code can tell: the plugin's stream stays
+                 empty, which looks exactly like nobody having shared
+                 anything.
+
+                 */* rather than a list of media types, because the point of
+                 this app is to put arbitrary files on a NAS, and a filter of
+                 image/* and video/* would leave a PDF unshareable for no
+                 reason the user could work out. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
         </activity>
 
         <!-- Serves cached files to other apps as content:// URIs, for the

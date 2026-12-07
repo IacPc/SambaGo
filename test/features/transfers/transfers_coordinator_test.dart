@@ -19,6 +19,8 @@ import 'package:samba_go/features/transfers/application/transfers_coordinator.da
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
+import '../../support/platform_stubs.dart';
+
 const _text = TransferNotificationText(
   channelName: 'File transfers',
   channelDescription: 'Progress',
@@ -122,6 +124,7 @@ void main() {
         repository: DriftTransferRepository(database: db),
         sessions: _NoSessions(),
         partDirectory: parts,
+        uploadSource: stubUploadSource(parts),
         destination: _NowhereDestination.new,
         connectivity: _AlwaysOnline(),
       ),

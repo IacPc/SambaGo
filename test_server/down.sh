@@ -3,10 +3,11 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here"
-if docker compose version >/dev/null 2>&1; then
-  docker compose down -v
-elif command -v podman-compose >/dev/null 2>&1; then
-  podman-compose down -v
+# shellcheck source=test_server/runtime.sh
+source "$here/runtime.sh"
+samba_go_find_engine || true
+if compose_cmd="$(samba_go_find_compose)"; then
+  $compose_cmd down -v
 fi
 if [[ "${1:-}" == "--purge" ]]; then
   echo "removing $here/data"

@@ -10,11 +10,18 @@ library;
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 /// What the UI can ask a running service to do.
 enum TransferCommandKind {
   /// Add a download to the queue.
   enqueueDownload,
+
+  /// Add an upload to the queue.
+  enqueueUpload,
+
+  /// Re-queue a stalled upload with a conflict policy the user chose.
+  resolveConflict,
 
   /// Pause one item.
   pause,
@@ -44,6 +51,8 @@ enum TransferCommandKind {
   /// The stable string on the wire.
   String get wireName => switch (this) {
     TransferCommandKind.enqueueDownload => 'enqueue_download',
+    TransferCommandKind.enqueueUpload => 'enqueue_upload',
+    TransferCommandKind.resolveConflict => 'resolve_conflict',
     TransferCommandKind.pause => 'pause',
     TransferCommandKind.resume => 'resume',
     TransferCommandKind.cancel => 'cancel',
@@ -56,6 +65,8 @@ enum TransferCommandKind {
   /// Parses [value], or returns `null` when this build does not know it.
   static TransferCommandKind? fromWire(String value) => switch (value) {
     'enqueue_download' => TransferCommandKind.enqueueDownload,
+    'enqueue_upload' => TransferCommandKind.enqueueUpload,
+    'resolve_conflict' => TransferCommandKind.resolveConflict,
     'pause' => TransferCommandKind.pause,
     'resume' => TransferCommandKind.resume,
     'cancel' => TransferCommandKind.cancel,
@@ -79,6 +90,8 @@ final class TransferCommand {
     this.fileName,
     this.totalBytes,
     this.remoteModifiedMillis,
+    this.localTarget,
+    this.conflict,
   });
 
   /// The key naming the kind on the wire.
@@ -108,6 +121,15 @@ final class TransferCommand {
   /// The mtime the browser already knew, in UTC milliseconds.
   final int? remoteModifiedMillis;
 
+  /// An upload's local path or `content://` URI.
+  ///
+  /// A path, never bytes: section 3.2 forbids pushing file contents across a
+  /// platform channel, and this crossing is the same kind of boundary.
+  final String? localTarget;
+
+  /// The conflict policy, for an upload or a resolution.
+  final ConflictPolicy? conflict;
+
   /// This command as a map of primitives.
   Map<String, Object?> toWire() => <String, Object?>{
     kindKey: kind.wireName,
@@ -118,6 +140,8 @@ final class TransferCommand {
     if (fileName != null) 'fileName': fileName,
     if (totalBytes != null) 'totalBytes': totalBytes,
     if (remoteModifiedMillis != null) 'remoteModified': remoteModifiedMillis,
+    if (localTarget != null) 'localTarget': localTarget,
+    if (conflict != null) 'conflict': conflict!.wireName,
   };
 
   /// Reads a command from [wire], or returns `null` when it is not one.
@@ -141,6 +165,13 @@ final class TransferCommand {
       fileName: wire['fileName'] as String?,
       totalBytes: (wire['totalBytes'] as num?)?.toInt(),
       remoteModifiedMillis: (wire['remoteModified'] as num?)?.toInt(),
+      localTarget: wire['localTarget'] as String?,
+      // An unknown policy from a later build reads as absent rather than as
+      // a guess, and the queue's own default then applies.
+      conflict: switch (wire['conflict']) {
+        final String name => ConflictPolicy.fromWire(name),
+        _ => null,
+      },
     );
   }
 }

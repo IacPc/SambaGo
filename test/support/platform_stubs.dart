@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:samba_go/features/transfers/application/upload_source.dart';
 
 /// Points every path_provider directory at a temporary one.
 ///
@@ -44,3 +45,11 @@ String _sub(Directory root, String name) {
   if (!dir.existsSync()) dir.createSync(recursive: true);
   return dir.path;
 }
+
+/// An [UploadSource] for tests, staging into [directory].
+///
+/// The real [PlatformUploadSource]: its `content://` branch is the only part
+/// that touches a platform channel, and a test handing it a local path never
+/// reaches that branch. A fake here would test the fake.
+UploadSource stubUploadSource(Directory directory) =>
+    PlatformUploadSource(stagingDirectory: directory);

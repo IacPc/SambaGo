@@ -17,6 +17,7 @@ class TransferTile extends StatelessWidget {
     required this.onPause,
     required this.onResume,
     required this.onCancel,
+    this.onResolveConflict,
     this.live,
     super.key,
   });
@@ -36,6 +37,12 @@ class TransferTile extends StatelessWidget {
 
   /// Cancels it.
   final VoidCallback onCancel;
+
+  /// Asks the user what to do about a destination that already exists.
+  ///
+  /// Null for a row that is not waiting on that question, which is every row
+  /// but an upload that failed with `alreadyExists`.
+  final VoidCallback? onResolveConflict;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +77,9 @@ class TransferTile extends StatelessWidget {
         onPause: onPause,
         onResume: onResume,
         onCancel: onCancel,
+        // A conflict is not retryable: retrying with the same policy fails
+        // the same way. The row offers the question instead.
+        onResolveConflict: item.needsConflictChoice ? onResolveConflict : null,
         l10n: l10n,
       ),
     );
@@ -192,17 +202,37 @@ class _Actions extends StatelessWidget {
     required this.onResume,
     required this.onCancel,
     required this.l10n,
+    this.onResolveConflict,
   });
 
   final TransferState state;
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onCancel;
+  final VoidCallback? onResolveConflict;
   final AppL10n l10n;
 
   @override
   Widget build(BuildContext context) {
     if (state.isTerminal) return const SizedBox.shrink();
+
+    final resolve = onResolveConflict;
+    if (resolve != null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(
+            onPressed: resolve,
+            child: Text(l10n.conflictResolveAction),
+          ),
+          IconButton(
+            onPressed: onCancel,
+            icon: const Icon(Icons.close),
+            tooltip: l10n.transferCancel,
+          ),
+        ],
+      );
+    }
 
     return Row(
       mainAxisSize: MainAxisSize.min,

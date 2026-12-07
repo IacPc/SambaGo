@@ -518,7 +518,263 @@ class AppL10nIt extends AppL10n {
 
   @override
   String get browserDownloadFolderUnsupported =>
-      'Le cartelle non si possono ancora scaricare';
+      'Non è ancora possibile scaricare le cartelle';
+
+  @override
+  String get browserSelect => 'Seleziona';
+
+  @override
+  String browserSelectionTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selezionati',
+      one: '1 selezionato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserSelectAll => 'Seleziona tutto';
+
+  @override
+  String get browserSelectNone => 'Annulla selezione';
+
+  @override
+  String get browserCancelSelection => 'Fine';
+
+  @override
+  String get browserNewFolder => 'Nuova cartella';
+
+  @override
+  String get browserNewFolderName => 'Nome della cartella';
+
+  @override
+  String get browserNewFolderCreate => 'Crea';
+
+  @override
+  String browserNewFolderCreated(String name) {
+    return 'Creata «$name»';
+  }
+
+  @override
+  String get browserRename => 'Rinomina';
+
+  @override
+  String get browserRenameTo => 'Nuovo nome';
+
+  @override
+  String get browserRenameSave => 'Rinomina';
+
+  @override
+  String browserRenamed(String name) {
+    return 'Rinominato in «$name»';
+  }
+
+  @override
+  String get browserDelete => 'Elimina';
+
+  @override
+  String browserDeleteConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminare $count elementi?',
+      one: 'Eliminare questo elemento?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserDeleteConfirmBody =>
+      'L\'operazione non può essere annullata.';
+
+  @override
+  String get browserDeleteConfirmFolderBody =>
+      'Una cartella viene eliminata con tutto il suo contenuto. L\'operazione non può essere annullata.';
+
+  @override
+  String get browserDeleteConfirm => 'Elimina';
+
+  @override
+  String browserDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementi eliminati',
+      one: '1 elemento eliminato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserDeletedPartly(int done, int total) {
+    return 'Eliminati $done di $total';
+  }
+
+  @override
+  String get browserDeleteNothing => 'Non è stato eliminato nulla';
+
+  @override
+  String get browserNameEmpty => 'Inserisci un nome';
+
+  @override
+  String get browserNameIllegal =>
+      'Il nome contiene un carattere non ammesso da SMB';
+
+  @override
+  String get browserNameTaken => 'Esiste già un elemento con questo nome';
+
+  @override
+  String get browserProperties => 'Informazioni';
+
+  @override
+  String get browserPropertyName => 'Nome';
+
+  @override
+  String get browserPropertyKind => 'Tipo';
+
+  @override
+  String get browserPropertySize => 'Dimensione';
+
+  @override
+  String get browserPropertyModified => 'Modificato';
+
+  @override
+  String get browserPropertyCreated => 'Creato';
+
+  @override
+  String get browserPropertyPath => 'Percorso';
+
+  @override
+  String get browserPropertyServer => 'Server';
+
+  @override
+  String get browserPropertyAttributes => 'Attributi';
+
+  @override
+  String get browserAttributeHidden => 'Nascosto';
+
+  @override
+  String get browserAttributeReadOnly => 'Solo lettura';
+
+  @override
+  String get browserAttributeNone => 'Nessuno';
+
+  @override
+  String get browserCopyPath => 'Copia percorso';
+
+  @override
+  String get browserPathCopied => 'Percorso copiato';
+
+  @override
+  String get uploadHere => 'Carica file qui';
+
+  @override
+  String get uploadPick => 'Scegli i file';
+
+  @override
+  String get uploadNothingPicked => 'Nessun file scelto';
+
+  @override
+  String uploadQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file in coda per il caricamento',
+      one: '1 file in coda per il caricamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadUnreadable => 'Non è stato possibile leggere il file';
+
+  @override
+  String uploadSharedQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file condivisi in coda',
+      one: '1 file condiviso in coda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadSharedNoDestination =>
+      'Apri prima una cartella, poi condividi di nuovo il file';
+
+  @override
+  String conflictTitle(String name) {
+    return '«$name» esiste già';
+  }
+
+  @override
+  String get conflictBody => 'Scegli cosa fare.';
+
+  @override
+  String get conflictOverwrite => 'Sostituisci';
+
+  @override
+  String get conflictOverwriteDetail => 'Il file sul server viene sostituito.';
+
+  @override
+  String get conflictKeepBoth => 'Mantieni entrambi';
+
+  @override
+  String conflictKeepBothDetail(String name) {
+    return 'Caricato a fianco, come «$name».';
+  }
+
+  @override
+  String get conflictSkip => 'Ignora';
+
+  @override
+  String get conflictSkipDetail =>
+      'Non viene caricato nulla e il file resta com\'è.';
+
+  @override
+  String get conflictApplyToAll => 'Fai lo stesso anche per gli altri';
+
+  @override
+  String get conflictResolveAction => 'Scegli';
+
+  @override
+  String conflictPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caricamenti in attesa di risposta',
+      one: '1 caricamento in attesa di risposta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String conflictAppliedToAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Applicato a $count caricamenti',
+      one: 'Applicato a 1 caricamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transferDirectionUpload => 'Caricamento';
+
+  @override
+  String get transferDirectionDownload => 'Scaricamento';
+
+  @override
+  String get transferUploadSkipped => 'Ignorato; il file era già presente';
+
+  @override
+  String transferUploadKeptBoth(String name) {
+    return 'Caricato come «$name»';
+  }
 
   @override
   String get transferChannelName => 'Trasferimenti di file';

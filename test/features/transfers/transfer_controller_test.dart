@@ -20,6 +20,8 @@ import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
+import '../../support/platform_stubs.dart';
+
 /// A session provider that always refuses, so nothing actually transfers.
 ///
 /// These tests are about the controller, not the bytes. [gate] lets a test
@@ -110,6 +112,7 @@ void main() {
         repository: repository,
         sessions: sessions,
         partDirectory: parts,
+        uploadSource: stubUploadSource(parts),
         destination: _NowhereDestination.new,
         connectivity: _AlwaysOnline(),
       );

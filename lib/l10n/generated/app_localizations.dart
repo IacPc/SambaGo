@@ -952,6 +952,372 @@ abstract class AppL10n {
   /// **'Folders cannot be downloaded yet'**
   String get browserDownloadFolderUnsupported;
 
+  /// No description provided for @browserSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get browserSelect;
+
+  /// No description provided for @browserSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 selected} other{{count} selected}}'**
+  String browserSelectionTitle(int count);
+
+  /// No description provided for @browserSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get browserSelectAll;
+
+  /// No description provided for @browserSelectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get browserSelectNone;
+
+  /// No description provided for @browserCancelSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Done selecting'**
+  String get browserCancelSelection;
+
+  /// No description provided for @browserNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get browserNewFolder;
+
+  /// No description provided for @browserNewFolderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get browserNewFolderName;
+
+  /// No description provided for @browserNewFolderCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get browserNewFolderCreate;
+
+  /// No description provided for @browserNewFolderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created “{name}”'**
+  String browserNewFolderCreated(String name);
+
+  /// No description provided for @browserRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get browserRename;
+
+  /// No description provided for @browserRenameTo.
+  ///
+  /// In en, this message translates to:
+  /// **'New name'**
+  String get browserRenameTo;
+
+  /// No description provided for @browserRenameSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get browserRenameSave;
+
+  /// No description provided for @browserRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to “{name}”'**
+  String browserRenamed(String name);
+
+  /// No description provided for @browserDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get browserDelete;
+
+  /// No description provided for @browserDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this item?} other{Delete {count} items?}}'**
+  String browserDeleteConfirmTitle(int count);
+
+  /// No description provided for @browserDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get browserDeleteConfirmBody;
+
+  /// No description provided for @browserDeleteConfirmFolderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder is deleted with everything inside it. This cannot be undone.'**
+  String get browserDeleteConfirmFolderBody;
+
+  /// No description provided for @browserDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get browserDeleteConfirm;
+
+  /// No description provided for @browserDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Deleted 1 item} other{Deleted {count} items}}'**
+  String browserDeleted(int count);
+
+  /// No description provided for @browserDeletedPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {done} of {total}'**
+  String browserDeletedPartly(int done, int total);
+
+  /// No description provided for @browserDeleteNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted'**
+  String get browserDeleteNothing;
+
+  /// No description provided for @browserNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name'**
+  String get browserNameEmpty;
+
+  /// No description provided for @browserNameIllegal.
+  ///
+  /// In en, this message translates to:
+  /// **'That name uses a character SMB does not allow'**
+  String get browserNameIllegal;
+
+  /// No description provided for @browserNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Something with that name is already here'**
+  String get browserNameTaken;
+
+  /// No description provided for @browserProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties'**
+  String get browserProperties;
+
+  /// No description provided for @browserPropertyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get browserPropertyName;
+
+  /// No description provided for @browserPropertyKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get browserPropertyKind;
+
+  /// No description provided for @browserPropertySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get browserPropertySize;
+
+  /// No description provided for @browserPropertyModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get browserPropertyModified;
+
+  /// No description provided for @browserPropertyCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get browserPropertyCreated;
+
+  /// No description provided for @browserPropertyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get browserPropertyPath;
+
+  /// No description provided for @browserPropertyServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get browserPropertyServer;
+
+  /// No description provided for @browserPropertyAttributes.
+  ///
+  /// In en, this message translates to:
+  /// **'Attributes'**
+  String get browserPropertyAttributes;
+
+  /// No description provided for @browserAttributeHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get browserAttributeHidden;
+
+  /// No description provided for @browserAttributeReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get browserAttributeReadOnly;
+
+  /// No description provided for @browserAttributeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get browserAttributeNone;
+
+  /// No description provided for @browserCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get browserCopyPath;
+
+  /// No description provided for @browserPathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Path copied'**
+  String get browserPathCopied;
+
+  /// No description provided for @uploadHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload files here'**
+  String get uploadHere;
+
+  /// No description provided for @uploadPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files'**
+  String get uploadPick;
+
+  /// No description provided for @uploadNothingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'No files chosen'**
+  String get uploadNothingPicked;
+
+  /// No description provided for @uploadQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file queued to upload} other{{count} files queued to upload}}'**
+  String uploadQueued(int count);
+
+  /// No description provided for @uploadUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read'**
+  String get uploadUnreadable;
+
+  /// No description provided for @uploadSharedQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 shared file queued} other{{count} shared files queued}}'**
+  String uploadSharedQueued(int count);
+
+  /// No description provided for @uploadSharedNoDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a folder first, then share the file again'**
+  String get uploadSharedNoDestination;
+
+  /// No description provided for @conflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already there'**
+  String conflictTitle(String name);
+
+  /// No description provided for @conflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to do with it.'**
+  String get conflictBody;
+
+  /// No description provided for @conflictOverwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get conflictOverwrite;
+
+  /// No description provided for @conflictOverwriteDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The file on the server is replaced.'**
+  String get conflictOverwriteDetail;
+
+  /// No description provided for @conflictKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get conflictKeepBoth;
+
+  /// No description provided for @conflictKeepBothDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded alongside, as “{name}”.'**
+  String conflictKeepBothDetail(String name);
+
+  /// No description provided for @conflictSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get conflictSkip;
+
+  /// No description provided for @conflictSkipDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is uploaded and the file stays as it is.'**
+  String get conflictSkipDetail;
+
+  /// No description provided for @conflictApplyToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this for the rest too'**
+  String get conflictApplyToAll;
+
+  /// No description provided for @conflictResolveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get conflictResolveAction;
+
+  /// No description provided for @conflictPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 upload needs an answer} other{{count} uploads need an answer}}'**
+  String conflictPending(int count);
+
+  /// No description provided for @conflictAppliedToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Applied to 1 upload} other{Applied to {count} uploads}}'**
+  String conflictAppliedToAll(int count);
+
+  /// No description provided for @transferDirectionUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get transferDirectionUpload;
+
+  /// No description provided for @transferDirectionDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get transferDirectionDownload;
+
+  /// No description provided for @transferUploadSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped; the file was already there'**
+  String get transferUploadSkipped;
+
+  /// No description provided for @transferUploadKeptBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded as “{name}”'**
+  String transferUploadKeptBoth(String name);
+
   /// No description provided for @transferChannelName.
   ///
   /// In en, this message translates to:

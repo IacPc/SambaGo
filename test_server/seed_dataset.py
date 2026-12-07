@@ -234,6 +234,12 @@ def main() -> int:
                                         encoding="utf-8")
         write_pattern(base / "pattern-1MiB.bin", 1024 * 1024)
 
+    # Big enough that a download cannot finish inside one SMB chunk, which is
+    # what lets the resume test cancel one part-way on purpose instead of
+    # racing the loopback link. Lives only in `public`, like the other
+    # expensive fixtures.
+    write_pattern(args.root / "public" / "pattern-32MiB.bin", 32 * 1024 * 1024)
+
     # The expensive parts live only in `public`, to keep seeding quick.
     public = args.root / "public"
     seed_unicode(public, notes)

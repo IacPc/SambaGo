@@ -14,6 +14,7 @@ import 'package:samba_go/features/transfers/application/destination_resolver.dar
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
+import 'package:samba_go/features/transfers/application/upload_source.dart';
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 
 /// A queue and the things it owns, so they can be closed together.
@@ -60,6 +61,13 @@ abstract final class TransferRuntimeBuilder {
   /// throw away the one thing a resume needs.
   static const partSubdirectory = 'transfers';
 
+  /// Where a `content://` upload is staged, relative to app support.
+  ///
+  /// Beside the `.part` files and for the same reason: an upload staged in
+  /// the cache could be deleted out from under a transfer that was going
+  /// fine. See [UploadSource].
+  static const uploadStagingSubdirectory = 'uploads';
+
   /// Assembles a runtime, opening whatever is not supplied.
   ///
   /// [database], [servers] and [credentials] are injected by the UI isolate
@@ -70,6 +78,8 @@ abstract final class TransferRuntimeBuilder {
     CredentialStore? credentials,
     DownloadDestinationResolver? resolver,
     Directory? partDirectory,
+    Directory? uploadStagingDirectory,
+    UploadSource? uploadSource,
     int concurrency = TransferQueue.defaultConcurrency,
   }) async {
     final ownsDatabase = database == null;
@@ -83,6 +93,11 @@ abstract final class TransferRuntimeBuilder {
     final parts = partDirectory ?? await defaultPartDirectory();
     if (!parts.existsSync()) await parts.create(recursive: true);
 
+    final staging =
+        uploadStagingDirectory ?? await defaultUploadStagingDirectory();
+    final uploads =
+        uploadSource ?? PlatformUploadSource(stagingDirectory: staging);
+
     final queue = TransferQueue(
       repository: transfers,
       sessions: SmbTransferSessions(
@@ -95,6 +110,7 @@ abstract final class TransferRuntimeBuilder {
       // `resolve` is async, so the queue's synchronous factory hands back a
       // destination that defers to it.
       destination: () => _DeferredDestination(destinations.resolve()),
+      uploadSource: uploads,
       concurrency: concurrency,
     );
 
@@ -110,6 +126,12 @@ abstract final class TransferRuntimeBuilder {
   static Future<Directory> defaultPartDirectory() async {
     final support = await getApplicationSupportDirectory();
     return Directory(p.join(support.path, partSubdirectory));
+  }
+
+  /// The app-private directory a shared file is staged in before upload.
+  static Future<Directory> defaultUploadStagingDirectory() async {
+    final support = await getApplicationSupportDirectory();
+    return Directory(p.join(support.path, uploadStagingSubdirectory));
   }
 }
 

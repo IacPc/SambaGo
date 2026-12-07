@@ -8,6 +8,7 @@ import 'package:logging/logging.dart';
 import 'package:samba_go/core/db/app_database.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/smb_failure.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 /// The queue, as the rest of the app sees it.
 abstract interface class TransferRepository {
@@ -247,6 +248,10 @@ final class DriftTransferRepository implements TransferRepository {
       createdAt: row.createdAt.toUtc(),
       startedAt: row.startedAt?.toUtc(),
       finishedAt: row.finishedAt?.toUtc(),
+      // An unknown policy came from a later build. `fail` rather than a
+      // guess: the alternatives either overwrite the user's file or write a
+      // second copy, and neither is something to do on a shrug.
+      conflict: ConflictPolicy.fromWire(row.conflict) ?? ConflictPolicy.fail,
     );
   }
 
@@ -285,6 +290,7 @@ final class DriftTransferRepository implements TransferRepository {
     createdAt: item.createdAt,
     startedAt: item.startedAt,
     finishedAt: item.finishedAt,
+    conflict: item.conflict.wireName,
   );
 
   /// A correlating prefix, for logs that must not carry a whole identifier.

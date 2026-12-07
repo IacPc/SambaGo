@@ -1,11 +1,9 @@
 // The scheduler. The interesting cases are the concurrent ones: two things
 // deciding to start the same item, a worker finishing as the user cancels,
 // and the network dropping mid-transfer.
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:samba_go/core/credential_store.dart';
 import 'package:samba_go/core/db/app_database.dart';
@@ -18,7 +16,12 @@ import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/fake_smb_repository.dart';
+import 'package:samba_go/smb/smb_failure.dart';
+import 'package:samba_go/smb/smb_path.dart';
 import 'package:samba_go/smb/smb_repository.dart';
+
+import '../../support/fake_connectivity.dart';
+import '../../support/platform_stubs.dart';
 
 /// Hands out one fake session for every server.
 class FakeSessions implements TransferSessions {
@@ -40,29 +43,6 @@ class FakeSessions implements TransferSessions {
 
   @override
   Future<void> closeAll() async {}
-}
-
-/// Connectivity a test drives by hand.
-class FakeConnectivity implements Connectivity {
-  final _controller = StreamController<List<ConnectivityResult>>.broadcast();
-
-  @override
-  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
-      _controller.stream;
-
-  @override
-  Future<List<ConnectivityResult>> checkConnectivity() async => [
-    ConnectivityResult.wifi,
-  ];
-
-  /// Emits the baseline the real plugin sends on subscribe.
-  void emitBaseline() => _controller.add([ConnectivityResult.wifi]);
-
-  void goOffline() => _controller.add([ConnectivityResult.none]);
-
-  void goOnline() => _controller.add([ConnectivityResult.wifi]);
-
-  void dispose() => _controller.close();
 }
 
 class _NoCredentials implements CredentialStore {
@@ -109,6 +89,7 @@ void main() {
       repository: transfers,
       sessions: sessions,
       partDirectory: partDir,
+      uploadSource: stubUploadSource(partDir),
       destination: () => DirectoryDestination(directory: outDir),
       concurrency: concurrency,
       connectivity: connectivity,
@@ -160,6 +141,155 @@ void main() {
 
   Future<TransferState?> stateOf(String id) async =>
       (await transfers.load(id))?.state;
+
+  /// A local file to upload, with position-dependent bytes in it.
+  File localFile(String name, {int size = 4000}) =>
+      File('${root.path}/$name')..writeAsBytesSync(pattern(size));
+
+  Future<TransferItem> enqueueUpload({
+    String name = 'up.mp4',
+    String remotePath = 'incoming/up.mp4',
+    int size = 4000,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+  }) => queue.enqueueUpload(
+    serverId: 's1',
+    share: 'media',
+    remotePath: remotePath,
+    fileName: name,
+    localTarget: localFile(name, size: size).path,
+    conflict: conflict,
+  );
+
+  group('uploads share the one queue', () {
+    test('an upload runs through the same scheduler and completes', () async {
+      await queue.start();
+      final item = await enqueueUpload();
+
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+      );
+      final parsed = SmbPath.parseOrThrow('incoming/up.mp4');
+      expect(smb.nodeAt(parsed)?.bytes, equals(pattern(4000)));
+    });
+
+    test('a download and an upload run side by side', () async {
+      await queue.start();
+      final down = await enqueue(name: 'down.mp4');
+      final up = await enqueueUpload();
+
+      await waitFor(
+        () async =>
+            await stateOf(down.id) == TransferState.completed &&
+            await stateOf(up.id) == TransferState.completed,
+        reason: 'both directions should finish',
+      );
+    });
+
+    test('an upload records its direction, so a restart runs the right '
+        'worker', () async {
+      final item = await enqueueUpload();
+
+      final reloaded = await transfers.load(item.id);
+      expect(reloaded!.direction, TransferDirection.upload);
+      expect(reloaded.localTarget, isNotNull);
+    });
+  });
+
+  group('upload conflicts', () {
+    setUp(() {
+      smb.addNode('incoming/up.mp4', FakeNode.text('already here'));
+    });
+
+    test('a collision fails the item rather than guessing', () async {
+      await queue.start();
+      final item = await enqueueUpload();
+
+      await waitFor(() async => await stateOf(item.id) == TransferState.failed);
+      final failed = await transfers.load(item.id);
+      expect(failed!.failure?.kind, SmbFailureKind.alreadyExists);
+      // What the transfers screen looks for to show the dialog instead of a
+      // retry button.
+      expect(failed.needsConflictChoice, isTrue);
+    });
+
+    test('the stored policy survives a reload, which is the point of '
+        'storing it', () async {
+      final item = await enqueueUpload(conflict: ConflictPolicy.keepBoth);
+
+      final reloaded = await transfers.load(item.id);
+      expect(reloaded!.conflict, ConflictPolicy.keepBoth);
+    });
+
+    test('resolving a conflict re-runs it with the chosen policy', () async {
+      await queue.start();
+      final item = await enqueueUpload();
+      await waitFor(() async => await stateOf(item.id) == TransferState.failed);
+
+      final requeued = await queue.resolveConflict(
+        item.id,
+        ConflictPolicy.keepBoth,
+      );
+
+      expect(requeued, isNotNull);
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+        reason: 'the answered item should run',
+      );
+      final written = await transfers.load(item.id);
+      expect(written!.remotePath, 'incoming/up (1).mp4');
+      // And the original is still there, which is what "keep both" means.
+      expect(
+        smb.nodeAt(SmbPath.parseOrThrow('incoming/up.mp4'))?.bytes,
+        equals(FakeNode.text('already here').bytes),
+      );
+    });
+
+    test('resolving clears the failure, so the row stops asking', () async {
+      await queue.start();
+      final item = await enqueueUpload();
+      await waitFor(() async => await stateOf(item.id) == TransferState.failed);
+
+      final requeued = await queue.resolveConflict(
+        item.id,
+        ConflictPolicy.overwrite,
+      );
+
+      expect(requeued!.failure, isNull);
+      expect(requeued.needsConflictChoice, isFalse);
+    });
+
+    test('resolving an item that has gone returns null', () async {
+      expect(await queue.resolveConflict('nope', ConflictPolicy.skip), isNull);
+    });
+
+    test('resolving a completed item is refused', () async {
+      await queue.start();
+      final item = await enqueueUpload(remotePath: 'incoming/fresh.mp4');
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+      );
+
+      // A finished transfer is not a question waiting to be answered, and
+      // re-running it would upload the file a second time.
+      expect(
+        await queue.resolveConflict(item.id, ConflictPolicy.overwrite),
+        isNull,
+      );
+    });
+
+    test('a skip completes without touching the file', () async {
+      await queue.start();
+      final item = await enqueueUpload(conflict: ConflictPolicy.skip);
+
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+      );
+      expect(
+        smb.nodeAt(SmbPath.parseOrThrow('incoming/up.mp4'))?.bytes,
+        equals(FakeNode.text('already here').bytes),
+      );
+    });
+  });
 
   group('starting', () {
     test('is idempotent', () async {

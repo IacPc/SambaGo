@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/download_worker.dart';
+import 'package:samba_go/features/transfers/application/transfer_worker.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/smb/cancel_token.dart';
 import 'package:samba_go/smb/fake_smb_repository.dart';
@@ -76,8 +77,8 @@ void main() {
 
       final result = await worker.run(item());
 
-      expect(result, isA<Ok<DownloadOutcome>>());
-      final outcome = (result as Ok<DownloadOutcome>).value;
+      expect(result, isA<Ok<TransferOutcome>>());
+      final outcome = (result as Ok<TransferOutcome>).value;
       expect(outcome.decision, ResumeDecision.fresh);
       expect(outcome.item.state, TransferState.completed);
       expect(outcome.item.bytesDone, 8000);
@@ -96,7 +97,7 @@ void main() {
         'movie.mp4',
         FakeNode.file(bytes: pattern(500), modified: when),
       );
-      final outcome = (await worker.run(item()) as Ok<DownloadOutcome>).value;
+      final outcome = (await worker.run(item()) as Ok<TransferOutcome>).value;
       expect(outcome.item.totalBytes, 500);
       expect(outcome.item.remoteModified, when);
     });
@@ -108,7 +109,7 @@ void main() {
       final result = await worker.run(
         item(remotePath: 'empty.txt', fileName: 'empty.txt'),
       );
-      expect(result, isA<Ok<DownloadOutcome>>());
+      expect(result, isA<Ok<TransferOutcome>>());
       expect(published('empty.txt').existsSync(), isTrue);
       expect(published('empty.txt').lengthSync(), 0);
     });
@@ -141,7 +142,7 @@ void main() {
 
         final outcome = (await worker.run(
           item(totalBytes: 8000, remoteModified: DateTime.utc(2026)),
-        ) as Ok<DownloadOutcome>).value;
+        ) as Ok<TransferOutcome>).value;
 
         expect(outcome.decision, ResumeDecision.resumed);
         // The whole point: the published bytes must equal the source, which
@@ -193,7 +194,7 @@ void main() {
 
       final outcome = (await worker.run(
         item(totalBytes: 4000, remoteModified: DateTime.utc(2026)),
-      ) as Ok<DownloadOutcome>).value;
+      ) as Ok<TransferOutcome>).value;
 
       expect(smb.reads, isEmpty, reason: 'nothing left to fetch');
       expect(outcome.item.state, TransferState.completed);
@@ -205,7 +206,7 @@ void main() {
       File('${partDir.path}/t1.part').writeAsBytesSync(Uint8List(0));
       final outcome = (await worker.run(
         item(totalBytes: 1000, remoteModified: DateTime.utc(2026)),
-      ) as Ok<DownloadOutcome>).value;
+      ) as Ok<TransferOutcome>).value;
       expect(outcome.decision, ResumeDecision.fresh);
     });
   });
@@ -219,7 +220,7 @@ void main() {
 
       final outcome = (await worker.run(
         item(totalBytes: 9999, remoteModified: DateTime.utc(2026)),
-      ) as Ok<DownloadOutcome>).value;
+      ) as Ok<TransferOutcome>).value;
 
       expect(outcome.decision, ResumeDecision.restarted);
       expect(outcome.restartReason, RestartReason.sizeChanged);
@@ -236,7 +237,7 @@ void main() {
 
       final outcome = (await worker.run(
         item(totalBytes: 6000, remoteModified: DateTime.utc(2026)),
-      ) as Ok<DownloadOutcome>).value;
+      ) as Ok<TransferOutcome>).value;
 
       expect(outcome.decision, ResumeDecision.restarted);
       expect(outcome.restartReason, RestartReason.modifiedTimeChanged);
@@ -262,7 +263,7 @@ void main() {
           totalBytes: 6000,
           remoteModified: DateTime.utc(2026, 6, 1, 12, 0, 0, 125),
         ),
-      ) as Ok<DownloadOutcome>).value;
+      ) as Ok<TransferOutcome>).value;
 
       expect(outcome.decision, ResumeDecision.resumed);
       expect(published('movie.mp4').readAsBytesSync(), bytes);
@@ -277,7 +278,7 @@ void main() {
 
         final outcome = (await worker.run(
           item(totalBytes: 1000, remoteModified: DateTime.utc(2026)),
-        ) as Ok<DownloadOutcome>).value;
+        ) as Ok<TransferOutcome>).value;
 
         expect(outcome.decision, ResumeDecision.restarted);
         expect(outcome.restartReason, RestartReason.partFileUnusable);
@@ -289,9 +290,9 @@ void main() {
   group('failures', () {
     test('a missing remote file fails before touching the disk', () async {
       final result = await worker.run(item(remotePath: 'gone.mp4'));
-      expect(result, isA<Err<DownloadOutcome>>());
+      expect(result, isA<Err<TransferOutcome>>());
       expect(
-        (result as Err<DownloadOutcome>).failure,
+        (result as Err<TransferOutcome>).failure,
         isA<SmbFailure>().having(
           (f) => f.kind,
           'kind',
@@ -304,9 +305,9 @@ void main() {
     test('a directory is refused rather than downloaded', () async {
       smb.addNode('folder', FakeNode.directory());
       final result = await worker.run(item(remotePath: 'folder'));
-      expect(result, isA<Err<DownloadOutcome>>());
+      expect(result, isA<Err<TransferOutcome>>());
       expect(
-        (result as Err<DownloadOutcome>).failure,
+        (result as Err<TransferOutcome>).failure,
         isA<InvalidPathFailure>(),
       );
     });
@@ -320,7 +321,7 @@ void main() {
 
       final result = await worker.run(item());
 
-      expect(result, isA<Err<DownloadOutcome>>());
+      expect(result, isA<Err<TransferOutcome>>());
       final part = File('${partDir.path}/t1.part');
       expect(part.existsSync(), isTrue);
       expect(part.lengthSync(), greaterThan(0));
@@ -334,13 +335,13 @@ void main() {
         ..fault = const FakeFault(afterBytes: 4096);
 
       final first = await worker.run(item());
-      expect(first, isA<Err<DownloadOutcome>>());
+      expect(first, isA<Err<TransferOutcome>>());
 
       final second = await worker.run(
         item(totalBytes: 20000, remoteModified: DateTime.utc(2026)),
       );
 
-      expect(second, isA<Ok<DownloadOutcome>>());
+      expect(second, isA<Ok<TransferOutcome>>());
       expect(published('movie.mp4').readAsBytesSync(), bytes);
     });
 
@@ -363,7 +364,7 @@ void main() {
       cancel.cancel();
       final result = await running;
 
-      expect(result, isA<Err<DownloadOutcome>>());
+      expect(result, isA<Err<TransferOutcome>>());
       expect(published('movie.mp4').existsSync(), isFalse);
       // The partial file survives: cancelling is the user's decision to make
       // through the queue, which calls discardPartial, not something the
@@ -388,7 +389,7 @@ void main() {
         published('movie.mp4').writeAsStringSync('the original');
         smb.addNode('movie.mp4', FakeNode.file(bytes: pattern(300)));
 
-        final outcome = (await worker.run(item()) as Ok<DownloadOutcome>).value;
+        final outcome = (await worker.run(item()) as Ok<TransferOutcome>).value;
 
         expect(published('movie.mp4').readAsStringSync(), 'the original');
         expect(published('movie (1).mp4').lengthSync(), 300);

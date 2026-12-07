@@ -986,6 +986,18 @@ class $TransferRowsTable extends TransferRows
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _conflictMeta = const VerificationMeta(
+    'conflict',
+  );
+  @override
+  late final GeneratedColumn<String> conflict = GeneratedColumn<String>(
+    'conflict',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('fail'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1036,6 +1048,7 @@ class $TransferRowsTable extends TransferRows
     failureNtStatus,
     failureDetail,
     queuePosition,
+    conflict,
     createdAt,
     startedAt,
     finishedAt,
@@ -1169,6 +1182,12 @@ class $TransferRowsTable extends TransferRows
         ),
       );
     }
+    if (data.containsKey('conflict')) {
+      context.handle(
+        _conflictMeta,
+        conflict.isAcceptableOrUnknown(data['conflict']!, _conflictMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1257,6 +1276,10 @@ class $TransferRowsTable extends TransferRows
       queuePosition: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}queue_position'],
+      )!,
+      conflict: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conflict'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -1349,6 +1372,14 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
   /// The user's position in the queue; lower runs first.
   final int queuePosition;
 
+  /// `ConflictPolicy.wireName`: what to do if an upload's target exists.
+  ///
+  /// Stored because the user answers the conflict dialog once and the upload
+  /// it applies to may not start for minutes, or until after a restart.
+  /// Defaults to `fail`, which is how a collision is reported back rather
+  /// than guessed at.
+  final String conflict;
+
   /// When the item was enqueued.
   final DateTime createdAt;
 
@@ -1373,6 +1404,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
     this.failureNtStatus,
     this.failureDetail,
     required this.queuePosition,
+    required this.conflict,
     required this.createdAt,
     this.startedAt,
     this.finishedAt,
@@ -1407,6 +1439,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
       map['failure_detail'] = Variable<String>(failureDetail);
     }
     map['queue_position'] = Variable<int>(queuePosition);
+    map['conflict'] = Variable<String>(conflict);
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || startedAt != null) {
       map['started_at'] = Variable<DateTime>(startedAt);
@@ -1446,6 +1479,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
           ? const Value.absent()
           : Value(failureDetail),
       queuePosition: Value(queuePosition),
+      conflict: Value(conflict),
       createdAt: Value(createdAt),
       startedAt: startedAt == null && nullToAbsent
           ? const Value.absent()
@@ -1477,6 +1511,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
       failureNtStatus: serializer.fromJson<String?>(json['failureNtStatus']),
       failureDetail: serializer.fromJson<String?>(json['failureDetail']),
       queuePosition: serializer.fromJson<int>(json['queuePosition']),
+      conflict: serializer.fromJson<String>(json['conflict']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
@@ -1501,6 +1536,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
       'failureNtStatus': serializer.toJson<String?>(failureNtStatus),
       'failureDetail': serializer.toJson<String?>(failureDetail),
       'queuePosition': serializer.toJson<int>(queuePosition),
+      'conflict': serializer.toJson<String>(conflict),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
@@ -1523,6 +1559,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
     Value<String?> failureNtStatus = const Value.absent(),
     Value<String?> failureDetail = const Value.absent(),
     int? queuePosition,
+    String? conflict,
     DateTime? createdAt,
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> finishedAt = const Value.absent(),
@@ -1548,6 +1585,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
         ? failureDetail.value
         : this.failureDetail,
     queuePosition: queuePosition ?? this.queuePosition,
+    conflict: conflict ?? this.conflict,
     createdAt: createdAt ?? this.createdAt,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
@@ -1585,6 +1623,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
       queuePosition: data.queuePosition.present
           ? data.queuePosition.value
           : this.queuePosition,
+      conflict: data.conflict.present ? data.conflict.value : this.conflict,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       finishedAt: data.finishedAt.present
@@ -1611,6 +1650,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
           ..write('failureNtStatus: $failureNtStatus, ')
           ..write('failureDetail: $failureDetail, ')
           ..write('queuePosition: $queuePosition, ')
+          ..write('conflict: $conflict, ')
           ..write('createdAt: $createdAt, ')
           ..write('startedAt: $startedAt, ')
           ..write('finishedAt: $finishedAt')
@@ -1635,6 +1675,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
     failureNtStatus,
     failureDetail,
     queuePosition,
+    conflict,
     createdAt,
     startedAt,
     finishedAt,
@@ -1658,6 +1699,7 @@ class TransferRow extends DataClass implements Insertable<TransferRow> {
           other.failureNtStatus == this.failureNtStatus &&
           other.failureDetail == this.failureDetail &&
           other.queuePosition == this.queuePosition &&
+          other.conflict == this.conflict &&
           other.createdAt == this.createdAt &&
           other.startedAt == this.startedAt &&
           other.finishedAt == this.finishedAt);
@@ -1679,6 +1721,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
   final Value<String?> failureNtStatus;
   final Value<String?> failureDetail;
   final Value<int> queuePosition;
+  final Value<String> conflict;
   final Value<DateTime> createdAt;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> finishedAt;
@@ -1699,6 +1742,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
     this.failureNtStatus = const Value.absent(),
     this.failureDetail = const Value.absent(),
     this.queuePosition = const Value.absent(),
+    this.conflict = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
@@ -1720,6 +1764,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
     this.failureNtStatus = const Value.absent(),
     this.failureDetail = const Value.absent(),
     this.queuePosition = const Value.absent(),
+    this.conflict = const Value.absent(),
     required DateTime createdAt,
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
@@ -1747,6 +1792,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
     Expression<String>? failureNtStatus,
     Expression<String>? failureDetail,
     Expression<int>? queuePosition,
+    Expression<String>? conflict,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? finishedAt,
@@ -1768,6 +1814,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
       if (failureNtStatus != null) 'failure_nt_status': failureNtStatus,
       if (failureDetail != null) 'failure_detail': failureDetail,
       if (queuePosition != null) 'queue_position': queuePosition,
+      if (conflict != null) 'conflict': conflict,
       if (createdAt != null) 'created_at': createdAt,
       if (startedAt != null) 'started_at': startedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
@@ -1791,6 +1838,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
     Value<String?>? failureNtStatus,
     Value<String?>? failureDetail,
     Value<int>? queuePosition,
+    Value<String>? conflict,
     Value<DateTime>? createdAt,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? finishedAt,
@@ -1812,6 +1860,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
       failureNtStatus: failureNtStatus ?? this.failureNtStatus,
       failureDetail: failureDetail ?? this.failureDetail,
       queuePosition: queuePosition ?? this.queuePosition,
+      conflict: conflict ?? this.conflict,
       createdAt: createdAt ?? this.createdAt,
       startedAt: startedAt ?? this.startedAt,
       finishedAt: finishedAt ?? this.finishedAt,
@@ -1867,6 +1916,9 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
     if (queuePosition.present) {
       map['queue_position'] = Variable<int>(queuePosition.value);
     }
+    if (conflict.present) {
+      map['conflict'] = Variable<String>(conflict.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1900,6 +1952,7 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
           ..write('failureNtStatus: $failureNtStatus, ')
           ..write('failureDetail: $failureDetail, ')
           ..write('queuePosition: $queuePosition, ')
+          ..write('conflict: $conflict, ')
           ..write('createdAt: $createdAt, ')
           ..write('startedAt: $startedAt, ')
           ..write('finishedAt: $finishedAt, ')
@@ -2428,6 +2481,7 @@ typedef $$TransferRowsTableCreateCompanionBuilder =
       Value<String?> failureNtStatus,
       Value<String?> failureDetail,
       Value<int> queuePosition,
+      Value<String> conflict,
       required DateTime createdAt,
       Value<DateTime?> startedAt,
       Value<DateTime?> finishedAt,
@@ -2450,6 +2504,7 @@ typedef $$TransferRowsTableUpdateCompanionBuilder =
       Value<String?> failureNtStatus,
       Value<String?> failureDetail,
       Value<int> queuePosition,
+      Value<String> conflict,
       Value<DateTime> createdAt,
       Value<DateTime?> startedAt,
       Value<DateTime?> finishedAt,
@@ -2554,6 +2609,11 @@ class $$TransferRowsTableFilterComposer
 
   ColumnFilters<int> get queuePosition => $composableBuilder(
     column: $table.queuePosition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conflict => $composableBuilder(
+    column: $table.conflict,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2675,6 +2735,11 @@ class $$TransferRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get conflict => $composableBuilder(
+    column: $table.conflict,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2781,6 +2846,9 @@ class $$TransferRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get conflict =>
+      $composableBuilder(column: $table.conflict, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2859,6 +2927,7 @@ class $$TransferRowsTableTableManager
                 Value<String?> failureNtStatus = const Value.absent(),
                 Value<String?> failureDetail = const Value.absent(),
                 Value<int> queuePosition = const Value.absent(),
+                Value<String> conflict = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
@@ -2879,6 +2948,7 @@ class $$TransferRowsTableTableManager
                 failureNtStatus: failureNtStatus,
                 failureDetail: failureDetail,
                 queuePosition: queuePosition,
+                conflict: conflict,
                 createdAt: createdAt,
                 startedAt: startedAt,
                 finishedAt: finishedAt,
@@ -2901,6 +2971,7 @@ class $$TransferRowsTableTableManager
                 Value<String?> failureNtStatus = const Value.absent(),
                 Value<String?> failureDetail = const Value.absent(),
                 Value<int> queuePosition = const Value.absent(),
+                Value<String> conflict = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
@@ -2921,6 +2992,7 @@ class $$TransferRowsTableTableManager
                 failureNtStatus: failureNtStatus,
                 failureDetail: failureDetail,
                 queuePosition: queuePosition,
+                conflict: conflict,
                 createdAt: createdAt,
                 startedAt: startedAt,
                 finishedAt: finishedAt,

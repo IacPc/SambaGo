@@ -7,6 +7,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:logging/logging.dart';
 import 'package:samba_go/features/transfers/application/transfer_messages.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 /// Commands the queue, wherever it happens to be running.
 ///
@@ -33,6 +34,22 @@ abstract interface class TransferController {
     int? totalBytes,
     DateTime? remoteModified,
   });
+
+  /// Adds an upload to the queue.
+  ///
+  /// [localTarget] is a local path or a `content://` URI, never bytes.
+  Future<void> enqueueUpload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    required String localTarget,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+    int? totalBytes,
+  });
+
+  /// Re-queues a stalled upload with the policy the user chose.
+  Future<void> resolveConflict(String id, ConflictPolicy conflict);
 
   /// Pauses one item.
   Future<void> pause(String id);
@@ -110,6 +127,32 @@ final class LocalTransferController implements TransferController {
       totalBytes: totalBytes,
       remoteModified: remoteModified,
     );
+  }
+
+  @override
+  Future<void> enqueueUpload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    required String localTarget,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+    int? totalBytes,
+  }) async {
+    await queue.enqueueUpload(
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      localTarget: localTarget,
+      conflict: conflict,
+      totalBytes: totalBytes,
+    );
+  }
+
+  @override
+  Future<void> resolveConflict(String id, ConflictPolicy conflict) async {
+    await queue.resolveConflict(id, conflict);
   }
 
   @override
@@ -235,6 +278,38 @@ final class ServiceTransferController implements TransferController {
       remoteModifiedMillis: remoteModified?.toUtc().millisecondsSinceEpoch,
     ),
   );
+
+  @override
+  Future<void> enqueueUpload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    required String localTarget,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+    int? totalBytes,
+  }) async => _dispatch(
+    TransferCommand(
+      kind: TransferCommandKind.enqueueUpload,
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      localTarget: localTarget,
+      conflict: conflict,
+      totalBytes: totalBytes,
+    ),
+  );
+
+  @override
+  Future<void> resolveConflict(String id, ConflictPolicy conflict) async =>
+      _dispatch(
+        TransferCommand(
+          kind: TransferCommandKind.resolveConflict,
+          id: id,
+          conflict: conflict,
+        ),
+      );
 
   @override
   Future<void> pause(String id) async =>

@@ -39,7 +39,7 @@ record the listing time for a 1,000-entry and a 10,000-entry folder.
 
 ### No golden-image tests, only widget tests
 
-Section 10.4 asks for "widget/golden tests" of every key screen state. The 44
+Section 10.4 asks for "widget/golden tests" of every key screen state. The 97
 tests in `test/features/ui/` cover the states -- loading, empty, error,
 populated, filtered-with-no-match, enumeration-denied -- by asserting on the
 widget tree and on rendered text, including at 200% text scale and in both
@@ -51,9 +51,12 @@ the font rendering they would pin is not what ships on Android. They are worth
 adding from CI, once there is a CI image to generate them on.
 
 What the widget tests do catch, which is most of what goldens are for: two
-layout overflows found this milestone (the SMB-version dropdown at 400dp, and
-the sort menu's long labels), both only because a test pumped at a narrow
-surface.
+layout overflows in M1 (the SMB-version dropdown at 400dp, and the sort menu's
+long labels), both only because a test pumped at a narrow surface -- and in M3
+two defects no golden would have found, since both screens looked right: a
+text-field controller disposed while the dialog's exit animation was still
+building it, and a file-operations provider whose future never completed, so
+create, rename and delete silently did nothing.
 
 ### A release signing key
 **Status: deliberate for now.**
@@ -289,7 +292,7 @@ different product.
 **Status: blocked on hardware; the largest untested claim in M2.**
 
 The transfer queue, its state machine, the resume rules and the download
-engine are covered by 233 tests. What is *not* covered is the thing those
+engine are covered by 793 tests. What is *not* covered is the thing those
 tests cannot reach: `flutter_foreground_task` actually starting a `dataSync`
 service, that service's second Flutter engine running the queue, and the queue
 surviving the app being swiped away -- which is section 4.3's own acceptance
@@ -325,19 +328,48 @@ are M3. Silently overwriting a download would be a data-loss bug, so the safe
 half of the policy is in place now and the choice arrives with M3.
 
 ### Folders cannot be downloaded
-**Status: M3.**
+**Status: deliberate, deferred past M3.**
 
-The download button acts on files. A recursive folder download is part of
-section 4.3's file operations, which M3 covers; until then tapping it on a
-folder says so rather than doing nothing.
+The download button acts on files. M3 built the *upward* half of section 4.3 --
+uploads, conflicts, create / rename / delete -- and a recursive folder download
+was left out of it.
 
-### Uploads are not implemented
-**Status: M3, by the milestone plan.**
+What it needs that uploads did not: a walk of the remote tree to enumerate and
+size the work before any of it starts (so the notification can show real
+progress rather than an unbounded spinner), one queue item per file with a
+shared parent so that cancelling the folder cancels its children, and a
+decision about what a partial folder download leaves behind. That is a queue
+feature, not a transfer feature, and doing it badly would mean a folder that
+cannot be cancelled.
 
-The queue, its database row, its state machine and its `TransferDirection`
-carry uploads throughout -- section 4.3 requires one queue for both -- but only
-the download worker exists. An upload enqueued today would have nothing to run
-it.
+Tapping download on a folder says it is not supported rather than doing
+nothing.
+
+### An upload interrupted at 90% starts again from zero
+**Status: deliberate for M3, with a reason.**
+
+Downloads resume from the last confirmed offset. Uploads do not: there is no
+local `.part` to measure, the server-side partial is a hidden temporary whose
+random name nothing persists, and appending to bytes we did not write is how a
+corrupt file gets a correct length. A user who has seen a download resume will
+reasonably expect the same here, which is why it is written down.
+
+[ADR 0014](docs/decisions/0014-uploads-do-not-resume.md) sets out the three
+ways to build it and why none of them belonged in M3.
+
+### A `content://` upload costs a second copy on disk
+**Status: deliberate.**
+
+Section 3.2 forbids pushing file bytes across a platform channel. A file picked
+from another app's provider has no readable path, so `PlatformUploadSource`
+asks `saf_stream` to copy it natively into the app's staging directory first
+and uploads from there. The copy is native and never enters Dart, but it is
+still a copy: uploading a 4 GB video from Google Drive's provider needs 4 GB
+free.
+
+The copy is deleted when the upload finishes, fails or is cancelled. A file
+picked with a real path -- the common case on Android for local storage -- is
+uploaded in place with no copy at all.
 
 ### Two database connections, and what that costs
 **Status: accepted.**
@@ -358,21 +390,29 @@ the settings screen section 8 describes is M5. The same is true of the
 download-location choice: `DownloadDestinationResolver.chooseFolder` and
 `useDownloads` are implemented and tested, and have no screen yet.
 
-### The transfer integration tests have not been run
+### The integration tests had never run before M3
+**Status: closed. Recorded because the failure mode is worth knowing.**
 
-`test/integration/m2_transfers_test.dart` asserts the things only a real
-server can settle: that a resumed download appends at the right *offset* and
-not merely to the right length, that a changed remote file restarts rather
-than being corrupted, that an offset past 4 GiB works, and that the queue
-drives two downloads through the real scheduler. They are written and they
-skip cleanly, but they need the Docker matrix and have never executed.
+M2 recorded that its six integration tests were "written and skip cleanly" but
+had never executed. The reason turned out not to be the missing container
+runtime. `m1_bench_test.dart`, `m2_transfers_test.dart` and the new
+`m3_uploads_test.dart` all declared their skip as
+`test(..., skip: available ? null : reason)` with `available` set in
+`setUpAll` -- and `skip:` is evaluated when the test is *declared*, which
+happens before any `setUpAll` runs. The flag was therefore always still
+`false`, so every one of those tests skipped whether a server was up or not,
+and the suite reported "All tests skipped" either way.
 
-Close them with `sudo systemctl start docker && ./test_server/up.sh`, then
-`flutter test test/integration/m2_transfers_test.dart --tags integration`.
+`test/integration/matrix.dart` now provides `matrixTest`, which probes inside
+the body and calls `markTestSkipped`, so a skip means the matrix really is
+absent. All 35 integration tests run and pass against the Samba matrix.
 
-The same logic is covered against `FakeSmbRepository` by 24 tests in
-`download_worker_test.dart`, so what is untested is the server's half of the
-conversation, not the resume arithmetic.
+Two real defects were behind that screen, both in M2 code: a download
+cancelled from its first progress report was never actually interrupted on
+loopback (the 1 MiB fixture arrived inside one chunk, so the test proved
+nothing -- the dataset now also seeds a 32 MiB file), and the queue could not
+be constructed in a plain `test` at all, because disposing it cancels a
+connectivity subscription that reaches for `ServicesBinding.instance`.
 
 ## Not in v1
 

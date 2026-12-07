@@ -10,6 +10,7 @@ import 'package:samba_go/features/transfers/application/transfer_providers.dart'
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
+import 'package:samba_go/features/transfers_ui/ui/conflict_dialog.dart';
 import 'package:samba_go/features/transfers_ui/ui/transfer_tile.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
@@ -69,10 +70,48 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
             items: items,
             snapshot: snapshot,
             onAct: _act,
+            onResolveConflict: _resolveConflict,
           ),
         },
       ),
     );
+  }
+
+  /// Asks about [item]'s collision and applies the answer.
+  ///
+  /// "Apply to all" covers every other upload currently waiting on the same
+  /// question -- [pending] -- and not uploads that have not run yet: those
+  /// have not collided, and may never.
+  void _resolveConflict(TransferItem item, List<TransferItem> pending) =>
+      unawaited(_askAndApply(item, pending));
+
+  Future<void> _askAndApply(
+    TransferItem item,
+    List<TransferItem> pending,
+  ) async {
+    final l10n = AppL10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await askAboutConflict(
+      context,
+      fileName: item.fileName,
+      pending: pending.length,
+    );
+    // Dismissed. The item stays failed and still asking, which is better
+    // than choosing for them.
+    if (choice == null) return;
+
+    final targets = choice.applyToAll ? pending : [item];
+    await _act((c) async {
+      for (final target in targets) {
+        await c.controller.resolveConflict(target.id, choice.policy);
+      }
+    });
+
+    if (choice.applyToAll && targets.length > 1) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.conflictAppliedToAll(targets.length))),
+      );
+    }
   }
 
   /// Runs [action] against whichever controller owns the queue.
@@ -85,10 +124,19 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 }
 
 class _TransferList extends StatelessWidget {
-  const new({required this.items, required this.snapshot, required this.onAct});
+  const new({
+    required this.items,
+    required this.snapshot,
+    required this.onAct,
+    required this.onResolveConflict,
+  });
 
   final List<TransferItem> items;
   final QueueSnapshot snapshot;
+
+  /// Asks about one item's collision, and applies the answer.
+  final void Function(TransferItem item, List<TransferItem> pending)
+  onResolveConflict;
   final Future<void> Function(
     Future<void> Function(TransfersCoordinator coordinator),
   )
@@ -102,6 +150,9 @@ class _TransferList extends StatelessWidget {
     final active = items.where((i) => !i.state.isTerminal).toList();
     final finished = items.where((i) => i.state.isTerminal).toList();
     final live = {for (final r in snapshot.running) r.item.id: r};
+    // Every upload waiting on the same question, so "apply to all" knows how
+    // many it would cover and the dialog can say so before the user commits.
+    final pending = items.where((i) => i.needsConflictChoice).toList();
 
     return ListView(
       padding: EdgeInsets.only(
@@ -117,6 +168,7 @@ class _TransferList extends StatelessWidget {
               onPause: () => onAct((c) => c.controller.pause(item.id)),
               onResume: () => onAct((c) => c.controller.resume(item.id)),
               onCancel: () => onAct((c) => c.controller.cancel(item.id)),
+              onResolveConflict: () => onResolveConflict(item, pending),
             ),
         ],
         if (finished.isNotEmpty) ...[

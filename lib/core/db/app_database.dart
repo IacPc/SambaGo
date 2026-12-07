@@ -156,6 +156,14 @@ class TransferRows extends Table {
   /// The user's position in the queue; lower runs first.
   IntColumn get queuePosition => integer().withDefault(const Constant(0))();
 
+  /// `ConflictPolicy.wireName`: what to do if an upload's target exists.
+  ///
+  /// Stored because the user answers the conflict dialog once and the upload
+  /// it applies to may not start for minutes, or until after a restart.
+  /// Defaults to `fail`, which is how a collision is reported back rather
+  /// than guessed at.
+  TextColumn get conflict => text().withDefault(const Constant('fail'))();
+
   /// When the item was enqueued.
   DateTimeColumn get createdAt => dateTime()();
 
@@ -193,7 +201,7 @@ class AppDatabase extends _$AppDatabase {
   factory memory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -203,6 +211,14 @@ class AppDatabase extends _$AppDatabase {
       // queue.
       if (from < 2) {
         await m.createTable(transferRows);
+      }
+      // 2 -> 3 adds the upload conflict policy. Also additive: the column
+      // has a default, so rows written before M3 read back as `fail`, which
+      // is the right answer for a download (it never consults the column)
+      // and the only safe one for an upload queued by a build that could not
+      // have asked the question.
+      if (from < 3) {
+        await m.addColumn(transferRows, transferRows.conflict);
       }
     },
     beforeOpen: (details) async {

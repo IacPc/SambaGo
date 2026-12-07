@@ -204,7 +204,114 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "browserDownload": "Scarica",
-  "browserDownloadFolderUnsupported": "Le cartelle non si possono ancora scaricare",
+  "browserDownloadFolderUnsupported": "Non è ancora possibile scaricare le cartelle",
+
+  "browserSelect": "Seleziona",
+  "browserSelectionTitle": "{count, plural, =1{1 selezionato} other{{count} selezionati}}",
+  "@browserSelectionTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserSelectAll": "Seleziona tutto",
+  "browserSelectNone": "Annulla selezione",
+  "browserCancelSelection": "Fine",
+  "browserNewFolder": "Nuova cartella",
+  "browserNewFolderName": "Nome della cartella",
+  "browserNewFolderCreate": "Crea",
+  "browserNewFolderCreated": "Creata «{name}»",
+  "@browserNewFolderCreated": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserRename": "Rinomina",
+  "browserRenameTo": "Nuovo nome",
+  "browserRenameSave": "Rinomina",
+  "browserRenamed": "Rinominato in «{name}»",
+  "@browserRenamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserDelete": "Elimina",
+  "browserDeleteConfirmTitle": "{count, plural, =1{Eliminare questo elemento?} other{Eliminare {count} elementi?}}",
+  "@browserDeleteConfirmTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserDeleteConfirmBody": "L'operazione non può essere annullata.",
+  "browserDeleteConfirmFolderBody": "Una cartella viene eliminata con tutto il suo contenuto. L'operazione non può essere annullata.",
+  "browserDeleteConfirm": "Elimina",
+  "browserDeleted": "{count, plural, =1{1 elemento eliminato} other{{count} elementi eliminati}}",
+  "@browserDeleted": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserDeletedPartly": "Eliminati {done} di {total}",
+  "@browserDeletedPartly": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "browserDeleteNothing": "Non è stato eliminato nulla",
+  "browserNameEmpty": "Inserisci un nome",
+  "browserNameIllegal": "Il nome contiene un carattere non ammesso da SMB",
+  "browserNameTaken": "Esiste già un elemento con questo nome",
+  "browserProperties": "Informazioni",
+  "browserPropertyName": "Nome",
+  "browserPropertyKind": "Tipo",
+  "browserPropertySize": "Dimensione",
+  "browserPropertyModified": "Modificato",
+  "browserPropertyCreated": "Creato",
+  "browserPropertyPath": "Percorso",
+  "browserPropertyServer": "Server",
+  "browserPropertyAttributes": "Attributi",
+  "browserAttributeHidden": "Nascosto",
+  "browserAttributeReadOnly": "Solo lettura",
+  "browserAttributeNone": "Nessuno",
+  "browserCopyPath": "Copia percorso",
+  "browserPathCopied": "Percorso copiato",
+
+  "uploadHere": "Carica file qui",
+  "uploadPick": "Scegli i file",
+  "uploadNothingPicked": "Nessun file scelto",
+  "uploadQueued": "{count, plural, =1{1 file in coda per il caricamento} other{{count} file in coda per il caricamento}}",
+  "@uploadQueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "uploadUnreadable": "Non è stato possibile leggere il file",
+  "uploadSharedQueued": "{count, plural, =1{1 file condiviso in coda} other{{count} file condivisi in coda}}",
+  "@uploadSharedQueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "uploadSharedNoDestination": "Apri prima una cartella, poi condividi di nuovo il file",
+
+  "conflictTitle": "«{name}» esiste già",
+  "@conflictTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "conflictBody": "Scegli cosa fare.",
+  "conflictOverwrite": "Sostituisci",
+  "conflictOverwriteDetail": "Il file sul server viene sostituito.",
+  "conflictKeepBoth": "Mantieni entrambi",
+  "conflictKeepBothDetail": "Caricato a fianco, come «{name}».",
+  "@conflictKeepBothDetail": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "conflictSkip": "Ignora",
+  "conflictSkipDetail": "Non viene caricato nulla e il file resta com'è.",
+  "conflictApplyToAll": "Fai lo stesso anche per gli altri",
+  "conflictResolveAction": "Scegli",
+  "conflictPending": "{count, plural, =1{1 caricamento in attesa di risposta} other{{count} caricamenti in attesa di risposta}}",
+  "@conflictPending": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "conflictAppliedToAll": "{count, plural, =1{Applicato a 1 caricamento} other{Applicato a {count} caricamenti}}",
+  "@conflictAppliedToAll": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "transferDirectionUpload": "Caricamento",
+  "transferDirectionDownload": "Scaricamento",
+  "transferUploadSkipped": "Ignorato; il file era già presente",
+  "transferUploadKeptBoth": "Caricato come «{name}»",
+  "@transferUploadKeptBoth": {
+    "placeholders": { "name": { "type": "String" } }
+  },
 
   "transferChannelName": "Trasferimenti di file",
   "transferChannelDescription": "Mostra l'avanzamento dei download in corso. Chiuderla non li interrompe.",

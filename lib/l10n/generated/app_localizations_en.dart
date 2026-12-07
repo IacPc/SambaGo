@@ -512,6 +512,261 @@ class AppL10nEn extends AppL10n {
       'Folders cannot be downloaded yet';
 
   @override
+  String get browserSelect => 'Select';
+
+  @override
+  String browserSelectionTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '1 selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserSelectAll => 'Select all';
+
+  @override
+  String get browserSelectNone => 'Clear selection';
+
+  @override
+  String get browserCancelSelection => 'Done selecting';
+
+  @override
+  String get browserNewFolder => 'New folder';
+
+  @override
+  String get browserNewFolderName => 'Folder name';
+
+  @override
+  String get browserNewFolderCreate => 'Create';
+
+  @override
+  String browserNewFolderCreated(String name) {
+    return 'Created “$name”';
+  }
+
+  @override
+  String get browserRename => 'Rename';
+
+  @override
+  String get browserRenameTo => 'New name';
+
+  @override
+  String get browserRenameSave => 'Rename';
+
+  @override
+  String browserRenamed(String name) {
+    return 'Renamed to “$name”';
+  }
+
+  @override
+  String get browserDelete => 'Delete';
+
+  @override
+  String browserDeleteConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count items?',
+      one: 'Delete this item?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserDeleteConfirmBody => 'This cannot be undone.';
+
+  @override
+  String get browserDeleteConfirmFolderBody =>
+      'A folder is deleted with everything inside it. This cannot be undone.';
+
+  @override
+  String get browserDeleteConfirm => 'Delete';
+
+  @override
+  String browserDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count items',
+      one: 'Deleted 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserDeletedPartly(int done, int total) {
+    return 'Deleted $done of $total';
+  }
+
+  @override
+  String get browserDeleteNothing => 'Nothing was deleted';
+
+  @override
+  String get browserNameEmpty => 'Type a name';
+
+  @override
+  String get browserNameIllegal =>
+      'That name uses a character SMB does not allow';
+
+  @override
+  String get browserNameTaken => 'Something with that name is already here';
+
+  @override
+  String get browserProperties => 'Properties';
+
+  @override
+  String get browserPropertyName => 'Name';
+
+  @override
+  String get browserPropertyKind => 'Kind';
+
+  @override
+  String get browserPropertySize => 'Size';
+
+  @override
+  String get browserPropertyModified => 'Modified';
+
+  @override
+  String get browserPropertyCreated => 'Created';
+
+  @override
+  String get browserPropertyPath => 'Path';
+
+  @override
+  String get browserPropertyServer => 'Server';
+
+  @override
+  String get browserPropertyAttributes => 'Attributes';
+
+  @override
+  String get browserAttributeHidden => 'Hidden';
+
+  @override
+  String get browserAttributeReadOnly => 'Read-only';
+
+  @override
+  String get browserAttributeNone => 'None';
+
+  @override
+  String get browserCopyPath => 'Copy path';
+
+  @override
+  String get browserPathCopied => 'Path copied';
+
+  @override
+  String get uploadHere => 'Upload files here';
+
+  @override
+  String get uploadPick => 'Choose files';
+
+  @override
+  String get uploadNothingPicked => 'No files chosen';
+
+  @override
+  String uploadQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files queued to upload',
+      one: '1 file queued to upload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadUnreadable => 'That file could not be read';
+
+  @override
+  String uploadSharedQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shared files queued',
+      one: '1 shared file queued',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadSharedNoDestination =>
+      'Open a folder first, then share the file again';
+
+  @override
+  String conflictTitle(String name) {
+    return '“$name” is already there';
+  }
+
+  @override
+  String get conflictBody => 'Choose what to do with it.';
+
+  @override
+  String get conflictOverwrite => 'Replace';
+
+  @override
+  String get conflictOverwriteDetail => 'The file on the server is replaced.';
+
+  @override
+  String get conflictKeepBoth => 'Keep both';
+
+  @override
+  String conflictKeepBothDetail(String name) {
+    return 'Uploaded alongside, as “$name”.';
+  }
+
+  @override
+  String get conflictSkip => 'Skip';
+
+  @override
+  String get conflictSkipDetail =>
+      'Nothing is uploaded and the file stays as it is.';
+
+  @override
+  String get conflictApplyToAll => 'Do this for the rest too';
+
+  @override
+  String get conflictResolveAction => 'Choose';
+
+  @override
+  String conflictPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uploads need an answer',
+      one: '1 upload needs an answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String conflictAppliedToAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Applied to $count uploads',
+      one: 'Applied to 1 upload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transferDirectionUpload => 'Upload';
+
+  @override
+  String get transferDirectionDownload => 'Download';
+
+  @override
+  String get transferUploadSkipped => 'Skipped; the file was already there';
+
+  @override
+  String transferUploadKeptBoth(String name) {
+    return 'Uploaded as “$name”';
+  }
+
+  @override
   String get transferChannelName => 'File transfers';
 
   @override

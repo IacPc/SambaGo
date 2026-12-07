@@ -26,6 +26,8 @@ import 'package:samba_go/smb/smb_entry.dart';
 import 'package:samba_go/smb/smb_path.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
+import 'matrix.dart';
+
 const _host = '127.0.0.1';
 const _port = 1445;
 const _share = 'public';
@@ -49,42 +51,30 @@ void main() {
   // 10.2 requires that a plain `flutter test` stay usable without Docker and
   // this file is reached by one. The skip reason still says how to start it,
   // so running the benchmark deliberately and getting nothing is not silent.
-  var available = false;
-  var unavailable = 'the Samba test matrix is not running';
+  var connected = false;
 
   setUpAll(() async {
+    if (!await matrixReachable()) return;
     repository = DartSmb2Repository(target: target);
-    final report = await repository.testConnection(target);
-    available = report.isSuccess;
-    if (!available) {
-      unavailable =
-          'cannot reach the test server at $_host:$_port -- '
-          'start it with ./test_server/up.sh: '
-          '${report.failure?.message}';
-    }
+    connected = (await repository.testConnection(target)).isSuccess;
   });
 
   tearDownAll(() async {
-    if (available) await repository.disconnect();
+    if (connected) await repository.disconnect();
   });
 
-  test(
-    'measures listing, sorting and filtering',
-    () async {
-      stdout
-        ..writeln('\nSambaGo M1 benchmark')
-        ..writeln('server: $_host:$_port/$_share (loopback Samba)\n');
+  matrixTest('measures listing, sorting and filtering', () async {
+    stdout
+      ..writeln('\nSambaGo M1 benchmark')
+      ..writeln('server: $_host:$_port/$_share (loopback Samba)\n');
 
-      final entries = await _listingBenchmark(repository);
-      _equivalenceCheck(entries);
-      _sortBenchmark(entries);
-      _filterBenchmark(entries);
-      await _offloadBenchmark(entries);
-      _cacheBenchmark(entries);
-    },
-    timeout: const Timeout(Duration(minutes: 5)),
-    skip: available ? null : unavailable,
-  );
+    final entries = await _listingBenchmark(repository);
+    _equivalenceCheck(entries);
+    _sortBenchmark(entries);
+    _filterBenchmark(entries);
+    await _offloadBenchmark(entries);
+    _cacheBenchmark(entries);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 /// Lists the big folder [_runs] times and reports the spread.

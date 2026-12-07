@@ -8,6 +8,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
+import 'package:samba_go/features/transfers/application/transfer_worker.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
 import 'package:samba_go/smb/cancel_token.dart';
@@ -16,48 +17,6 @@ import 'package:samba_go/smb/smb_failure.dart';
 import 'package:samba_go/smb/smb_path.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
-/// What a worker decided to do about an existing `.part` file.
-enum ResumeDecision {
-  /// No partial file, so the download starts at zero.
-  fresh,
-
-  /// The partial file matches the remote file; continue from its length.
-  resumed,
-
-  /// The partial file describes a file that has changed; start over.
-  restarted,
-}
-
-/// The outcome of one download attempt.
-final class DownloadOutcome {
-  /// Creates an outcome.
-  const new({
-    required this.item,
-    required this.decision,
-    this.published,
-    this.restartReason,
-  });
-
-  /// The item, with its final progress and state.
-  final TransferItem item;
-
-  /// What the worker did about the partial file.
-  final ResumeDecision decision;
-
-  /// Where the file ended up, when it completed.
-  final PublishedFile? published;
-
-  /// Why the download restarted, when it did.
-  final RestartReason? restartReason;
-}
-
-/// Reports progress as a download runs.
-typedef DownloadProgress = void Function(
-  int bytesDone,
-  int? totalBytes,
-  TransferRate rate,
-);
-
 /// Downloads one queue item.
 ///
 /// Deliberately knows nothing about the queue, the database or the
@@ -65,7 +24,7 @@ typedef DownloadProgress = void Function(
 /// destination, and it either fills the file or returns a failure. That makes
 /// the resume rules -- the part of section 4.3 most likely to corrupt a
 /// file -- testable without any of the rest.
-final class DownloadWorker {
+final class DownloadWorker implements TransferWorker {
   /// Creates a worker.
   new({
     required this.session,
@@ -118,9 +77,10 @@ final class DownloadWorker {
   /// Runs [item] to completion, or returns why it could not.
   ///
   /// [onProgress] is called at most once per [progressInterval].
-  Future<Result<DownloadOutcome>> run(
+  @override
+  Future<Result<TransferOutcome>> run(
     TransferItem item, {
-    DownloadProgress? onProgress,
+    TransferProgressCallback? onProgress,
     CancelToken? cancel,
   }) async {
     final remote = SmbPath.parse(item.remotePath);
@@ -206,7 +166,7 @@ final class DownloadWorker {
         );
 
     return Ok(
-      DownloadOutcome(
+      TransferOutcome(
         item: completed,
         decision: plan.decision,
         published: where,
@@ -277,7 +237,7 @@ final class DownloadWorker {
     required TransferItem item,
     required int startOffset,
     required int expectedSize,
-    DownloadProgress? onProgress,
+    TransferProgressCallback? onProgress,
     CancelToken? cancel,
   }) async {
     if (startOffset >= expectedSize && expectedSize > 0) {

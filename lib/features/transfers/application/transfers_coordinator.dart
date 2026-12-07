@@ -32,12 +32,28 @@ final class TransfersReady {
   final bool inService;
 }
 
+/// The two things a "start a transfer" use case needs of the coordinator.
+///
+/// Narrow on purpose. [TransfersCoordinator] is `final` -- it owns a
+/// database, a service and a subscription, and a half-built subclass of it
+/// would be a liability -- so a use case that depended on the whole thing
+/// could not be tested without all of that. The ordering rule those use
+/// cases exist to enforce (start, *then* command) is exactly what these two
+/// members express.
+abstract interface class TransferHost {
+  /// Starts the host if it is not already running.
+  Future<Result<TransfersReady>> ensureRunning(TransferNotificationText text);
+
+  /// The controller commands go to, which the start may have replaced.
+  TransferController get controller;
+}
+
 /// Owns the decision of where the queue runs, and talks to it there.
 ///
 /// The UI holds one of these and never a [TransferQueue]: on Android the
 /// queue it commands usually lives in another Flutter engine, and section 3.3
 /// requires feature code not to know the difference.
-final class TransfersCoordinator {
+final class TransfersCoordinator implements TransferHost {
   /// Creates a coordinator over [runtime].
   ///
   /// [runtime] is the queue in *this* isolate. It is started only when there
@@ -98,11 +114,13 @@ final class TransfersCoordinator {
   TransferEvent? get latest => _latest;
 
   /// Whatever is currently in charge of the queue.
+  @override
   TransferController get controller => _controller;
 
   /// Whether the queue is running at all.
   Future<bool> get isRunning => _host.isRunning;
 
+  @override
   /// Starts the host if it is not already running.
   ///
   /// Must be called from a user action while the app is in the foreground:

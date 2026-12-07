@@ -145,6 +145,57 @@ void main() {
     });
   });
 
+  group("section 4.3's share sheet", () {
+    // Found the same way the missing <service> was: nothing in Dart can tell
+    // these are absent. The plugin's stream simply stays empty, which looks
+    // exactly like nobody having shared anything.
+    List<XmlElement> sendFilters() => manifest
+        .findAllElements('intent-filter')
+        .where(
+          (filter) => filter
+              .findElements('action')
+              .any(
+                (action) =>
+                    attribute(action, 'name') == 'android.intent.action.SEND' ||
+                    attribute(action, 'name') ==
+                        'android.intent.action.SEND_MULTIPLE',
+              ),
+        )
+        .toList();
+
+    test('accepts a single shared file and several', () {
+      final actions = sendFilters()
+          .expand((f) => f.findElements('action'))
+          .map((a) => attribute(a, 'name'))
+          .toSet();
+
+      expect(actions, contains('android.intent.action.SEND'));
+      expect(actions, contains('android.intent.action.SEND_MULTIPLE'));
+    });
+
+    test('accepts any type, not only media', () {
+      // image/* and video/* would leave a PDF unshareable, which is not a
+      // limit a user could work out from the sheet.
+      for (final filter in sendFilters()) {
+        expect(
+          filter.findElements('data').map((d) => attribute(d, 'mimeType')),
+          contains('*/*'),
+        );
+      }
+    });
+
+    test('the filters are on the launcher activity', () {
+      // On another activity the share would start something with no Flutter
+      // engine behind it.
+      final activity = elements('activity').single;
+
+      expect(sendFilters(), hasLength(2));
+      for (final filter in sendFilters()) {
+        expect(filter.parentElement, same(activity));
+      }
+    });
+  });
+
   group('the rest of section 6.3', () {
     test('opts into predictive back', () {
       expect(

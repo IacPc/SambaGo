@@ -3,6 +3,7 @@ library;
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:samba_go/smb/smb_failure.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 part 'transfer_item.freezed.dart';
 
@@ -206,6 +207,14 @@ abstract class TransferItem with _$TransferItem {
 
     /// The user's ordering within the queue; lower runs first.
     @Default(0) int queuePosition,
+
+    /// What to do if an upload's destination already exists.
+    ///
+    /// Stored rather than passed in at run time, because the user answers
+    /// the conflict dialog once and the upload it applies to may not start
+    /// for minutes -- and may outlive the process. Unused by downloads,
+    /// which keep both by construction (ADR 0012).
+    @Default(ConflictPolicy.fail) ConflictPolicy conflict,
   }) = _TransferItem;
 
   /// Lets this class carry getters and methods of its own, which freezed
@@ -230,6 +239,18 @@ abstract class TransferItem with _$TransferItem {
 
   /// Whether this item has moved every byte it was expecting to.
   bool get isByteComplete => hasKnownSize && bytesDone >= totalBytes!;
+
+  /// Whether this item is an upload waiting on the user's conflict choice.
+  ///
+  /// The queue reports a collision by failing the item with
+  /// [SmbFailureKind.alreadyExists] and leaving it in the database, so the
+  /// question survives the app being killed mid-answer. The transfers screen
+  /// turns these into the dialog rather than into a retry button, because
+  /// retrying with the same policy would fail the same way.
+  bool get needsConflictChoice =>
+      direction == TransferDirection.upload &&
+      state == TransferState.failed &&
+      failure?.kind == SmbFailureKind.alreadyExists;
 
   /// The item in [next], or `null` when that move is not legal.
   ///

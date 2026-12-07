@@ -193,7 +193,91 @@ enum ConflictPolicy {
   skip,
 
   /// Fail with [SmbFailureKind.alreadyExists] and let the caller ask.
-  fail,
+  fail;
+
+  /// The stable string stored in the database.
+  ///
+  /// A name rather than the enum index, for the reason given on
+  /// `TransferDirection.wireName`: an index is a promise about declaration
+  /// order that a later edit would quietly break. A queued upload outlives
+  /// the process, so the policy the user chose has to be stored.
+  String get wireName => switch (this) {
+    ConflictPolicy.overwrite => 'overwrite',
+    ConflictPolicy.keepBoth => 'keep_both',
+    ConflictPolicy.skip => 'skip',
+    ConflictPolicy.fail => 'fail',
+  };
+
+  /// Parses [value], or returns `null` when this build does not know it.
+  static ConflictPolicy? fromWire(String value) => switch (value) {
+    'overwrite' => ConflictPolicy.overwrite,
+    'keep_both' => ConflictPolicy.keepBoth,
+    'skip' => ConflictPolicy.skip,
+    'fail' => ConflictPolicy.fail,
+    _ => null,
+  };
+
+  /// Whether this policy settles the collision without asking the user.
+  ///
+  /// [ConflictPolicy.fail] is the only one that does not: it is how an
+  /// upload reports a collision back so the UI can offer the dialog section
+  /// 4.3 requires.
+  bool get isDecided => this != ConflictPolicy.fail;
+}
+
+/// What an `upload` did.
+///
+/// A class rather than a bare [SmbPath] because [ConflictPolicy.skip] and a
+/// clean write both end at the path that was asked for, and the caller has no
+/// other way to tell them apart -- section 4.3 requires that a skip be
+/// *reported* as one, not counted as a successful transfer of zero bytes.
+@immutable
+final class UploadReceipt {
+  /// Creates a receipt.
+  const new({required this.path, required this.skipped, this.replaced = false});
+
+  /// A receipt for bytes written to [path], over nothing.
+  const new written(SmbPath path) : this(path: path, skipped: false);
+
+  /// A receipt for bytes written to [path], over a file that was there.
+  const new replacedFile(SmbPath path)
+    : this(path: path, skipped: false, replaced: true);
+
+  /// A receipt for a file left alone at [path].
+  const new skipped(SmbPath path) : this(path: path, skipped: true);
+
+  /// Where the bytes went, or what was left alone.
+  final SmbPath path;
+
+  /// Whether the destination already existed and the policy was to leave it.
+  final bool skipped;
+
+  /// Whether a file at [path] was replaced.
+  ///
+  /// Only [ConflictPolicy.overwrite] permits it. Recorded because the
+  /// alternative is for the caller to guess from the policy, and a UI that
+  /// says "replaced" when nothing was there is simply wrong.
+  final bool replaced;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UploadReceipt &&
+      other.path == path &&
+      other.skipped == skipped &&
+      other.replaced == replaced;
+
+  @override
+  int get hashCode => Object.hash(path, skipped, replaced);
+
+  @override
+  String toString() {
+    final what = skipped
+        ? 'skipped'
+        : replaced
+        ? 'replaced'
+        : 'wrote';
+    return 'UploadReceipt($what ${path.display})';
+  }
 }
 
 /// How far "Test connection" got, and why it stopped.
@@ -321,9 +405,10 @@ abstract interface class SmbRepository {
   /// Copies the local file at [localPath] to [remote].
   ///
   /// Implementations upload to a hidden temporary name and rename into place,
-  /// per section 4.3. Returns the path actually written, which differs from
-  /// [remote] when [conflict] is [ConflictPolicy.keepBoth].
-  Future<Result<SmbPath>> upload(
+  /// per section 4.3. The receipt names the path actually written, which
+  /// differs from [remote] when [conflict] is [ConflictPolicy.keepBoth], and
+  /// says whether anything was written at all.
+  Future<Result<UploadReceipt>> upload(
     String localPath,
     SmbPath remote, {
     ConflictPolicy conflict = ConflictPolicy.fail,

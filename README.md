@@ -4,11 +4,11 @@ An SMB2/3 client for Android and iOS, built with Flutter. Browse network
 shares, transfer files, and play media in whatever player you already have --
 without your password ever leaving the app.
 
-> **Status: M2 (transfer queue and downloads) complete.** You can save
-> servers, browse shares, and download files through a persistent queue that
-> resumes, runs in an Android foreground service, and publishes into Downloads.
-> Uploads, file operations and playback are M3 and M4. Nothing has been run on
-> a physical device or on iOS -- see
+> **Status: M3 (uploads, conflict handling, file operations) complete.** You
+> can save servers, browse shares, download and upload files through one
+> persistent queue that resumes downloads and runs in an Android foreground
+> service, and create, rename and delete on the share. Playback is M4.
+> Nothing has been run on a physical device or on iOS -- see
 > [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). The per-milestone reports in
 > [docs/reports/](docs/reports/) say exactly what is done, what is measured,
 > and what is still unverified.
@@ -23,7 +23,15 @@ without your password ever leaving the app.
   goes away, runs in an Android foreground service so swiping the app away
   does not stop it, and checkpoints rather than losing its place when the
   platform takes the service back. Downloads land in the phone's Downloads
-  folder, or one you choose. Uploads are M3.
+  folder, or one you choose.
+- **Upload** from the file picker, from the system share sheet, or from any app
+  that hands over a `content://` URI -- through that same queue. A name that is
+  already taken stops the item and asks: replace, keep both, or skip, with
+  "apply to all"; the answer survives the app being killed. Uploads do not
+  resume, and
+  [ADR 0014](docs/decisions/0014-uploads-do-not-resume.md) says why.
+- **Change what is on the share**: create a folder, rename, and delete -- one
+  entry or a multi-selection, with a confirmation before anything goes.
 - **Stream** video and audio to VLC, MX Player or the system player through a
   loopback HTTP server that speaks RFC 9110 ranges. Seeking works; the file is
   never downloaded first; the player never sees your credentials.
@@ -78,9 +86,13 @@ with guest, authenticated and encryption-required shares, and a second on
 global setting, so one server cannot offer both.
 
 ```bash
-sudo systemctl start docker     # if it is not already running
 ./test_server/up.sh             # builds, seeds and starts both servers
 ```
+
+`up.sh` finds a container engine itself: a Docker daemon if one is running,
+otherwise a rootless Podman, starting `podman.socket` if it has to. Neither
+needs `sudo`. It stops anything already running before it reseeds, so running
+it twice is safe.
 
 `up.sh` also generates the dataset from section 10.3 of the spec: names with
 accents in both NFC and NFD, emoji, spaces, `#`, `%` and an illegal `?`; a
@@ -96,7 +108,10 @@ From the Android emulator the host is `10.0.2.2`, not `127.0.0.1`.
 ./test_server/down.sh --purge   # stop and delete the dataset
 ```
 
-Tests that need the server skip themselves cleanly when it is not running.
+Tests that need the server skip themselves cleanly when it is not running, and
+say how to start it. With it up, `flutter test` runs all 35 of them and skips
+nothing -- if you see "All tests skipped" with the matrix up, that is a bug,
+and `test/integration/matrix.dart` explains the one that used to cause it.
 
 ## Validating the SMB library
 
@@ -163,10 +178,13 @@ lib/
   platform/    Pigeon channels, and the app's own interfaces in front of them
   features/
     servers/   Saved servers: the form, the list, the connection test
-    browser/   Shares and directories, sorting, filtering, the listing cache
-    transfers/ The queue, its state machine, the download engine, the
-               background host, and where a finished file is published
-    transfers_ui/  The transfer screen, its rows, the app-bar indicator
+    browser/   Shares and directories, sorting, filtering, the listing cache,
+               multi-select, and create / rename / delete
+    transfers/ The queue, its state machine, the download and upload
+               engines, the background host, and where a finished file is
+               published
+    transfers_ui/  The transfer screen, its rows, the app-bar indicator, the
+               conflict dialog, and the two ways an upload starts
   l10n/        ARB files (en, it) and the generated localisations
 ```
 
@@ -180,6 +198,10 @@ Two rules worth knowing:
   lives in the foreground service's own Flutter engine, so feature code goes
   through `TransfersCoordinator` and cannot tell where it is. See
   [ADR 0011](docs/decisions/0011-transfer-background-host.md).
+- **No file bytes cross a platform channel.** Native code is given paths and
+  URIs and copies file-to-stream itself, in both directions. A `content://`
+  upload is copied into staging natively first, because there is no path to
+  read.
 
 ## Documentation
 

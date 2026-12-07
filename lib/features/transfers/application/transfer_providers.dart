@@ -12,6 +12,7 @@ import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
 import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
 import 'package:samba_go/features/transfers/data/transfer_repository.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
+import 'package:samba_go/features/transfers_ui/application/shared_files.dart';
 
 part 'transfer_providers.g.dart';
 
@@ -24,6 +25,13 @@ TransferRepository transferRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 DownloadDestinationResolver downloadDestinationResolver(Ref ref) =>
     DownloadDestinationResolver();
+
+/// Files arriving from the system share sheet, staged out of the cache.
+@Riverpod(keepAlive: true)
+Future<SharedFileIntake> sharedFileIntake(Ref ref) async => SharedFileIntake(
+  stagingDirectory:
+      await TransferRuntimeBuilder.defaultUploadStagingDirectory(),
+);
 
 /// The coordinator the UI commands transfers through.
 ///

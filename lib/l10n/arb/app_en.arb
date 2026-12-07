@@ -206,6 +206,113 @@
   "browserDownload": "Download",
   "browserDownloadFolderUnsupported": "Folders cannot be downloaded yet",
 
+  "browserSelect": "Select",
+  "browserSelectionTitle": "{count, plural, =1{1 selected} other{{count} selected}}",
+  "@browserSelectionTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserSelectAll": "Select all",
+  "browserSelectNone": "Clear selection",
+  "browserCancelSelection": "Done selecting",
+  "browserNewFolder": "New folder",
+  "browserNewFolderName": "Folder name",
+  "browserNewFolderCreate": "Create",
+  "browserNewFolderCreated": "Created “{name}”",
+  "@browserNewFolderCreated": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserRename": "Rename",
+  "browserRenameTo": "New name",
+  "browserRenameSave": "Rename",
+  "browserRenamed": "Renamed to “{name}”",
+  "@browserRenamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browserDelete": "Delete",
+  "browserDeleteConfirmTitle": "{count, plural, =1{Delete this item?} other{Delete {count} items?}}",
+  "@browserDeleteConfirmTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserDeleteConfirmBody": "This cannot be undone.",
+  "browserDeleteConfirmFolderBody": "A folder is deleted with everything inside it. This cannot be undone.",
+  "browserDeleteConfirm": "Delete",
+  "browserDeleted": "{count, plural, =1{Deleted 1 item} other{Deleted {count} items}}",
+  "@browserDeleted": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "browserDeletedPartly": "Deleted {done} of {total}",
+  "@browserDeletedPartly": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "browserDeleteNothing": "Nothing was deleted",
+  "browserNameEmpty": "Type a name",
+  "browserNameIllegal": "That name uses a character SMB does not allow",
+  "browserNameTaken": "Something with that name is already here",
+  "browserProperties": "Properties",
+  "browserPropertyName": "Name",
+  "browserPropertyKind": "Kind",
+  "browserPropertySize": "Size",
+  "browserPropertyModified": "Modified",
+  "browserPropertyCreated": "Created",
+  "browserPropertyPath": "Path",
+  "browserPropertyServer": "Server",
+  "browserPropertyAttributes": "Attributes",
+  "browserAttributeHidden": "Hidden",
+  "browserAttributeReadOnly": "Read-only",
+  "browserAttributeNone": "None",
+  "browserCopyPath": "Copy path",
+  "browserPathCopied": "Path copied",
+
+  "uploadHere": "Upload files here",
+  "uploadPick": "Choose files",
+  "uploadNothingPicked": "No files chosen",
+  "uploadQueued": "{count, plural, =1{1 file queued to upload} other{{count} files queued to upload}}",
+  "@uploadQueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "uploadUnreadable": "That file could not be read",
+  "uploadSharedQueued": "{count, plural, =1{1 shared file queued} other{{count} shared files queued}}",
+  "@uploadSharedQueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "uploadSharedNoDestination": "Open a folder first, then share the file again",
+
+  "conflictTitle": "“{name}” is already there",
+  "@conflictTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "conflictBody": "Choose what to do with it.",
+  "conflictOverwrite": "Replace",
+  "conflictOverwriteDetail": "The file on the server is replaced.",
+  "conflictKeepBoth": "Keep both",
+  "conflictKeepBothDetail": "Uploaded alongside, as “{name}”.",
+  "@conflictKeepBothDetail": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "conflictSkip": "Skip",
+  "conflictSkipDetail": "Nothing is uploaded and the file stays as it is.",
+  "conflictApplyToAll": "Do this for the rest too",
+  "conflictResolveAction": "Choose",
+  "conflictPending": "{count, plural, =1{1 upload needs an answer} other{{count} uploads need an answer}}",
+  "@conflictPending": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "conflictAppliedToAll": "{count, plural, =1{Applied to 1 upload} other{Applied to {count} uploads}}",
+  "@conflictAppliedToAll": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "transferDirectionUpload": "Upload",
+  "transferDirectionDownload": "Download",
+  "transferUploadSkipped": "Skipped; the file was already there",
+  "transferUploadKeptBoth": "Uploaded as “{name}”",
+  "@transferUploadKeptBoth": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+
   "transferChannelName": "File transfers",
   "transferChannelDescription": "Shows how far the current downloads have got. Dismissing it does not stop them.",
   "transferNotifyIdle": "No transfers running",

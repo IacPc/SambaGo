@@ -12,14 +12,17 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/smb/cancel_token.dart';
+import 'package:samba_go/smb/conflict_naming.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 import 'package:samba_go/smb/smb_failure.dart';
 import 'package:samba_go/smb/smb_path.dart';
+
 import 'package:samba_go/smb/smb_repository.dart';
 
 /// One file or directory held by a [FakeSmbRepository].
@@ -428,18 +431,73 @@ class FakeSmbRepository implements SmbRepository {
   }
 
   @override
-  Future<Result<SmbPath>> upload(
+  Future<Result<UploadReceipt>> upload(
     String localPath,
     SmbPath remote, {
     ConflictPolicy conflict = ConflictPolicy.fail,
     ProgressCallback? onProgress,
     CancelToken? cancel,
   }) async {
-    if (nodeAt(remote) != null && conflict == ConflictPolicy.fail) {
-      return Err(SmbFailure.of(SmbFailureKind.alreadyExists));
+    // The real local file, not a placeholder. `UploadWorker` compares what
+    // the server reports back against the size it sent, so a fake that
+    // invented the bytes would make that check pass by construction and
+    // prove nothing.
+    final source = File(localPath);
+    if (!source.existsSync()) {
+      return Err(
+        SmbFailure.of(
+          SmbFailureKind.notFound,
+          technicalDetail: 'the local file is gone',
+        ),
+      );
     }
-    addNode(remote.libraryPath, FakeNode.text('uploaded'));
-    return Ok(remote);
+    final bytes = await source.readAsBytes();
+
+    var destination = remote;
+    final existed = nodeAt(remote) != null;
+    if (existed) {
+      switch (conflict) {
+        case ConflictPolicy.fail:
+          return Err(SmbFailure.of(SmbFailureKind.alreadyExists));
+        case ConflictPolicy.skip:
+          return Ok(UploadReceipt.skipped(remote));
+        case ConflictPolicy.overwrite:
+          break;
+        case ConflictPolicy.keepBoth:
+          final free = _firstFreeName(remote);
+          if (free == null) {
+            return Err(SmbFailure.of(SmbFailureKind.alreadyExists));
+          }
+          destination = free;
+      }
+    }
+
+    if (cancel?.isCancelled ?? false) {
+      return Err(SmbFailure.of(SmbFailureKind.cancelled));
+    }
+
+    // Reported in two halves, so a test can see progress arrive rather than
+    // only a final total.
+    onProgress?.call(bytes.length ~/ 2, bytes.length);
+    onProgress?.call(bytes.length, bytes.length);
+    addNode(destination.libraryPath, FakeNode.file(bytes: bytes));
+    return Ok(
+      existed && destination.libraryPath == remote.libraryPath
+          ? UploadReceipt.replacedFile(destination)
+          : UploadReceipt.written(destination),
+    );
+  }
+
+  /// The first of `name (1).ext`, `name (2).ext`, ... that is free.
+  SmbPath? _firstFreeName(SmbPath remote) {
+    final parent = remote.parent ?? SmbPath.root;
+    for (final candidate in ConflictNaming.candidates(remote.name)) {
+      final child = parent.child(candidate);
+      if (child case Ok<SmbPath>(:final value)) {
+        if (nodeAt(value) == null) return value;
+      }
+    }
+    return null;
   }
 
   @override

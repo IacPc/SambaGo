@@ -13,6 +13,7 @@ import 'package:samba_go/features/transfers/application/transfer_messages.dart';
 import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 /// Could not start the foreground service.
 final class ForegroundServiceFailure extends Failure {
@@ -364,6 +365,39 @@ class TransferTaskHandler extends TaskHandler {
                 ? null
                 : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true),
           );
+        case TransferCommandKind.enqueueUpload:
+          final serverId = command.serverId;
+          final share = command.share;
+          final remotePath = command.remotePath;
+          final fileName = command.fileName;
+          final localTarget = command.localTarget;
+          if (serverId == null ||
+              share == null ||
+              remotePath == null ||
+              fileName == null ||
+              localTarget == null) {
+            _log.warning('an incomplete upload command was dropped');
+            return;
+          }
+          await queue.enqueueUpload(
+            serverId: serverId,
+            share: share,
+            remotePath: remotePath,
+            fileName: fileName,
+            localTarget: localTarget,
+            // Absent means the sender did not say, and the queue's own
+            // default -- ask rather than guess -- is the right answer.
+            conflict: command.conflict ?? ConflictPolicy.fail,
+            totalBytes: command.totalBytes,
+          );
+        case TransferCommandKind.resolveConflict:
+          final id = command.id;
+          final conflict = command.conflict;
+          if (id == null || conflict == null) {
+            _log.warning('an incomplete conflict answer was dropped');
+            return;
+          }
+          await queue.resolveConflict(id, conflict);
         case TransferCommandKind.pause:
           if (command.id != null) await queue.pause(command.id!);
         case TransferCommandKind.resume:

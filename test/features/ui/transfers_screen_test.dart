@@ -31,6 +31,7 @@ import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_failure.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
+import '../../support/platform_stubs.dart';
 import 'harness.dart' show FakeServerRepository;
 
 void main() {
@@ -98,6 +99,7 @@ void main() {
           repository: transfers,
           sessions: _NoSessions(),
           partDirectory: parts,
+          uploadSource: stubUploadSource(parts),
           destination: _NowhereDestination.new,
           connectivity: _AlwaysOnline(),
         ),

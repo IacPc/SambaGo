@@ -25,7 +25,13 @@ mixin _$TransferItem {
  int? get totalBytes;/// The remote file's last-modified time, used to validate a resume.
  DateTime? get remoteModified;/// Why the item failed, when it did.
  SmbFailure? get failure; DateTime? get startedAt; DateTime? get finishedAt; int get bytesDone; TransferState get state;/// The user's ordering within the queue; lower runs first.
- int get queuePosition;
+ int get queuePosition;/// What to do if an upload's destination already exists.
+///
+/// Stored rather than passed in at run time, because the user answers
+/// the conflict dialog once and the upload it applies to may not start
+/// for minutes -- and may outlive the process. Unused by downloads,
+/// which keep both by construction (ADR 0012).
+ ConflictPolicy get conflict;
 /// Create a copy of TransferItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -37,20 +43,20 @@ $TransferItemCopyWith<TransferItem> get copyWith => _$TransferItemCopyWithImpl<T
 @override
 bool operator ==(Object other) {
   final _this = this as TransferItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransferItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.serverId, _this.serverId) || other.serverId == _this.serverId)&&(identical(other.share, _this.share) || other.share == _this.share)&&(identical(other.remotePath, _this.remotePath) || other.remotePath == _this.remotePath)&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.localTarget, _this.localTarget) || other.localTarget == _this.localTarget)&&(identical(other.totalBytes, _this.totalBytes) || other.totalBytes == _this.totalBytes)&&(identical(other.remoteModified, _this.remoteModified) || other.remoteModified == _this.remoteModified)&&(identical(other.failure, _this.failure) || other.failure == _this.failure)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.finishedAt, _this.finishedAt) || other.finishedAt == _this.finishedAt)&&(identical(other.bytesDone, _this.bytesDone) || other.bytesDone == _this.bytesDone)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.queuePosition, _this.queuePosition) || other.queuePosition == _this.queuePosition));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransferItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.serverId, _this.serverId) || other.serverId == _this.serverId)&&(identical(other.share, _this.share) || other.share == _this.share)&&(identical(other.remotePath, _this.remotePath) || other.remotePath == _this.remotePath)&&(identical(other.fileName, _this.fileName) || other.fileName == _this.fileName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.localTarget, _this.localTarget) || other.localTarget == _this.localTarget)&&(identical(other.totalBytes, _this.totalBytes) || other.totalBytes == _this.totalBytes)&&(identical(other.remoteModified, _this.remoteModified) || other.remoteModified == _this.remoteModified)&&(identical(other.failure, _this.failure) || other.failure == _this.failure)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.finishedAt, _this.finishedAt) || other.finishedAt == _this.finishedAt)&&(identical(other.bytesDone, _this.bytesDone) || other.bytesDone == _this.bytesDone)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.queuePosition, _this.queuePosition) || other.queuePosition == _this.queuePosition)&&(identical(other.conflict, _this.conflict) || other.conflict == _this.conflict));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TransferItem;
-  return Object.hash(runtimeType,_this.id,_this.direction,_this.serverId,_this.share,_this.remotePath,_this.fileName,_this.createdAt,_this.localTarget,_this.totalBytes,_this.remoteModified,_this.failure,_this.startedAt,_this.finishedAt,_this.bytesDone,_this.state,_this.queuePosition);
+  return Object.hash(runtimeType,_this.id,_this.direction,_this.serverId,_this.share,_this.remotePath,_this.fileName,_this.createdAt,_this.localTarget,_this.totalBytes,_this.remoteModified,_this.failure,_this.startedAt,_this.finishedAt,_this.bytesDone,_this.state,_this.queuePosition,_this.conflict);
 }
 
 @override
 String toString() {
   final _this = this as TransferItem;
-  return 'TransferItem(id: ${_this.id}, direction: ${_this.direction}, serverId: ${_this.serverId}, share: ${_this.share}, remotePath: ${_this.remotePath}, fileName: ${_this.fileName}, createdAt: ${_this.createdAt}, localTarget: ${_this.localTarget}, totalBytes: ${_this.totalBytes}, remoteModified: ${_this.remoteModified}, failure: ${_this.failure}, startedAt: ${_this.startedAt}, finishedAt: ${_this.finishedAt}, bytesDone: ${_this.bytesDone}, state: ${_this.state}, queuePosition: ${_this.queuePosition})';
+  return 'TransferItem(id: ${_this.id}, direction: ${_this.direction}, serverId: ${_this.serverId}, share: ${_this.share}, remotePath: ${_this.remotePath}, fileName: ${_this.fileName}, createdAt: ${_this.createdAt}, localTarget: ${_this.localTarget}, totalBytes: ${_this.totalBytes}, remoteModified: ${_this.remoteModified}, failure: ${_this.failure}, startedAt: ${_this.startedAt}, finishedAt: ${_this.finishedAt}, bytesDone: ${_this.bytesDone}, state: ${_this.state}, queuePosition: ${_this.queuePosition}, conflict: ${_this.conflict})';
 }
 
 
@@ -61,7 +67,7 @@ abstract mixin class $TransferItemCopyWith<$Res>  {
   factory $TransferItemCopyWith(TransferItem value, $Res Function(TransferItem) _then) = _$TransferItemCopyWithImpl;
 @useResult
 $Res call({
- String id, TransferDirection direction, String serverId, String share, String remotePath, String fileName, DateTime createdAt, String? localTarget, int? totalBytes, DateTime? remoteModified, SmbFailure? failure, DateTime? startedAt, DateTime? finishedAt, int bytesDone, TransferState state, int queuePosition
+ String id, TransferDirection direction, String serverId, String share, String remotePath, String fileName, DateTime createdAt, String? localTarget, int? totalBytes, DateTime? remoteModified, SmbFailure? failure, DateTime? startedAt, DateTime? finishedAt, int bytesDone, TransferState state, int queuePosition, ConflictPolicy conflict
 });
 
 
@@ -78,7 +84,7 @@ class _$TransferItemCopyWithImpl<$Res>
 
 /// Create a copy of TransferItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? direction = null,Object? serverId = null,Object? share = null,Object? remotePath = null,Object? fileName = null,Object? createdAt = null,Object? localTarget = freezed,Object? totalBytes = freezed,Object? remoteModified = freezed,Object? failure = freezed,Object? startedAt = freezed,Object? finishedAt = freezed,Object? bytesDone = null,Object? state = null,Object? queuePosition = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? direction = null,Object? serverId = null,Object? share = null,Object? remotePath = null,Object? fileName = null,Object? createdAt = null,Object? localTarget = freezed,Object? totalBytes = freezed,Object? remoteModified = freezed,Object? failure = freezed,Object? startedAt = freezed,Object? finishedAt = freezed,Object? bytesDone = null,Object? state = null,Object? queuePosition = null,Object? conflict = null,}) {
   return _then(TransferItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
@@ -96,7 +102,8 @@ as DateTime?,finishedAt: freezed == finishedAt ? _self.finishedAt : finishedAt /
 as DateTime?,bytesDone: null == bytesDone ? _self.bytesDone : bytesDone // ignore: cast_nullable_to_non_nullable
 as int,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as TransferState,queuePosition: null == queuePosition ? _self.queuePosition : queuePosition // ignore: cast_nullable_to_non_nullable
-as int,
+as int,conflict: null == conflict ? _self.conflict : conflict // ignore: cast_nullable_to_non_nullable
+as ConflictPolicy,
   ));
 }
 
@@ -181,10 +188,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition,  ConflictPolicy conflict)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransferItem() when $default != null:
-return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition);case _:
+return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition,_that.conflict);case _:
   return orElse();
 
 }
@@ -202,10 +209,10 @@ return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remote
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition,  ConflictPolicy conflict)  $default,) {final _that = this;
 switch (_that) {
 case _TransferItem():
-return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition);case _:
+return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition,_that.conflict);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -222,10 +229,10 @@ return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remote
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  TransferDirection direction,  String serverId,  String share,  String remotePath,  String fileName,  DateTime createdAt,  String? localTarget,  int? totalBytes,  DateTime? remoteModified,  SmbFailure? failure,  DateTime? startedAt,  DateTime? finishedAt,  int bytesDone,  TransferState state,  int queuePosition,  ConflictPolicy conflict)?  $default,) {final _that = this;
 switch (_that) {
 case _TransferItem() when $default != null:
-return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition);case _:
+return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remotePath,_that.fileName,_that.createdAt,_that.localTarget,_that.totalBytes,_that.remoteModified,_that.failure,_that.startedAt,_that.finishedAt,_that.bytesDone,_that.state,_that.queuePosition,_that.conflict);case _:
   return null;
 
 }
@@ -237,7 +244,7 @@ return $default(_that.id,_that.direction,_that.serverId,_that.share,_that.remote
 
 
 class _TransferItem extends TransferItem {
-  const _TransferItem({required this.id, required this.direction, required this.serverId, required this.share, required this.remotePath, required this.fileName, required this.createdAt, this.localTarget, this.totalBytes, this.remoteModified, this.failure, this.startedAt, this.finishedAt, this.bytesDone = 0, this.state = TransferState.queued, this.queuePosition = 0}): super._();
+  const _TransferItem({required this.id, required this.direction, required this.serverId, required this.share, required this.remotePath, required this.fileName, required this.createdAt, this.localTarget, this.totalBytes, this.remoteModified, this.failure, this.startedAt, this.finishedAt, this.bytesDone = 0, this.state = TransferState.queued, this.queuePosition = 0, this.conflict = ConflictPolicy.fail}): super._();
   
 
 @override final  String id;
@@ -266,6 +273,13 @@ class _TransferItem extends TransferItem {
 @override@JsonKey() final  TransferState state;
 /// The user's ordering within the queue; lower runs first.
 @override@JsonKey() final  int queuePosition;
+/// What to do if an upload's destination already exists.
+///
+/// Stored rather than passed in at run time, because the user answers
+/// the conflict dialog once and the upload it applies to may not start
+/// for minutes -- and may outlive the process. Unused by downloads,
+/// which keep both by construction (ADR 0012).
+@override@JsonKey() final  ConflictPolicy conflict;
 
 /// Create a copy of TransferItem
 /// with the given fields replaced by the non-null parameter values.
@@ -277,18 +291,18 @@ _$TransferItemCopyWith<_TransferItem> get copyWith => __$TransferItemCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransferItem&&(identical(other.id, id) || other.id == id)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.share, share) || other.share == share)&&(identical(other.remotePath, remotePath) || other.remotePath == remotePath)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.localTarget, localTarget) || other.localTarget == localTarget)&&(identical(other.totalBytes, totalBytes) || other.totalBytes == totalBytes)&&(identical(other.remoteModified, remoteModified) || other.remoteModified == remoteModified)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.finishedAt, finishedAt) || other.finishedAt == finishedAt)&&(identical(other.bytesDone, bytesDone) || other.bytesDone == bytesDone)&&(identical(other.state, state) || other.state == state)&&(identical(other.queuePosition, queuePosition) || other.queuePosition == queuePosition));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransferItem&&(identical(other.id, id) || other.id == id)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.share, share) || other.share == share)&&(identical(other.remotePath, remotePath) || other.remotePath == remotePath)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.localTarget, localTarget) || other.localTarget == localTarget)&&(identical(other.totalBytes, totalBytes) || other.totalBytes == totalBytes)&&(identical(other.remoteModified, remoteModified) || other.remoteModified == remoteModified)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.finishedAt, finishedAt) || other.finishedAt == finishedAt)&&(identical(other.bytesDone, bytesDone) || other.bytesDone == bytesDone)&&(identical(other.state, state) || other.state == state)&&(identical(other.queuePosition, queuePosition) || other.queuePosition == queuePosition)&&(identical(other.conflict, conflict) || other.conflict == conflict));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,direction,serverId,share,remotePath,fileName,createdAt,localTarget,totalBytes,remoteModified,failure,startedAt,finishedAt,bytesDone,state,queuePosition);
+    return Object.hash(runtimeType,id,direction,serverId,share,remotePath,fileName,createdAt,localTarget,totalBytes,remoteModified,failure,startedAt,finishedAt,bytesDone,state,queuePosition,conflict);
 }
 
 @override
 String toString() {
-    return 'TransferItem(id: $id, direction: $direction, serverId: $serverId, share: $share, remotePath: $remotePath, fileName: $fileName, createdAt: $createdAt, localTarget: $localTarget, totalBytes: $totalBytes, remoteModified: $remoteModified, failure: $failure, startedAt: $startedAt, finishedAt: $finishedAt, bytesDone: $bytesDone, state: $state, queuePosition: $queuePosition)';
+    return 'TransferItem(id: $id, direction: $direction, serverId: $serverId, share: $share, remotePath: $remotePath, fileName: $fileName, createdAt: $createdAt, localTarget: $localTarget, totalBytes: $totalBytes, remoteModified: $remoteModified, failure: $failure, startedAt: $startedAt, finishedAt: $finishedAt, bytesDone: $bytesDone, state: $state, queuePosition: $queuePosition, conflict: $conflict)';
 }
 
 
@@ -299,7 +313,7 @@ abstract mixin class _$TransferItemCopyWith<$Res> implements $TransferItemCopyWi
   factory _$TransferItemCopyWith(_TransferItem value, $Res Function(_TransferItem) _then) = __$TransferItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, TransferDirection direction, String serverId, String share, String remotePath, String fileName, DateTime createdAt, String? localTarget, int? totalBytes, DateTime? remoteModified, SmbFailure? failure, DateTime? startedAt, DateTime? finishedAt, int bytesDone, TransferState state, int queuePosition
+ String id, TransferDirection direction, String serverId, String share, String remotePath, String fileName, DateTime createdAt, String? localTarget, int? totalBytes, DateTime? remoteModified, SmbFailure? failure, DateTime? startedAt, DateTime? finishedAt, int bytesDone, TransferState state, int queuePosition, ConflictPolicy conflict
 });
 
 
@@ -316,7 +330,7 @@ class __$TransferItemCopyWithImpl<$Res>
 
 /// Create a copy of TransferItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? direction = null,Object? serverId = null,Object? share = null,Object? remotePath = null,Object? fileName = null,Object? createdAt = null,Object? localTarget = freezed,Object? totalBytes = freezed,Object? remoteModified = freezed,Object? failure = freezed,Object? startedAt = freezed,Object? finishedAt = freezed,Object? bytesDone = null,Object? state = null,Object? queuePosition = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? direction = null,Object? serverId = null,Object? share = null,Object? remotePath = null,Object? fileName = null,Object? createdAt = null,Object? localTarget = freezed,Object? totalBytes = freezed,Object? remoteModified = freezed,Object? failure = freezed,Object? startedAt = freezed,Object? finishedAt = freezed,Object? bytesDone = null,Object? state = null,Object? queuePosition = null,Object? conflict = null,}) {
   return _then(_TransferItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
@@ -334,7 +348,8 @@ as DateTime?,finishedAt: freezed == finishedAt ? _self.finishedAt : finishedAt /
 as DateTime?,bytesDone: null == bytesDone ? _self.bytesDone : bytesDone // ignore: cast_nullable_to_non_nullable
 as int,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as TransferState,queuePosition: null == queuePosition ? _self.queuePosition : queuePosition // ignore: cast_nullable_to_non_nullable
-as int,
+as int,conflict: null == conflict ? _self.conflict : conflict // ignore: cast_nullable_to_non_nullable
+as ConflictPolicy,
   ));
 }
 
