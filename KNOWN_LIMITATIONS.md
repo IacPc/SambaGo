@@ -334,6 +334,23 @@ obvious lever and is deliberately not taken in M4, since ADR 0005 records that
 this project already ships a *misaligned* armeabi-v7a libsmb2 and the ABI's
 future needs deciding on its own terms.
 
+### HEIC decoding is the platform's, and is not verified
+
+Section 4.4.3 asks the viewer to "decode HEIC where the platform supports
+it". `heic`, `heif` and `avif` are in the MIME map and the viewer hands the
+file to `Image.file`, so whether they decode is entirely Flutter's and the
+platform's business -- Android has supported HEIC since API 28, and iOS
+natively.
+
+Not verified here, and not easily verifiable here: a Linux test host's Skia
+build need not match a phone's. What *is* certain is the failure mode: the
+viewer shows "This image could not be loaded" with a retry, rather than a
+black page, because `errorBuilder` is wired. A format the platform cannot
+decode is a visible, explained failure and not a silent one.
+
+Owed: open a HEIC taken on an iPhone, from a share, on a physical Android
+device.
+
 ### Cache eviction depends on access times the platform may not keep
 
 The media cache evicts least-recently-*used* first, which needs the filesystem
