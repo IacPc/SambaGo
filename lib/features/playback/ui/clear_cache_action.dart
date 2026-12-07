@@ -1,21 +1,26 @@
 /// Section 4.4.3's "Clear cache", on the home screen's overflow menu.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:samba_go/app/router.dart';
 import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/features/playback/application/playback_providers.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
-/// Empties the media cache and says how much it freed.
+/// The home screen's overflow menu: settings, and clearing the cache.
 ///
-/// Section 4.4.3 asks for this "in settings". There is no settings screen
-/// until M5, so it lives on the home screen's overflow menu rather than
-/// waiting for one: a cache with a 500 MB cap and no way to empty it is a
-/// user-visible gap, while the menu it eventually moves to is not.
+/// "Clear cache" is here rather than in the settings screen even now that one
+/// exists. Section 4.4.3 puts it "in settings", and the *size* of the cache is
+/// there; emptying it is an action rather than a preference, and it belongs
+/// one tap from the list the user is looking at when they notice the phone is
+/// full.
 ///
-/// No confirmation. Nothing is lost that the server does not still hold, and
-/// a dialog guarding a reversible action trains people to dismiss dialogs.
+/// No confirmation on it. Nothing is lost that the server does not still hold,
+/// and a dialog guarding a reversible action trains people to dismiss dialogs.
 class ClearCacheMenuItem extends ConsumerWidget {
   /// Creates the menu entry.
   const new({super.key});
@@ -27,6 +32,10 @@ class ClearCacheMenuItem extends ConsumerWidget {
       icon: const Icon(Icons.more_vert),
       tooltip: l10n.actionMore,
       itemBuilder: (context) => [
+        PopupMenuItem(
+          onTap: () => unawaited(context.push(Routes.settings)),
+          child: Text(l10n.settingsOpen),
+        ),
         PopupMenuItem(
           onTap: () => clearMediaCache(context: context, ref: ref),
           child: Text(l10n.cacheClear),

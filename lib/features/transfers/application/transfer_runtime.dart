@@ -10,6 +10,7 @@ import 'package:samba_go/core/credential_store.dart';
 import 'package:samba_go/core/db/app_database.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/servers/data/server_repository.dart';
+import 'package:samba_go/features/settings/application/settings_store.dart';
 import 'package:samba_go/features/transfers/application/destination_resolver.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
@@ -80,8 +81,17 @@ abstract final class TransferRuntimeBuilder {
     Directory? partDirectory,
     Directory? uploadStagingDirectory,
     UploadSource? uploadSource,
-    int concurrency = TransferQueue.defaultConcurrency,
+    SettingsStore? settings,
+    int? concurrency,
   }) async {
+    // Read from `shared_preferences`, not passed in from the UI: section
+    // 3.3's service isolate builds its own runtime and has no access to the
+    // UI's providers. This is the reason `SettingsStore` lives in preferences
+    // rather than in the database (it has no database when this runs).
+    final chosen =
+        concurrency ??
+        (await (settings ?? SettingsStore()).read()).transferConcurrency;
+
     final ownsDatabase = database == null;
     final db = database ?? AppDatabase.open();
     final store = credentials ?? SecureCredentialStore();
@@ -111,10 +121,10 @@ abstract final class TransferRuntimeBuilder {
       // destination that defers to it.
       destination: () => _DeferredDestination(destinations.resolve()),
       uploadSource: uploads,
-      concurrency: concurrency,
+      concurrency: chosen,
     );
 
-    _log.fine('assembled a transfer runtime (concurrency $concurrency)');
+    _log.fine('assembled a transfer runtime (concurrency $chosen)');
     return TransferRuntime(
       queue: queue,
       repository: transfers,

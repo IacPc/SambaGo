@@ -9,6 +9,7 @@ import 'package:samba_go/features/browser/ui/browser_screen.dart';
 import 'package:samba_go/features/browser/ui/shares_screen.dart';
 import 'package:samba_go/features/servers/ui/server_form_screen.dart';
 import 'package:samba_go/features/servers/ui/servers_screen.dart';
+import 'package:samba_go/features/settings/ui/settings_screen.dart';
 import 'package:samba_go/features/transfers_ui/ui/transfers_screen.dart';
 import 'package:samba_go/smb/smb_path.dart';
 
@@ -30,6 +31,9 @@ abstract final class Routes {
   /// into the service's engine -- so `router_test.dart` asserts the two
   /// agree instead.
   static const transfers = '/transfers';
+
+  /// Section 8's settings.
+  static const settings = '/settings';
 
   /// The form for an existing server, by id.
   static String editServer(String id) => '/servers/$id';
@@ -78,6 +82,10 @@ GoRouter router(Ref ref) => GoRouter(
           // notification, which launches the app at this path.
           path: 'transfers',
           builder: (context, state) => const TransfersScreen(),
+        ),
+        GoRoute(
+          path: 'settings',
+          builder: (context, state) => const SettingsScreen(),
         ),
         GoRoute(
           path: 'servers/:id',

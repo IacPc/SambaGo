@@ -1093,4 +1093,150 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get actionMore => 'More';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsOpen => 'Settings';
+
+  @override
+  String get settingsPlayback => 'Playback';
+
+  @override
+  String get settingsDefaultOpenAction => 'Play videos in';
+
+  @override
+  String get settingsOpenExternal => 'The player I choose';
+
+  @override
+  String get settingsOpenExternalDetail =>
+      'Hands the file to VLC, MX Player or whatever opens it';
+
+  @override
+  String get settingsOpenInApp => 'SambaGo';
+
+  @override
+  String get settingsOpenInAppDetail =>
+      'Plays MKV, HEVC and AC-3 that other players may refuse';
+
+  @override
+  String get settingsBrowsing => 'Browsing';
+
+  @override
+  String get settingsShowHidden => 'Show hidden files';
+
+  @override
+  String get settingsShowHiddenDetail =>
+      'Files and folders the server marks hidden';
+
+  @override
+  String get settingsThumbnails => 'Thumbnails';
+
+  @override
+  String get settingsThumbnailsOff => 'Off';
+
+  @override
+  String get settingsThumbnailsUnmetered => 'Only on Wi-Fi';
+
+  @override
+  String get settingsThumbnailsAlways => 'Always';
+
+  @override
+  String get settingsThumbnailsMeteredWarning =>
+      'Fetching thumbnails on mobile data can be expensive.';
+
+  @override
+  String get settingsStorage => 'Storage';
+
+  @override
+  String get settingsCacheSize => 'Cache size';
+
+  @override
+  String settingsCacheInUse(String used, String cap) {
+    return '$used of $cap in use';
+  }
+
+  @override
+  String get settingsTransfers => 'Transfers';
+
+  @override
+  String get settingsConcurrency => 'Transfers at once';
+
+  @override
+  String get settingsConcurrencyDetail =>
+      'More is not always faster: most NAS boxes slow down past two.';
+
+  @override
+  String get settingsSmb => 'SMB';
+
+  @override
+  String get settingsSigning => 'Require signing';
+
+  @override
+  String get settingsSigningDetail =>
+      'Refuses a server that will not sign the session';
+
+  @override
+  String get settingsEncryption => 'Prefer encryption';
+
+  @override
+  String get settingsEncryptionDetail =>
+      'Asks for an encrypted session when the server offers one';
+
+  @override
+  String get settingsDiagnostics => 'Diagnostics';
+
+  @override
+  String get settingsVerboseLogging => 'Verbose logging';
+
+  @override
+  String get settingsVerboseLoggingDetail =>
+      'Traces SMB and HTTP. Slower, and only useful for a bug report.';
+
+  @override
+  String get settingsExportDiagnostics => 'Export diagnostics';
+
+  @override
+  String get settingsExportDiagnosticsDetail =>
+      'A redacted log, for a bug report. Never contains a password.';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsLicenses => 'Open-source licences';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsReset => 'Restore defaults';
+
+  @override
+  String get settingsResetConfirm => 'Restore every setting to its default?';
+
+  @override
+  String get settingsResetDone => 'Settings restored';
+
+  @override
+  String get settingsApplyOnNextTransfer => 'Takes effect on the next transfer';
+
+  @override
+  String get diagnosticsExported => 'Diagnostics exported';
+
+  @override
+  String get diagnosticsExportFailed => 'The diagnostics could not be written';
+
+  @override
+  String get diagnosticsEmpty => 'There is nothing logged yet';
+
+  @override
+  String get diagnosticsRedactedNotice =>
+      'Passwords, tokens and hostnames are removed.';
+
+  @override
+  String get errorGeneric => 'Something went wrong';
 }

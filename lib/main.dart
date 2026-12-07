@@ -13,9 +13,6 @@ import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/core/licenses.dart';
 import 'package:samba_go/core/logging.dart';
 
-/// The process-wide log, installed before any other code runs.
-final AppLog appLog = AppLog();
-
 void main() {
   // Redaction is installed first so that nothing logged during start-up can
   // leak a credential before the filter is in place (section 5).

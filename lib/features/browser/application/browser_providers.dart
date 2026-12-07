@@ -1,6 +1,8 @@
 /// State for the share list and the directory browser.
 library;
 
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/core/result.dart';
@@ -8,6 +10,7 @@ import 'package:samba_go/features/browser/application/browse_location.dart';
 import 'package:samba_go/features/browser/data/listing_cache.dart';
 import 'package:samba_go/features/browser/domain/entry_view.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
+import 'package:samba_go/features/settings/application/settings_controller.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 
 part 'browser_providers.g.dart';
@@ -109,7 +112,14 @@ Future<Result<List<SmbEntry>>> directoryListing(
 @Riverpod(keepAlive: true)
 class EntryViewOptionsController extends _$EntryViewOptionsController {
   @override
-  EntryViewOptions build() => const EntryViewOptions();
+  EntryViewOptions build() {
+    // `showHidden` is the one option here that is also a *setting* (section
+    // 8), so it is seeded from the store and written back. The rest are
+    // session state by design: a sort order or a filter is not something a
+    // user expects to find in a settings screen.
+    final settings = ref.watch(settingsControllerProvider).value;
+    return EntryViewOptions(showHidden: settings?.showHiddenFiles ?? false);
+  }
 
   /// Sorts by [field], flipping the direction when it is already the field.
   ///
@@ -122,7 +132,16 @@ class EntryViewOptionsController extends _$EntryViewOptionsController {
   }
 
   /// Shows or hides entries the server marked hidden.
-  void setShowHidden(bool value) => state = state.copyWith(showHidden: value);
+  ///
+  /// Persisted, because it is a setting. The state is set here as well as
+  /// written, so the list updates on the same frame as the switch rather than
+  /// waiting for the store and the rebuild.
+  void setShowHidden(bool value) {
+    state = state.copyWith(showHidden: value);
+    unawaited(
+      ref.read(settingsControllerProvider.notifier).setShowHiddenFiles(value),
+    );
+  }
 
   /// Sets the name filter; empty clears it.
   void setFilter(String value) => state = state.copyWith(filter: value);

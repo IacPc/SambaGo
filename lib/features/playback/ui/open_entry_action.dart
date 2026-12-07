@@ -20,6 +20,8 @@ import 'package:samba_go/features/playback/domain/playback_target.dart';
 import 'package:samba_go/features/playback/ui/image_viewer_screen.dart';
 import 'package:samba_go/features/playback/ui/player_screen.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
+import 'package:samba_go/features/settings/application/settings_controller.dart';
+import 'package:samba_go/features/settings/domain/app_settings.dart';
 import 'package:samba_go/features/shared/failure_messages.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_entry.dart';
@@ -110,6 +112,10 @@ Future<void> openEntry({
 }
 
 /// Streams a video or audio file to a player.
+///
+/// Which player depends on the setting section 8 calls "default open action".
+/// `withChooser` always means the external chooser, because that menu item
+/// says so; the in-app player is reachable from the row menu too.
 Future<void> _stream({
   required BuildContext context,
   required WidgetRef ref,
@@ -139,6 +145,26 @@ Future<void> _stream({
         SnackBar(content: Text(FailureMessages.of(l10n, failure).title)),
       );
     case Ok(value: final target):
+      final preferInApp =
+          !withChooser &&
+          ref.read(settingsControllerProvider).value?.defaultOpenAction ==
+              DefaultOpenAction.inApp;
+      if (preferInApp) {
+        if (!context.mounted) {
+          await session.stop();
+          return;
+        }
+        await _playInApp(
+          context: context,
+          ref: ref,
+          location: location,
+          path: access.path,
+          target: target,
+          session: session,
+        );
+        return;
+      }
+
       final launcher = ref.read(playerLauncherProvider);
       final result = withChooser
           ? await launcher.openWithChooser(target)

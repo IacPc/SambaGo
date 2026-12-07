@@ -36,6 +36,15 @@ const Map<String, List<String>> nativeLicenseAssets = <String, List<String>>{
     'libsmb2',
     'OpenSSL (libcrypto)',
   ],
+  // media_kit's own package is MIT and ships no text for the libraries it
+  // bundles -- the same gap dart_smb2's NOTICE warns about. Section 3.5
+  // requires the check be made for every native binary shipped, and it was:
+  // the configure string read out of the shipped `libmpv.so` says
+  // `--disable-gpl --enable-version3`, so LGPLv3 applies and the GPLv3 text
+  // it incorporates by reference is needed too.
+  'assets/licenses/LICENCE-LGPL-3.0.txt': <String>['libmpv', 'FFmpeg'],
+  'assets/licenses/LICENCE-GPL-3.0.txt': <String>['libmpv', 'FFmpeg'],
+  'assets/licenses/NOTICE-media_kit.txt': <String>['libmpv', 'FFmpeg'],
 };
 
 /// Adds the bundled native libraries' licences to Flutter's licence registry,

@@ -14,6 +14,7 @@ import 'package:samba_go/features/playback/application/player_backend.dart';
 import 'package:samba_go/features/playback/application/resume_positions.dart';
 import 'package:samba_go/features/playback/application/streaming_host.dart';
 import 'package:samba_go/features/playback/application/streaming_session.dart';
+import 'package:samba_go/features/settings/application/settings_controller.dart';
 
 part 'playback_providers.g.dart';
 
@@ -34,8 +35,12 @@ ResumePositions resumePositions(Ref ref) =>
 @Riverpod(keepAlive: true)
 Future<MediaCache> mediaCache(Ref ref) async {
   final base = await getApplicationCacheDirectory();
+  // Watched, not read: changing the cap in settings has to take effect
+  // without a restart, and section 4.4.3 calls the cap "configurable".
+  final settings = await ref.watch(settingsControllerProvider.future);
   return MediaCache(
     directory: Directory(p.join(base.path, mediaCacheSubdirectory)),
+    maxBytes: settings.cacheSizeBytes,
   );
 }
 

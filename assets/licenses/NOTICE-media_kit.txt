@@ -1,0 +1,57 @@
+Notice for the native libraries bundled by media_kit
+====================================================
+
+SambaGo's in-app player is media_kit, which is MIT-licensed Dart. The native
+libraries it bundles are not:
+
+  libmpv        LGPL-2.1-or-later  (built with --enable-lgpl)
+  FFmpeg        LGPL-2.1-or-later  (built with --disable-gpl --enable-version3,
+                                    which makes the effective licence LGPLv3)
+
+media_kit's own package ships only its MIT licence and no text for these, so
+the texts are shipped by this application instead. They are:
+
+  LICENCE-LGPL-3.0.txt   the GNU Lesser General Public License, version 3
+  LICENCE-GPL-3.0.txt    the GNU General Public License, version 3, which
+                         LGPLv3 incorporates by reference
+
+How the licence was determined
+------------------------------
+
+Not by citation. The configure string embedded in the shipped binary was read
+out of a real release APK:
+
+    unzip -p app-release.apk lib/arm64-v8a/libmpv.so | strings | grep enable
+
+which reports `--disable-gpl` and `--enable-version3`. There is no
+`--enable-gpl` and no `--enable-nonfree`. So the build is LGPL, not GPL, and
+version 3 of the LGPL applies.
+
+This matters: a GPL build of FFmpeg would make SambaGo itself GPL, and an
+`--enable-nonfree` build could not be distributed at all.
+
+How the LGPL's conditions are met
+---------------------------------
+
+LGPLv3 section 4 allows a "Combined Work" under terms of our choosing if the
+user can relink it against a modified version of the library.
+
+  * `libmpv.so` is a separate shared object inside the APK, loaded at runtime
+    by `media_kit`. It is not statically linked into the app.
+  * Replacing it is a matter of replacing that `.so` in the archive; nothing
+    in the app's own code is bound to a particular build of it.
+
+The corresponding source for the exact builds shipped here is published by
+media_kit at <https://github.com/media-kit/media-kit> and the build scripts
+that produced them at <https://github.com/media-kit/libmpv-android-audio-build>
+and <https://github.com/media-kit/libmpv-android-video-build>.
+
+Verified
+--------
+
+16 KB page alignment, from a real release APK (see
+docs/decisions/0019-media-kit-for-the-in-app-player.md):
+
+    lib/arm64-v8a/libmpv.so        0x4000  PASS
+    lib/armeabi-v7a/libmpv.so      0x4000  PASS
+    lib/x86_64/libmpv.so           0x4000  PASS

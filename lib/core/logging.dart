@@ -250,4 +250,32 @@ class AppLog {
 
   /// Renders the buffer as the body of a diagnostics export.
   String exportAsText() => _buffer.map((r) => r.toString()).join('\n');
+
+  /// How many records the buffer holds.
+  ///
+  /// So that "Export diagnostics" can say there is nothing to export rather
+  /// than writing an empty file and calling it a success.
+  int get recordCount => _buffer.length;
+
+  /// Changes the verbosity without reinstalling the listener.
+  ///
+  /// Section 5 asks for "a debug-only verbose SMB/HTTP trace", which the user
+  /// turns on in settings; reinstalling would drop the buffer, and the records
+  /// from just before the user went looking are the interesting ones.
+  void setVerbosity(LogVerbosity verbosity) {
+    Logger.root.level = verbosity.level;
+  }
 }
+
+/// The process-wide log.
+///
+/// A top-level final rather than a provider, because `install` has to run as
+/// the very first statement in `main` -- before `WidgetsFlutterBinding`, so
+/// that nothing logged during start-up can leak a credential before the
+/// redaction filter is in place (section 5). There is no container yet at
+/// that point.
+///
+/// Declared here rather than in `main.dart` so that "Export diagnostics" can
+/// reach the buffer: a feature importing the entrypoint would make the
+/// dependency graph a cycle.
+final AppLog appLog = AppLog();

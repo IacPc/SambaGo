@@ -1111,4 +1111,152 @@ class AppL10nIt extends AppL10n {
 
   @override
   String get actionMore => 'Altro';
+
+  @override
+  String get settingsTitle => 'Impostazioni';
+
+  @override
+  String get settingsOpen => 'Impostazioni';
+
+  @override
+  String get settingsPlayback => 'Riproduzione';
+
+  @override
+  String get settingsDefaultOpenAction => 'Riproduci i video in';
+
+  @override
+  String get settingsOpenExternal => 'Il lettore che scelgo io';
+
+  @override
+  String get settingsOpenExternalDetail =>
+      'Passa il file a VLC, MX Player o a ciò che lo apre';
+
+  @override
+  String get settingsOpenInApp => 'SambaGo';
+
+  @override
+  String get settingsOpenInAppDetail =>
+      'Riproduce MKV, HEVC e AC-3 che altri lettori possono rifiutare';
+
+  @override
+  String get settingsBrowsing => 'Esplorazione';
+
+  @override
+  String get settingsShowHidden => 'Mostra i file nascosti';
+
+  @override
+  String get settingsShowHiddenDetail =>
+      'File e cartelle che il server segna come nascosti';
+
+  @override
+  String get settingsThumbnails => 'Anteprime';
+
+  @override
+  String get settingsThumbnailsOff => 'Disattivate';
+
+  @override
+  String get settingsThumbnailsUnmetered => 'Solo su Wi-Fi';
+
+  @override
+  String get settingsThumbnailsAlways => 'Sempre';
+
+  @override
+  String get settingsThumbnailsMeteredWarning =>
+      'Scaricare le anteprime con i dati mobili può costare.';
+
+  @override
+  String get settingsStorage => 'Spazio';
+
+  @override
+  String get settingsCacheSize => 'Dimensione della cache';
+
+  @override
+  String settingsCacheInUse(String used, String cap) {
+    return '$used di $cap in uso';
+  }
+
+  @override
+  String get settingsTransfers => 'Trasferimenti';
+
+  @override
+  String get settingsConcurrency => 'Trasferimenti in parallelo';
+
+  @override
+  String get settingsConcurrencyDetail =>
+      'Più non è sempre più veloce: oltre due, la maggior parte dei NAS rallenta.';
+
+  @override
+  String get settingsSmb => 'SMB';
+
+  @override
+  String get settingsSigning => 'Richiedi la firma';
+
+  @override
+  String get settingsSigningDetail =>
+      'Rifiuta un server che non firma la sessione';
+
+  @override
+  String get settingsEncryption => 'Preferisci la cifratura';
+
+  @override
+  String get settingsEncryptionDetail =>
+      'Chiede una sessione cifrata quando il server la offre';
+
+  @override
+  String get settingsDiagnostics => 'Diagnostica';
+
+  @override
+  String get settingsVerboseLogging => 'Log dettagliato';
+
+  @override
+  String get settingsVerboseLoggingDetail =>
+      'Traccia SMB e HTTP. Più lento, utile solo per una segnalazione.';
+
+  @override
+  String get settingsExportDiagnostics => 'Esporta la diagnostica';
+
+  @override
+  String get settingsExportDiagnosticsDetail =>
+      'Un log depurato, per una segnalazione. Non contiene mai una password.';
+
+  @override
+  String get settingsAbout => 'Informazioni';
+
+  @override
+  String get settingsLicenses => 'Licenze open source';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Versione $version';
+  }
+
+  @override
+  String get settingsReset => 'Ripristina i valori predefiniti';
+
+  @override
+  String get settingsResetConfirm =>
+      'Ripristinare tutte le impostazioni ai valori predefiniti?';
+
+  @override
+  String get settingsResetDone => 'Impostazioni ripristinate';
+
+  @override
+  String get settingsApplyOnNextTransfer =>
+      'Si applica al prossimo trasferimento';
+
+  @override
+  String get diagnosticsExported => 'Diagnostica esportata';
+
+  @override
+  String get diagnosticsExportFailed => 'Impossibile scrivere la diagnostica';
+
+  @override
+  String get diagnosticsEmpty => 'Non c\'è ancora niente nel log';
+
+  @override
+  String get diagnosticsRedactedNotice =>
+      'Password, token e nomi host vengono rimossi.';
+
+  @override
+  String get errorGeneric => 'Qualcosa è andato storto';
 }

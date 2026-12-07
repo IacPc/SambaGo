@@ -572,5 +572,66 @@
       }
     }
   },
-  "actionMore": "More"
+  "actionMore": "More",
+  "settingsTitle": "Settings",
+  "settingsOpen": "Settings",
+  "settingsPlayback": "Playback",
+  "settingsDefaultOpenAction": "Play videos in",
+  "settingsOpenExternal": "The player I choose",
+  "settingsOpenExternalDetail": "Hands the file to VLC, MX Player or whatever opens it",
+  "settingsOpenInApp": "SambaGo",
+  "settingsOpenInAppDetail": "Plays MKV, HEVC and AC-3 that other players may refuse",
+  "settingsBrowsing": "Browsing",
+  "settingsShowHidden": "Show hidden files",
+  "settingsShowHiddenDetail": "Files and folders the server marks hidden",
+  "settingsThumbnails": "Thumbnails",
+  "settingsThumbnailsOff": "Off",
+  "settingsThumbnailsUnmetered": "Only on Wi-Fi",
+  "settingsThumbnailsAlways": "Always",
+  "settingsThumbnailsMeteredWarning": "Fetching thumbnails on mobile data can be expensive.",
+  "settingsStorage": "Storage",
+  "settingsCacheSize": "Cache size",
+  "settingsCacheInUse": "{used} of {cap} in use",
+  "@settingsCacheInUse": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "cap": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTransfers": "Transfers",
+  "settingsConcurrency": "Transfers at once",
+  "settingsConcurrencyDetail": "More is not always faster: most NAS boxes slow down past two.",
+  "settingsSmb": "SMB",
+  "settingsSigning": "Require signing",
+  "settingsSigningDetail": "Refuses a server that will not sign the session",
+  "settingsEncryption": "Prefer encryption",
+  "settingsEncryptionDetail": "Asks for an encrypted session when the server offers one",
+  "settingsDiagnostics": "Diagnostics",
+  "settingsVerboseLogging": "Verbose logging",
+  "settingsVerboseLoggingDetail": "Traces SMB and HTTP. Slower, and only useful for a bug report.",
+  "settingsExportDiagnostics": "Export diagnostics",
+  "settingsExportDiagnosticsDetail": "A redacted log, for a bug report. Never contains a password.",
+  "settingsAbout": "About",
+  "settingsLicenses": "Open-source licences",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsReset": "Restore defaults",
+  "settingsResetConfirm": "Restore every setting to its default?",
+  "settingsResetDone": "Settings restored",
+  "settingsApplyOnNextTransfer": "Takes effect on the next transfer",
+  "diagnosticsExported": "Diagnostics exported",
+  "diagnosticsExportFailed": "The diagnostics could not be written",
+  "diagnosticsEmpty": "There is nothing logged yet",
+  "diagnosticsRedactedNotice": "Passwords, tokens and hostnames are removed.",
+  "errorGeneric": "Something went wrong"
 }

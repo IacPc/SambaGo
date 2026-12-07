@@ -1875,6 +1875,270 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'More'**
   String get actionMore;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsOpen;
+
+  /// No description provided for @settingsPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get settingsPlayback;
+
+  /// No description provided for @settingsDefaultOpenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play videos in'**
+  String get settingsDefaultOpenAction;
+
+  /// No description provided for @settingsOpenExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'The player I choose'**
+  String get settingsOpenExternal;
+
+  /// No description provided for @settingsOpenExternalDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Hands the file to VLC, MX Player or whatever opens it'**
+  String get settingsOpenExternalDetail;
+
+  /// No description provided for @settingsOpenInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'SambaGo'**
+  String get settingsOpenInApp;
+
+  /// No description provided for @settingsOpenInAppDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays MKV, HEVC and AC-3 that other players may refuse'**
+  String get settingsOpenInAppDetail;
+
+  /// No description provided for @settingsBrowsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing'**
+  String get settingsBrowsing;
+
+  /// No description provided for @settingsShowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden files'**
+  String get settingsShowHidden;
+
+  /// No description provided for @settingsShowHiddenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and folders the server marks hidden'**
+  String get settingsShowHiddenDetail;
+
+  /// No description provided for @settingsThumbnails.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnails'**
+  String get settingsThumbnails;
+
+  /// No description provided for @settingsThumbnailsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsThumbnailsOff;
+
+  /// No description provided for @settingsThumbnailsUnmetered.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on Wi-Fi'**
+  String get settingsThumbnailsUnmetered;
+
+  /// No description provided for @settingsThumbnailsAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get settingsThumbnailsAlways;
+
+  /// No description provided for @settingsThumbnailsMeteredWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching thumbnails on mobile data can be expensive.'**
+  String get settingsThumbnailsMeteredWarning;
+
+  /// No description provided for @settingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get settingsStorage;
+
+  /// No description provided for @settingsCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache size'**
+  String get settingsCacheSize;
+
+  /// No description provided for @settingsCacheInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {cap} in use'**
+  String settingsCacheInUse(String used, String cap);
+
+  /// No description provided for @settingsTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get settingsTransfers;
+
+  /// No description provided for @settingsConcurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers at once'**
+  String get settingsConcurrency;
+
+  /// No description provided for @settingsConcurrencyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'More is not always faster: most NAS boxes slow down past two.'**
+  String get settingsConcurrencyDetail;
+
+  /// No description provided for @settingsSmb.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB'**
+  String get settingsSmb;
+
+  /// No description provided for @settingsSigning.
+  ///
+  /// In en, this message translates to:
+  /// **'Require signing'**
+  String get settingsSigning;
+
+  /// No description provided for @settingsSigningDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuses a server that will not sign the session'**
+  String get settingsSigningDetail;
+
+  /// No description provided for @settingsEncryption.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer encryption'**
+  String get settingsEncryption;
+
+  /// No description provided for @settingsEncryptionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks for an encrypted session when the server offers one'**
+  String get settingsEncryptionDetail;
+
+  /// No description provided for @settingsDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get settingsDiagnostics;
+
+  /// No description provided for @settingsVerboseLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'Verbose logging'**
+  String get settingsVerboseLogging;
+
+  /// No description provided for @settingsVerboseLoggingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Traces SMB and HTTP. Slower, and only useful for a bug report.'**
+  String get settingsVerboseLoggingDetail;
+
+  /// No description provided for @settingsExportDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Export diagnostics'**
+  String get settingsExportDiagnostics;
+
+  /// No description provided for @settingsExportDiagnosticsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A redacted log, for a bug report. Never contains a password.'**
+  String get settingsExportDiagnosticsDetail;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get settingsLicenses;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// No description provided for @settingsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore defaults'**
+  String get settingsReset;
+
+  /// No description provided for @settingsResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore every setting to its default?'**
+  String get settingsResetConfirm;
+
+  /// No description provided for @settingsResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings restored'**
+  String get settingsResetDone;
+
+  /// No description provided for @settingsApplyOnNextTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes effect on the next transfer'**
+  String get settingsApplyOnNextTransfer;
+
+  /// No description provided for @diagnosticsExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics exported'**
+  String get diagnosticsExported;
+
+  /// No description provided for @diagnosticsExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The diagnostics could not be written'**
+  String get diagnosticsExportFailed;
+
+  /// No description provided for @diagnosticsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing logged yet'**
+  String get diagnosticsEmpty;
+
+  /// No description provided for @diagnosticsRedactedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords, tokens and hostnames are removed.'**
+  String get diagnosticsRedactedNotice;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorGeneric;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
