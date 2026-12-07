@@ -36,6 +36,16 @@ class SambaGoApplication : Application() {
                     messenger,
                     MediaStoreWriter(applicationContext),
                 )
+                // The streaming service is not started from this engine --
+                // the proxy is in the Activity's isolate -- but the transfer
+                // service's engine can outlive the Activity, and a stop
+                // request has to reach *some* engine. Registering the host
+                // API here costs nothing and means `isRunning` answers
+                // truthfully from either side.
+                StreamingServiceHost.setUp(
+                    messenger,
+                    StreamingServiceController(applicationContext),
+                )
             }
 
             override fun onTaskStart(starter: FlutterForegroundTaskStarter) = Unit

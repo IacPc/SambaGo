@@ -1962,11 +1962,390 @@ class TransferRowsCompanion extends UpdateCompanion<TransferRow> {
   }
 }
 
+class $ResumeRowsTable extends ResumeRows
+    with TableInfo<$ResumeRowsTable, ResumeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ResumeRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shareMeta = const VerificationMeta('share');
+  @override
+  late final GeneratedColumn<String> share = GeneratedColumn<String>(
+    'share',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMillisMeta = const VerificationMeta(
+    'positionMillis',
+  );
+  @override
+  late final GeneratedColumn<int> positionMillis = GeneratedColumn<int>(
+    'position_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    share,
+    path,
+    positionMillis,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'resume_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ResumeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('share')) {
+      context.handle(
+        _shareMeta,
+        share.isAcceptableOrUnknown(data['share']!, _shareMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shareMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('position_millis')) {
+      context.handle(
+        _positionMillisMeta,
+        positionMillis.isAcceptableOrUnknown(
+          data['position_millis']!,
+          _positionMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMillisMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId, share, path};
+  @override
+  ResumeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ResumeRow(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      share: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}share'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      positionMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_millis'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ResumeRowsTable createAlias(String alias) {
+    return $ResumeRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ResumeRow extends DataClass implements Insertable<ResumeRow> {
+  /// The server profile's id.
+  final String serverId;
+
+  /// The share the file is on.
+  final String share;
+
+  /// The share-relative path, as [SmbPath.libraryPath] spells it.
+  final String path;
+
+  /// How far in the player had got, in milliseconds.
+  final int positionMillis;
+
+  /// When it was last written, for a future prune.
+  final DateTime updatedAt;
+  const ResumeRow({
+    required this.serverId,
+    required this.share,
+    required this.path,
+    required this.positionMillis,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    map['share'] = Variable<String>(share);
+    map['path'] = Variable<String>(path);
+    map['position_millis'] = Variable<int>(positionMillis);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ResumeRowsCompanion toCompanion(bool nullToAbsent) {
+    return ResumeRowsCompanion(
+      serverId: Value(serverId),
+      share: Value(share),
+      path: Value(path),
+      positionMillis: Value(positionMillis),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ResumeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ResumeRow(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      share: serializer.fromJson<String>(json['share']),
+      path: serializer.fromJson<String>(json['path']),
+      positionMillis: serializer.fromJson<int>(json['positionMillis']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'share': serializer.toJson<String>(share),
+      'path': serializer.toJson<String>(path),
+      'positionMillis': serializer.toJson<int>(positionMillis),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ResumeRow copyWith({
+    String? serverId,
+    String? share,
+    String? path,
+    int? positionMillis,
+    DateTime? updatedAt,
+  }) => ResumeRow(
+    serverId: serverId ?? this.serverId,
+    share: share ?? this.share,
+    path: path ?? this.path,
+    positionMillis: positionMillis ?? this.positionMillis,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ResumeRow copyWithCompanion(ResumeRowsCompanion data) {
+    return ResumeRow(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      share: data.share.present ? data.share.value : this.share,
+      path: data.path.present ? data.path.value : this.path,
+      positionMillis: data.positionMillis.present
+          ? data.positionMillis.value
+          : this.positionMillis,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumeRow(')
+          ..write('serverId: $serverId, ')
+          ..write('share: $share, ')
+          ..write('path: $path, ')
+          ..write('positionMillis: $positionMillis, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(serverId, share, path, positionMillis, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ResumeRow &&
+          other.serverId == this.serverId &&
+          other.share == this.share &&
+          other.path == this.path &&
+          other.positionMillis == this.positionMillis &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ResumeRowsCompanion extends UpdateCompanion<ResumeRow> {
+  final Value<String> serverId;
+  final Value<String> share;
+  final Value<String> path;
+  final Value<int> positionMillis;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ResumeRowsCompanion({
+    this.serverId = const Value.absent(),
+    this.share = const Value.absent(),
+    this.path = const Value.absent(),
+    this.positionMillis = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ResumeRowsCompanion.insert({
+    required String serverId,
+    required String share,
+    required String path,
+    required int positionMillis,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       share = Value(share),
+       path = Value(path),
+       positionMillis = Value(positionMillis),
+       updatedAt = Value(updatedAt);
+  static Insertable<ResumeRow> custom({
+    Expression<String>? serverId,
+    Expression<String>? share,
+    Expression<String>? path,
+    Expression<int>? positionMillis,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (share != null) 'share': share,
+      if (path != null) 'path': path,
+      if (positionMillis != null) 'position_millis': positionMillis,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ResumeRowsCompanion copyWith({
+    Value<String>? serverId,
+    Value<String>? share,
+    Value<String>? path,
+    Value<int>? positionMillis,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ResumeRowsCompanion(
+      serverId: serverId ?? this.serverId,
+      share: share ?? this.share,
+      path: path ?? this.path,
+      positionMillis: positionMillis ?? this.positionMillis,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (share.present) {
+      map['share'] = Variable<String>(share.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (positionMillis.present) {
+      map['position_millis'] = Variable<int>(positionMillis.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumeRowsCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('share: $share, ')
+          ..write('path: $path, ')
+          ..write('positionMillis: $positionMillis, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ServerRowsTable serverRows = $ServerRowsTable(this);
   late final $TransferRowsTable transferRows = $TransferRowsTable(this);
+  late final $ResumeRowsTable resumeRows = $ResumeRowsTable(this);
   late final Index serverRowsSortOrder = Index(
     'server_rows_sort_order',
     'CREATE INDEX server_rows_sort_order ON server_rows (sort_order)',
@@ -1986,6 +2365,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     serverRows,
     transferRows,
+    resumeRows,
     serverRowsSortOrder,
     transferRowsState,
     transferRowsQueuePosition,
@@ -3063,6 +3443,212 @@ typedef $$TransferRowsTableProcessedTableManager =
       TransferRow,
       PrefetchHooks Function({bool serverId})
     >;
+typedef $$ResumeRowsTableCreateCompanionBuilder = ResumeRowsCompanion Function({
+  required String serverId,
+  required String share,
+  required String path,
+  required int positionMillis,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$ResumeRowsTableUpdateCompanionBuilder = ResumeRowsCompanion Function({
+  Value<String> serverId,
+  Value<String> share,
+  Value<String> path,
+  Value<int> positionMillis,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$ResumeRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ResumeRowsTable> {
+  $$ResumeRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get share => $composableBuilder(
+    column: $table.share,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get positionMillis => $composableBuilder(
+    column: $table.positionMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ResumeRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ResumeRowsTable> {
+  $$ResumeRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get share => $composableBuilder(
+    column: $table.share,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get positionMillis => $composableBuilder(
+    column: $table.positionMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ResumeRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ResumeRowsTable> {
+  $$ResumeRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get share =>
+      $composableBuilder(column: $table.share, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get positionMillis => $composableBuilder(
+    column: $table.positionMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ResumeRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ResumeRowsTable,
+          ResumeRow,
+          $$ResumeRowsTableFilterComposer,
+          $$ResumeRowsTableOrderingComposer,
+          $$ResumeRowsTableAnnotationComposer,
+          $$ResumeRowsTableCreateCompanionBuilder,
+          $$ResumeRowsTableUpdateCompanionBuilder,
+          (
+            ResumeRow,
+            BaseReferences<_$AppDatabase, $ResumeRowsTable, ResumeRow>,
+          ),
+          ResumeRow,
+          PrefetchHooks Function()
+        > {
+  $$ResumeRowsTableTableManager(_$AppDatabase db, $ResumeRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ResumeRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ResumeRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ResumeRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String> share = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<int> positionMillis = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ResumeRowsCompanion(
+                serverId: serverId,
+                share: share,
+                path: path,
+                positionMillis: positionMillis,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required String share,
+                required String path,
+                required int positionMillis,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ResumeRowsCompanion.insert(
+                serverId: serverId,
+                share: share,
+                path: path,
+                positionMillis: positionMillis,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ResumeRowsTable, ResumeRow>(table),
+                  BaseReferences<_$AppDatabase, $ResumeRowsTable, ResumeRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ResumeRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ResumeRowsTable,
+      ResumeRow,
+      $$ResumeRowsTableFilterComposer,
+      $$ResumeRowsTableOrderingComposer,
+      $$ResumeRowsTableAnnotationComposer,
+      $$ResumeRowsTableCreateCompanionBuilder,
+      $$ResumeRowsTableUpdateCompanionBuilder,
+      (ResumeRow, BaseReferences<_$AppDatabase, $ResumeRowsTable, ResumeRow>),
+      ResumeRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3071,4 +3657,6 @@ class $AppDatabaseManager {
       $$ServerRowsTableTableManager(_db, _db.serverRows);
   $$TransferRowsTableTableManager get transferRows =>
       $$TransferRowsTableTableManager(_db, _db.transferRows);
+  $$ResumeRowsTableTableManager get resumeRows =>
+      $$ResumeRowsTableTableManager(_db, _db.resumeRows);
 }

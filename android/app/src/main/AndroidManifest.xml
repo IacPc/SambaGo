@@ -151,6 +151,33 @@
             android:foregroundServiceType="dataSync"
             android:exported="false" />
 
+        <!-- The loopback proxy's keep-alive service (sections 4.4.1 and
+             6.2). The app's own Kotlin, not flutter_foreground_task: that
+             plugin owns a single service class, which the transfer queue
+             already uses, and two foreground services cannot share one
+             declaration when they need different types.
+
+             specialUse rather than dataSync, per ADR 0001: dataSync may run
+             at most 6 h per 24 h when targeting 35+, and a cap that cuts a
+             film in half is worse than one that pauses a download. Google
+             Play reviews this type against the subtype declared below and
+             wants a Play Console declaration with a demo video; that is
+             flagged in KNOWN_LIMITATIONS.md as needing a person.
+
+             This service runs no Dart. The proxy lives in the app's main
+             isolate; the service exists only to stop the cached-apps freezer
+             suspending that isolate about ten seconds after the user switches
+             to their player. -->
+        <service
+            android:name=".StreamingService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false"
+            android:stopWithTask="true">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="@string/streaming_fgs_subtype" />
+        </service>
+
         <!-- The transfer notification's small icon. Declared as meta-data
              because flutter_foreground_task resolves it by name from the
              service's own Flutter engine, which has no access to R. The name

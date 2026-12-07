@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The PROPERTY_SPECIAL_USE_FGS_SUBTYPE value for StreamingService.
+         A resource rather than a literal in the manifest, because the manifest
+         cannot hold a value this long readably and Play reads the resolved
+         string either way. Deliberately not translated: Play's reviewers read
+         it, not users. -->
+    <string name="streaming_fgs_subtype">A loopback HTTP proxy that streams a user-selected file from the user\'s own LAN file server to the video player app the user chose. No data leaves the device: the server binds to 127.0.0.1 only, and a session lasts as long as the user is watching, which for a feature film can exceed the 6-hour dataSync limit.</string>
+</resources>

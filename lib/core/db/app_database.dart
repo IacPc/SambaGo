@@ -177,8 +177,38 @@ class TransferRows extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Where the user stopped watching a file (section 4.4.2's resume SHOULD).
+///
+/// Keyed by (server, share, path) rather than by a listing id, because the
+/// user comes back days later through a fresh browse and the id is gone.
+///
+/// Not a foreign key on [ServerRows], unlike [TransferRows]: a position is
+/// harmless state that should survive a server being removed and re-added
+/// with the same id, and cascading a delete here would lose a watch history
+/// for an edit to a hostname. The row is dead weight at worst, and "clear
+/// watch history" in settings removes it.
+class ResumeRows extends Table {
+  /// The server profile's id.
+  TextColumn get serverId => text()();
+
+  /// The share the file is on.
+  TextColumn get share => text()();
+
+  /// The share-relative path, as `SmbPath.libraryPath` spells it.
+  TextColumn get path => text()();
+
+  /// How far in the player had got, in milliseconds.
+  IntColumn get positionMillis => integer()();
+
+  /// When it was last written, for a future prune.
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {serverId, share, path};
+}
+
 /// The app's drift database.
-@DriftDatabase(tables: [ServerRows, TransferRows])
+@DriftDatabase(tables: [ServerRows, TransferRows, ResumeRows])
 class AppDatabase extends _$AppDatabase {
   /// Opens the database over [e].
   new(super.e);
@@ -201,7 +231,7 @@ class AppDatabase extends _$AppDatabase {
   factory memory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -219,6 +249,11 @@ class AppDatabase extends _$AppDatabase {
       // have asked the question.
       if (from < 3) {
         await m.addColumn(transferRows, transferRows.conflict);
+      }
+      // 3 -> 4 adds remembered playback positions. A new table, so an
+      // existing install simply starts with no watch history.
+      if (from < 4) {
+        await m.createTable(resumeRows);
       }
     },
     beforeOpen: (details) async {

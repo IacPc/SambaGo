@@ -27,13 +27,19 @@ void main() {
   String? attribute(XmlElement element, String name) =>
       element.getAttribute('android:$name');
 
+  /// The `<service>` whose `android:name` ends with [suffix].
+  XmlElement service(String suffix) => elements('service').firstWhere(
+    (e) => attribute(e, 'name')!.endsWith(suffix),
+    orElse: () => fail('no <service> named ...$suffix'),
+  );
+
   group('the transfer foreground service', () {
     test('is declared, under the name the plugin looks up', () {
-      final services = elements('service').toList();
-
-      expect(services, hasLength(1));
       expect(
-        attribute(services.single, 'name'),
+        attribute(
+          service('flutter_foreground_task.service.ForegroundService'),
+          'name',
+        ),
         'com.pravera.flutter_foreground_task.service.ForegroundService',
         reason: 'the plugin resolves its service by this exact class name',
       );
@@ -41,7 +47,7 @@ void main() {
 
     test('is dataSync, and not also specialUse', () {
       final type = attribute(
-        elements('service').single,
+        service('flutter_foreground_task.service.ForegroundService'),
         'foregroundServiceType',
       );
 
@@ -53,7 +59,13 @@ void main() {
     });
 
     test('is not exported', () {
-      expect(attribute(elements('service').single, 'exported'), 'false');
+      expect(
+        attribute(
+          service('flutter_foreground_task.service.ForegroundService'),
+          'exported',
+        ),
+        'false',
+      );
     });
 
     test('has the permission its type requires', () {
@@ -63,6 +75,74 @@ void main() {
         _permissions(manifest),
         contains('android.permission.FOREGROUND_SERVICE_DATA_SYNC'),
       );
+    });
+  });
+
+  group('the streaming foreground service', () {
+    test("is declared, as the app's own class", () {
+      // Not the plugin's: that one class is already the transfer queue's, and
+      // two services needing different types cannot share a declaration.
+      expect(attribute(service('.StreamingService'), 'name'), isNotNull);
+    });
+
+    test('is specialUse, so a long film is not cut at six hours', () {
+      expect(
+        attribute(service('.StreamingService'), 'foregroundServiceType'),
+        'specialUse',
+        reason: 'ADR 0001; dataSync would cap a viewing session at 6 h / 24 h',
+      );
+    });
+
+    test('is not exported', () {
+      expect(attribute(service('.StreamingService'), 'exported'), 'false');
+    });
+
+    test('has the permission its type requires', () {
+      expect(
+        _permissions(manifest),
+        contains('android.permission.FOREGROUND_SERVICE_SPECIAL_USE'),
+      );
+    });
+
+    test('declares the subtype Play reviews it against', () {
+      // Without this property a specialUse service is rejected at install
+      // time on API 34+, and the only symptom is a service that will not
+      // start.
+      final property = service('.StreamingService')
+          .findElements('property')
+          .firstWhere(
+            (e) =>
+                attribute(e, 'name') ==
+                'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE',
+            orElse: () => fail('no PROPERTY_SPECIAL_USE_FGS_SUBTYPE'),
+          );
+
+      expect(attribute(property, 'value'), '@string/streaming_fgs_subtype');
+    });
+
+    test('that subtype resource exists and explains the use case', () {
+      final strings = XmlDocument.parse(
+        File('android/app/src/main/res/values/strings.xml').readAsStringSync(),
+      );
+      final value = strings
+          .findAllElements('string')
+          .firstWhere(
+            (e) => e.getAttribute('name') == 'streaming_fgs_subtype',
+            orElse: () => fail('no streaming_fgs_subtype string'),
+          )
+          .innerText;
+
+      // A reviewer reads this. An empty or placeholder value gets the
+      // declaration rejected, which blocks the release rather than the build.
+      expect(value.length, greaterThan(80));
+      expect(value, contains('127.0.0.1'));
+    });
+
+    test('stops when the task is removed', () {
+      // The proxy's registry lives in the main isolate. If the app's task is
+      // gone, every URL the player still holds would 404, so a notification
+      // that outlived it would describe nothing.
+      expect(attribute(service('.StreamingService'), 'stopWithTask'), 'true');
     });
   });
 
