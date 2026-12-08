@@ -651,5 +651,16 @@
       }
     }
   },
-  "discoveryNeverConnects": "Tapping one fills in the form. Nothing connects until you say so."
+  "discoveryNeverConnects": "Tapping one fills in the form. Nothing connects until you say so.",
+  "localNetworkTitle": "SambaGo needs to reach your network",
+  "localNetworkRationale": "Your files are on a server on this network, so SambaGo has to be allowed to talk to it. Android asks you once.",
+  "localNetworkRationaleNote": "SambaGo only connects to the servers you add. It does not scan your network.",
+  "localNetworkContinue": "Continue",
+  "localNetworkNotNow": "Not now",
+  "localNetworkDeniedTitle": "Local network access is off",
+  "localNetworkDeniedBody": "Android is blocking SambaGo from reaching servers on this network, so this server cannot be opened.",
+  "localNetworkDeniedRetry": "Allow access",
+  "localNetworkPermanentBody": "Android will not ask again. You can turn local network access back on in Settings.",
+  "localNetworkOpenSettings": "Open Settings",
+  "localNetworkSettingsPath": "Settings › Apps › SambaGo › Permissions › Nearby devices"
 }

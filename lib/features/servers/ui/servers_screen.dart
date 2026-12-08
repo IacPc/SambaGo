@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
+import 'package:samba_go/features/permissions/ui/local_network_prompt.dart';
 import 'package:samba_go/features/playback/ui/clear_cache_action.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
@@ -157,9 +158,21 @@ class _ServerTile extends ConsumerWidget {
           ),
         ],
       ),
-      onTap: () => context.push(Routes.shares(server.id)),
+      onTap: () => unawaited(_open(context, ref)),
       onLongPress: () => _confirmDelete(context, ref, l10n),
     );
+  }
+
+  /// Opens the server, asking for local-network access first if it is needed.
+  ///
+  /// Section 6.4 wants the rationale "before the first connection", and this
+  /// is that moment: a tap on a saved server is the first thing that reaches
+  /// the LAN. On every build before Android 17, and on every other platform,
+  /// `ensureLocalNetworkAccess` returns true without showing anything.
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final allowed = await ensureLocalNetworkAccess(context: context, ref: ref);
+    if (!allowed || !context.mounted) return;
+    await context.push(Routes.shares(server.id));
   }
 
   /// Host, port when it is not the default, and who we connect as.

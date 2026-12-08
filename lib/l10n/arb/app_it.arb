@@ -572,5 +572,16 @@
   "discoveryAgain": "Cerca di nuovo",
   "discoveryAddManually": "Digita un indirizzo",
   "discoveryCustomPort": "porta {port}",
-  "discoveryNeverConnects": "Toccandone uno si compila il modulo. Niente si connette finché non lo dici tu."
+  "discoveryNeverConnects": "Toccandone uno si compila il modulo. Niente si connette finché non lo dici tu.",
+  "localNetworkTitle": "SambaGo deve raggiungere la tua rete",
+  "localNetworkRationale": "I tuoi file sono su un server di questa rete, quindi SambaGo deve poter comunicare con esso. Android te lo chiede una volta sola.",
+  "localNetworkRationaleNote": "SambaGo si connette solo ai server che aggiungi tu. Non analizza la tua rete.",
+  "localNetworkContinue": "Continua",
+  "localNetworkNotNow": "Non ora",
+  "localNetworkDeniedTitle": "Accesso alla rete locale disattivato",
+  "localNetworkDeniedBody": "Android impedisce a SambaGo di raggiungere i server di questa rete, quindi non è possibile aprire questo server.",
+  "localNetworkDeniedRetry": "Consenti l'accesso",
+  "localNetworkPermanentBody": "Android non lo chiederà più. Puoi riattivare l'accesso alla rete locale nelle Impostazioni.",
+  "localNetworkOpenSettings": "Apri Impostazioni",
+  "localNetworkSettingsPath": "Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze"
 }

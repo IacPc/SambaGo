@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
 import 'package:samba_go/app/theme.dart';
+import 'package:samba_go/features/permissions/application/local_network_controller.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
 /// The application root.
@@ -50,6 +51,11 @@ class _SambaGoAppState extends ConsumerState<SambaGoApp>
     // waiting out a timeout on a socket that is already dead.
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(smbSessionManagerProvider).onAppResumed());
+      // Section 6.4's re-request path. Resume is the only moment a grant made
+      // outside the app is observable: the system permission dialog cannot be
+      // awaited from the platform side, and a user who went to Settings to
+      // turn the permission on comes back here. One path covers both.
+      unawaited(ref.read(localNetworkControllerProvider.notifier).refresh());
     }
   }
 

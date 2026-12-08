@@ -581,3 +581,23 @@ HEIC is worse: section 10.3's dataset includes it, and whether Android's
 decoder handles it through this path is still unverified (see the HEIC note
 above).
 
+## The Android 17 local-network flow has not run on Android 17
+
+Section 6.4's flow is implemented and tested in full over a fake gate -- the
+rationale, the dedicated error, the re-request path, and the SDK/target gate --
+and `ACCESS_LOCAL_NETWORK` is declared and verified present in the built APK.
+What has not happened, and needs an Android 17 image with `targetSdk 37`:
+
+- that the permission string is the one the platform actually uses. It is taken
+  from Android's documentation; a wrong string yields DENIED from
+  `checkSelfPermission`, which the SDK gate means is never reached today.
+- that the system dialog appears, and that granting it is observed on resume.
+- that an SMB connection genuinely fails without it, which is the premise of
+  the whole flow.
+- that the loopback proxy keeps working, which is reasoned about and pinned by
+  a source test but not measured on the platform.
+
+Until then the honest statement is that the flow is built and the platform
+behaviour is assumed. See
+[docs/decisions/0021-the-local-network-permission-before-it-exists.md](docs/decisions/0021-the-local-network-permission-before-it-exists.md).
+

@@ -1298,4 +1298,42 @@ class AppL10nIt extends AppL10n {
   @override
   String get discoveryNeverConnects =>
       'Toccandone uno si compila il modulo. Niente si connette finché non lo dici tu.';
+
+  @override
+  String get localNetworkTitle => 'SambaGo deve raggiungere la tua rete';
+
+  @override
+  String get localNetworkRationale =>
+      'I tuoi file sono su un server di questa rete, quindi SambaGo deve poter comunicare con esso. Android te lo chiede una volta sola.';
+
+  @override
+  String get localNetworkRationaleNote =>
+      'SambaGo si connette solo ai server che aggiungi tu. Non analizza la tua rete.';
+
+  @override
+  String get localNetworkContinue => 'Continua';
+
+  @override
+  String get localNetworkNotNow => 'Non ora';
+
+  @override
+  String get localNetworkDeniedTitle => 'Accesso alla rete locale disattivato';
+
+  @override
+  String get localNetworkDeniedBody =>
+      'Android impedisce a SambaGo di raggiungere i server di questa rete, quindi non è possibile aprire questo server.';
+
+  @override
+  String get localNetworkDeniedRetry => 'Consenti l\'accesso';
+
+  @override
+  String get localNetworkPermanentBody =>
+      'Android non lo chiederà più. Puoi riattivare l\'accesso alla rete locale nelle Impostazioni.';
+
+  @override
+  String get localNetworkOpenSettings => 'Apri Impostazioni';
+
+  @override
+  String get localNetworkSettingsPath =>
+      'Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze';
 }

@@ -23,6 +23,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     private val handoff by lazy { PlayerHandoffImpl(applicationContext) }
 
+    private val localNetwork by lazy {
+        LocalNetworkPermissionImpl(applicationContext)
+    }
+
+    private lateinit var permissionLauncher: ActivityResultLauncher<String>
+
     /** The callback waiting for the current launch, if any. */
     private var pendingResult: ((Int?, Boolean) -> Unit)? = null
 
@@ -32,6 +38,17 @@ class MainActivity : FlutterFragmentActivity() {
         // Registered before the engine is configured, because
         // registerForActivityResult must happen before the Activity is
         // STARTED and configureFlutterEngine can run later than that.
+        // Section 6.4's ACCESS_LOCAL_NETWORK. Registered here for the same
+        // reason as the player launcher: before the Activity is STARTED.
+        permissionLauncher =
+            registerForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { _ ->
+                // The result is deliberately dropped. Dart re-reads status()
+                // when the app resumes, which covers both this dialog and a
+                // change the user made in Settings -- one path instead of two.
+            }
+
         playerLauncher =
             registerForActivityResult(
                 ActivityResultContracts.StartActivityForResult(),
@@ -71,6 +88,17 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         PlayerHandoff.setUp(messenger, handoff)
+
+        localNetwork.activityProvider = { this as Activity }
+        localNetwork.requester = { permission, _ ->
+            try {
+                permissionLauncher.launch(permission)
+                true
+            } catch (e: IllegalStateException) {
+                false
+            }
+        }
+        LocalNetworkPermission.setUp(messenger, localNetwork)
         StreamingServiceHost.setUp(
             messenger,
             StreamingServiceController(applicationContext),
@@ -82,6 +110,8 @@ class MainActivity : FlutterFragmentActivity() {
         StreamingServiceBridge.detach()
         handoff.activityProvider = { null }
         handoff.launcher = null
+        localNetwork.activityProvider = { null }
+        localNetwork.requester = null
         super.onDestroy()
     }
 

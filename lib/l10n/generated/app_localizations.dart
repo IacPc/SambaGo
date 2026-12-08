@@ -2205,6 +2205,72 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Tapping one fills in the form. Nothing connects until you say so.'**
   String get discoveryNeverConnects;
+
+  /// No description provided for @localNetworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SambaGo needs to reach your network'**
+  String get localNetworkTitle;
+
+  /// No description provided for @localNetworkRationale.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files are on a server on this network, so SambaGo has to be allowed to talk to it. Android asks you once.'**
+  String get localNetworkRationale;
+
+  /// No description provided for @localNetworkRationaleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'SambaGo only connects to the servers you add. It does not scan your network.'**
+  String get localNetworkRationaleNote;
+
+  /// No description provided for @localNetworkContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get localNetworkContinue;
+
+  /// No description provided for @localNetworkNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get localNetworkNotNow;
+
+  /// No description provided for @localNetworkDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network access is off'**
+  String get localNetworkDeniedTitle;
+
+  /// No description provided for @localNetworkDeniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android is blocking SambaGo from reaching servers on this network, so this server cannot be opened.'**
+  String get localNetworkDeniedBody;
+
+  /// No description provided for @localNetworkDeniedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get localNetworkDeniedRetry;
+
+  /// No description provided for @localNetworkPermanentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will not ask again. You can turn local network access back on in Settings.'**
+  String get localNetworkPermanentBody;
+
+  /// No description provided for @localNetworkOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get localNetworkOpenSettings;
+
+  /// No description provided for @localNetworkSettingsPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings › Apps › SambaGo › Permissions › Nearby devices'**
+  String get localNetworkSettingsPath;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

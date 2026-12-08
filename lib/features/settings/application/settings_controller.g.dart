@@ -98,7 +98,7 @@ final class SettingsControllerProvider
 }
 
 String _$settingsControllerHash() =>
-    r'606e51ddf1e2ffa51170bb580d327a003fd805f5';
+    r'a5b944553e668e4344a41a5f816da32c42296589';
 
 /// The current settings, and the only way to change them.
 ///
