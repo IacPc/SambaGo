@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.job.JobParameters
 import android.app.job.JobService
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -212,6 +213,50 @@ class TransferJobService : JobService() {
         const val EXTRA_CHANNEL_NAME = "notificationChannelName"
         const val CHANNEL_ID = "samba_go.transfers.job"
 
+        /** Where the manifest declares the notification's small icon. */
+        const val ICON_META_DATA =
+            "com.example.samba_go.TRANSFER_NOTIFICATION_ICON"
+
+        /**
+         * The small icon, from the manifest if it says.
+         *
+         * The manifest declares `@drawable/ic_transfer_notification` under
+         * [ICON_META_DATA], and that is what the foreground service already
+         * resolves through `flutter_foreground_task`'s `metaDataName`. Asking
+         * the manifest here too makes one source of truth out of what were
+         * two that could drift -- and had: the name handed down to the job was
+         * `ic_bg_service_small`, which is the *plugin's* own drawable and is
+         * not in this APK at all. `getIdentifier` returned 0 for it, so every
+         * job notification quietly wore Android's generic download arrow
+         * instead of the app's icon. A fallback did its job and hid a defect,
+         * which is the same way everything else in this path failed.
+         *
+         * [iconName] is still honoured when the manifest says nothing, and
+         * the platform's own drawable is the last resort: a notification with
+         * no icon is not allowed to be the outcome.
+         */
+        private fun iconFor(context: Context, iconName: String): Int {
+            val declared =
+                context.packageManager
+                    .getApplicationInfo(
+                        context.packageName,
+                        PackageManager.ApplicationInfoFlags.of(
+                            PackageManager.GET_META_DATA.toLong(),
+                        ),
+                    )
+                    .metaData
+                    ?.getInt(ICON_META_DATA, 0) ?: 0
+            if (declared != 0) return declared
+
+            val named =
+                context.resources.getIdentifier(
+                    iconName,
+                    "drawable",
+                    context.packageName,
+                )
+            return if (named != 0) named else android.R.drawable.stat_sys_download
+        }
+
         /**
          * The mandatory notification.
          *
@@ -239,12 +284,7 @@ class TransferJobService : JobService() {
                     NotificationManager.IMPORTANCE_LOW,
                 ),
             )
-            val icon =
-                context.resources.getIdentifier(
-                    iconName,
-                    "drawable",
-                    context.packageName,
-                )
+            val icon = iconFor(context, iconName)
             val builder =
                 NotificationCompat.Builder(context, CHANNEL_ID)
                     .setContentTitle(title)

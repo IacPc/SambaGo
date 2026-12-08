@@ -145,7 +145,7 @@ final class TransferJobHostAdapter implements BackgroundHost {
     required this.gate,
     required this.fallback,
     required this.entryPoint,
-    this.notificationIconName = 'ic_bg_service_small',
+    this.notificationIconName = 'ic_transfer_notification',
     this.estimatedBytes = 0,
     bool? isAndroid,
     Future<bool> Function()? requestNotificationPermission,
@@ -168,6 +168,13 @@ final class TransferJobHostAdapter implements BackgroundHost {
   final Function entryPoint;
 
   /// The drawable for the mandatory notification.
+  ///
+  /// A name, resolved on the Kotlin side, and only consulted if the manifest
+  /// does not declare one under
+  /// `com.example.samba_go.TRANSFER_NOTIFICATION_ICON`. The default was
+  /// `ic_bg_service_small`, which is `flutter_foreground_task`'s own drawable
+  /// and is not in this APK -- so it resolved to nothing and the job's
+  /// notification silently wore the platform's generic download arrow.
   final String notificationIconName;
 
   /// Roughly how many bytes the queue will move. Zero means unknown.

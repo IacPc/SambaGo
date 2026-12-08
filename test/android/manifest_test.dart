@@ -10,6 +10,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:samba_go/features/transfers/application/background_host.dart';
+import 'package:samba_go/features/transfers/application/transfer_job_host.dart';
 import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
 import 'package:xml/xml.dart';
 
@@ -305,7 +307,82 @@ void main() {
       );
     });
   });
+
+  group('the transfer notification icon', () {
+    // Found on a release build, by listing the APK's resources. The job's
+    // notification icon was resolved by name with
+    // `Resources.getIdentifier`, and the name it was given --
+    // `ic_bg_service_small` -- is `flutter_foreground_task`'s own drawable,
+    // not this app's, and is in no build of this APK. `getIdentifier`
+    // answers 0 for a name it cannot find, the Kotlin fell back to
+    // `android.R.drawable.stat_sys_download`, and so every job notification
+    // wore Android's generic download arrow while nothing anywhere failed.
+    //
+    // A name resolved at runtime is invisible to the compiler, to
+    // `flutter analyze` and to the manifest merger. This is the one place
+    // that can see it, so this is where it is pinned.
+    String iconMetaData() {
+      final declared = elements('meta-data').firstWhere(
+        (e) => attribute(e, 'name')!.endsWith('TRANSFER_NOTIFICATION_ICON'),
+        orElse: () => throw StateError('no notification-icon meta-data'),
+      );
+      return attribute(declared, 'resource')!;
+    }
+
+    test('is declared in the manifest as a drawable', () {
+      expect(iconMetaData(), startsWith('@drawable/'));
+    });
+
+    test('names a drawable this app actually ships', () {
+      final name = iconMetaData().substring('@drawable/'.length);
+      final candidates = [
+        File('android/app/src/main/res/drawable/$name.xml'),
+        File('android/app/src/main/res/drawable/$name.png'),
+      ];
+
+      expect(
+        candidates.any((f) => f.existsSync()),
+        isTrue,
+        reason:
+            'the manifest points at @drawable/$name, which is not in res/ -- '
+            'the platform resolves this one, so a wrong name here is a '
+            'notification with the wrong icon and no error',
+      );
+    });
+
+    test('and the name Dart passes down agrees with it', () {
+      // Two sources of truth that could drift, and did. The Kotlin prefers
+      // the manifest now, but this name is still what it falls back to, and a
+      // fallback that cannot resolve is how the bug hid in the first place.
+      final fromManifest = iconMetaData().substring('@drawable/'.length);
+      final host = TransferJobHostAdapter(
+        gate: const NoTransferJobGate(),
+        fallback: _NoHost(),
+        entryPoint: _unusedEntryPoint,
+        isAndroid: false,
+      );
+
+      expect(host.notificationIconName, fromManifest);
+    });
+  });
 }
+
+/// A fallback the icon test never starts; the host just has to exist.
+class _NoHost implements BackgroundHost {
+  @override
+  String get describe => 'none';
+
+  @override
+  BackgroundHostPlacement get placement =>
+      BackgroundHostPlacement.thisIsolate;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName} is not used here');
+}
+
+@pragma('vm:entry-point')
+void _unusedEntryPoint() {}
 
 /// Every permission the manifest declares.
 Set<String> _permissions(XmlDocument manifest) => manifest

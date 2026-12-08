@@ -157,6 +157,14 @@ class TransferJobHostImpl(private val context: Context) : TransferJobHost {
 
     private companion object {
         const val PERMISSION = "android.permission.RUN_USER_INITIATED_JOBS"
-        const val DEFAULT_ICON = "ic_bg_service_small"
+        /**
+         * Only reached if the manifest's meta-data is missing.
+         *
+         * Was `ic_bg_service_small` -- `flutter_foreground_task`'s drawable,
+         * not this app's, and not in this APK. It named a resource that could
+         * never resolve, and the fallback to the platform's own icon meant
+         * nothing ever said so.
+         */
+        const val DEFAULT_ICON = "ic_transfer_notification"
     }
 }
