@@ -28,6 +28,68 @@ If the declaration is rejected, the fallback is to accept the `dataSync` cap
 and tell the user plainly when playback stops. See
 [ADR 0001](docs/decisions/0001-foreground-service-types.md).
 
+### The transfer job has now run on a device; four of its parts had never
+**Status: verified 2026-12-08 on a Realme RMX5085, Android 16 / API 36.**
+
+Section 6.2's user-initiated data transfer job now runs transfers end to end
+against a real NAS: `transfers running via job`, an SMB session opened from
+the job's own isolate, ~19 MiB published through MediaStore in 4.7 s, and the
+job ending itself 10.014 s later when the queue drained. One notification,
+with a progress bar — which settles ADR 0024's open question and M5's
+question 7: posting to the same channel and id revises the job's notification
+rather than adding a second one. See
+[ADR 0028](docs/decisions/0028-a-jobs-notification-is-one-notification.md).
+
+Nothing in that path had ever executed before, and five things in it were
+broken in ways no test on this host could see. They are fixed, and recorded in
+[ADR 0026](docs/decisions/0026-where-the-queue-is-is-a-typed-question.md),
+[ADR 0027](docs/decisions/0027-durable-first-then-start.md) and
+[ADR 0028](docs/decisions/0028-a-jobs-notification-is-one-notification.md).
+The pattern is worth stating on its own, because it is the reason this file
+exists: **every one of them failed silently.** A job that took its quota
+exemption and transferred nothing, a background isolate with no log sink, a
+Pigeon channel registered on the wrong engine, a notification permission never
+requested, and a progress notification with no progress in it. Not one threw,
+and the unit suite was green through all of them.
+
+What is still unverified on the job path: a transfer long enough to be
+interrupted, a reschedule after `onStopJob`, and the 6 h / 24 h exemption
+actually being exercised — the whole reason the job exists. A 19 MiB file
+proves the mechanism, not the exemption.
+
+### Background isolates log to `logcat` but not to the diagnostics export
+**Status: a real gap, deliberately not fixed here.**
+
+`AppLog.install` must be called once per isolate, and until 2026-12-08 only
+`main()` called it — so every record from the foreground service's isolate and
+the job's isolate was built, redacted by nobody, and dropped. `installAppLog`
+now runs in all three entry points, which is what made the job's behaviour
+observable at all.
+
+The export is still the UI isolate's. `AppLog`'s ring buffer is per-isolate,
+so "Export diagnostics" shows what the UI did and nothing a background
+transfer did, which is the half a user is more likely to be asking about.
+Closing that needs the background isolates to ship their records across — a
+channel the job does not have (ADR 0026) or a table in the database — and is a
+different problem from the one that was fixed.
+
+### A job's progress reaches the UI by polling, every 750 ms
+**Status: deliberate, and the only option available.**
+
+While a job runs the queue, the UI has no channel to it: the job's engine is
+hosted by a `JobService`, and `flutter_foreground_task`'s data channel belongs
+to the plugin's own service. The two isolates share a database and nothing
+else, and drift does not re-run a stream query for a write made through
+another connection — so `JobTransferController` re-reads the queue on a timer.
+
+It is bounded: polling stops as soon as the queue is empty and the job has
+gone, and any command restarts it. But while a transfer runs with the app
+open, the UI reads the queue table about 80 times a minute, and the rates it
+shows are measured from those reads rather than reported by the worker that
+moved the bytes. The foreground service, which has a channel, is told instead
+and costs nothing.
+[ADR 0026](docs/decisions/0026-where-the-queue-is-is-a-typed-question.md).
+
 ### The external-player handoff has never run on a device
 **Status: blocked on a device, before any release.**
 
