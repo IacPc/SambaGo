@@ -180,21 +180,42 @@ class _PageState extends State<_Page> {
           );
         }
         return switch (snapshot.data!) {
-          Ok(:final value) => GestureDetector(
-            onTap: widget.onTap,
-            child: InteractiveViewer(
-              // 1 to 5x. Below 1 the image would shrink inside a black page,
-              // which reads as a rendering bug rather than a zoom.
-              maxScale: 5,
-              child: Center(
-                child: Image.file(
-                  File(value),
-                  fit: BoxFit.contain,
-                  // Flutter's decoder applies the EXIF orientation tag, so a
-                  // portrait photo from a phone arrives upright with no work
-                  // here. Pinned by exif_orientation_test.dart.
-                  errorBuilder: (context, error, stack) =>
-                      _Failed(message: l10n.viewerFailed, onRetry: _retry),
+          // Section 8's semantic labels. Found by the accessibility audit:
+          // the photo is tappable -- that is how the toolbar is hidden -- and
+          // had no label at all, so a screen reader announced "image" and
+          // left the user with no idea which photo or what a tap would do.
+          //
+          // `MergeSemantics` is load-bearing. A `Semantics` label wrapping a
+          // `GestureDetector` produces *two* nodes -- the label on the outer
+          // and the tap action on the inner -- and a screen reader activates
+          // the one with the action, which is still the unlabelled one. The
+          // audit caught that too, on the second attempt at this fix.
+          Ok(:final value) => MergeSemantics(
+            child: Semantics(
+              label: l10n.viewerImageLabel(
+                widget.gallery.images[widget.index].name,
+              ),
+              hint: l10n.viewerToggleChrome,
+              image: true,
+              child: GestureDetector(
+                onTap: widget.onTap,
+                child: InteractiveViewer(
+                  // 1 to 5x. Below 1 the image would shrink inside a
+                  // black page, which reads as a rendering bug rather
+                  // than a zoom.
+                  maxScale: 5,
+                  child: Center(
+                    child: Image.file(
+                      File(value),
+                      fit: BoxFit.contain,
+                      // Flutter's decoder applies the EXIF orientation
+                      // tag, so a portrait photo from a phone arrives
+                      // upright with no work here. Pinned by
+                      // exif_orientation_test.dart.
+                      errorBuilder: (context, error, stack) =>
+                          _Failed(message: l10n.viewerFailed, onRetry: _retry),
+                    ),
+                  ),
                 ),
               ),
             ),

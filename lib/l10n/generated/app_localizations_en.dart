@@ -1329,4 +1329,18 @@ class AppL10nEn extends AppL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get formShowPassword => 'Show password';
+
+  @override
+  String get formHidePassword => 'Hide password';
+
+  @override
+  String viewerImageLabel(String name) {
+    return 'Photo: $name';
+  }
+
+  @override
+  String get viewerToggleChrome => 'Show or hide the toolbar';
 }

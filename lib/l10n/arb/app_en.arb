@@ -671,5 +671,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "formShowPassword": "Show password",
+  "formHidePassword": "Hide password",
+  "viewerImageLabel": "Photo: {name}",
+  "@viewerImageLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerToggleChrome": "Show or hide the toolbar"
 }

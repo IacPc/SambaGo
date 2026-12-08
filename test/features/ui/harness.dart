@@ -150,6 +150,7 @@ Future<FakeServerRepository> pumpApp(
   Locale locale = const Locale('en'),
   Size surface = const Size(400, 800),
   List<Override> overrides = const [],
+  double textScale = 1,
 }) async {
   await tester.binding.setSurfaceSize(surface);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -191,6 +192,15 @@ Future<FakeServerRepository> pumpApp(
       child: MaterialApp.router(
         locale: locale,
         routerConfig: router,
+        // Section 8 asks for "text scaling to 200 %". Applied here rather
+        // than per screen so that every screen can be checked at it, and
+        // through `MediaQuery` rather than by scaling the theme, because that
+        // is how the platform actually delivers it.
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale,
+          child: child ?? const SizedBox.shrink(),
+        ),
         localizationsDelegates: const [
           AppL10n.delegate,
           GlobalMaterialLocalizations.delegate,

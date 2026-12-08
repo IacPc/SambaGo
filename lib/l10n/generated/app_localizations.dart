@@ -2283,6 +2283,30 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Transferring 1 file} other{Transferring {count} files}}'**
   String backgroundTaskDetail(int count);
+
+  /// No description provided for @formShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get formShowPassword;
+
+  /// No description provided for @formHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get formHidePassword;
+
+  /// No description provided for @viewerImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo: {name}'**
+  String viewerImageLabel(String name);
+
+  /// No description provided for @viewerToggleChrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the toolbar'**
+  String get viewerToggleChrome;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

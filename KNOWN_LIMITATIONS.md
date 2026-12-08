@@ -634,3 +634,27 @@ The Dart side of all this *is* tested: 14 tests cover taking the reprieve,
 releasing it, and checkpointing when it expires, and two mutations of the queue
 fail 1 and 2 tests. What is untested is everything below the channel.
 
+## No screen reader has ever read this app aloud
+
+Section 8's accessibility requirements are implemented and audited: 56 tests
+check 48 dp touch targets (and iOS's 44), WCAG AA contrast on every colour
+pair the theme paints text in, a semantic label on everything tappable, and
+that no screen overflows at 200 % text on a 320 by 568 phone. The audit found
+and fixed two real defects -- an unlabelled password-visibility toggle, and a
+photo viewer whose tappable image had no label at all.
+
+What it cannot check is section 8's "complete TalkBack/VoiceOver traversal".
+A widget test can assert that a control is *in* the semantics tree with a
+label; it cannot hear the order the labels are read in, whether the reading is
+intelligible, or whether a swipe gesture reaches every control. Specifically
+unverified:
+
+- traversal order on every screen, under TalkBack and under VoiceOver.
+- that the labels read well aloud rather than merely existing. "Photo:
+  IMG_4821.HEIC" is a guess at what is useful, not a tested one.
+- the three screens whose own tests carry the audit (transfers, the player and
+  the image viewer) at 200 % text on a real device, where a silently clipped
+  line is visible and in a widget test is not -- see the note at the top of
+  `test/features/accessibility/accessibility_test.dart`.
+- reduced-motion and bold-text system settings, which are not covered at all.
+

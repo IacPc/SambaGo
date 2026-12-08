@@ -319,7 +319,16 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
                           ? l10n.formPasswordKept
                           : null,
                       prefixIcon: const Icon(Icons.key_outlined),
+                      // Section 8's semantic labels. Found unlabelled by the
+                      // accessibility audit: a screen reader announced it as
+                      // "button" and nothing more, on the one field where
+                      // guessing wrong means typing a password in the clear.
+                      // The tooltip doubles as the label and as a hint for
+                      // anyone using a pointer.
                       suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? l10n.formShowPassword
+                            : l10n.formHidePassword,
                         onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword,
                         ),

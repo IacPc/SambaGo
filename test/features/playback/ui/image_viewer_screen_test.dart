@@ -263,4 +263,51 @@ void main() {
       expect(find.text('Riprova'), findsWidgets);
     });
   });
+
+  group('accessibility (section 8)', () {
+    // Audited here rather than in the central accessibility test, because
+    // this screen needs a gallery and a cache directory; a second copy of
+    // that setup would drift from this one.
+    testWidgets('touch targets are at least 48 dp', (tester) async {
+      await open(tester, gallery());
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    });
+
+    testWidgets('everything tappable is labelled', (tester) async {
+      await open(tester, gallery());
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    });
+
+    testWidgets('the failure state is labelled too', (tester) async {
+      // The retry button is the only control on a failed page, so an
+      // unlabelled one is a dead end for a screen-reader user.
+      await open(
+        tester,
+        gallery(repository: JpegRepository(failures: {'a.jpg': 99})),
+      );
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    });
+
+    testWidgets('and 200 % text does not break the bar', (tester) async {
+      // The counter and a long file name share one app bar, which is where a
+      // fixed-width row runs out of room first.
+      await pumpApp(
+        tester,
+        ImageViewerScreen(
+          gallery: gallery(
+            names: ['a-rather-long-photograph-name.jpg', 'b.jpg'],
+            selected: 'a-rather-long-photograph-name.jpg',
+          ),
+        ),
+        textScale: 2,
+        surface: const Size(320, 568),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

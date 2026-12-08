@@ -289,4 +289,55 @@ void main() {
       expect(backend.states, isNotNull);
     });
   });
+
+  group('accessibility (section 8)', () {
+    // Audited here rather than in the central accessibility test, because
+    // this screen needs a backend; a second fake would drift from this one.
+    //
+    // Contrast is not checked. The player draws white-on-black chrome over
+    // video deliberately, and `textContrastGuideline` samples the rendered
+    // pixels -- over a fake backend that paints nothing, it would be
+    // measuring the test's own black rectangle rather than the app.
+    testWidgets('touch targets are at least 48 dp', (tester) async {
+      await open(tester);
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    });
+
+    testWidgets('everything tappable is labelled', (tester) async {
+      // Play, pause, seek and the subtitle picker are all icons with no text
+      // beside them, so a label is the only thing a screen reader can read.
+      await open(
+        tester,
+        playing: target(
+          subtitles: [
+            PublishedSubtitle(
+              url: Uri.parse('http://127.0.0.1:38100/s/tok/holiday.eng.srt'),
+              name: 'holiday.eng.srt',
+              language: 'eng',
+            ),
+          ],
+        ),
+      );
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    });
+
+    testWidgets('and 200 % text does not break the controls', (tester) async {
+      final backend = FakePlayerBackend();
+      addTearDown(backend.dispose);
+      await pumpApp(
+        tester,
+        PlayerScreen(
+          target: target(name: 'a-rather-long-holiday-film-name.mkv'),
+          backend: backend,
+        ),
+        textScale: 2,
+        surface: const Size(320, 568),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

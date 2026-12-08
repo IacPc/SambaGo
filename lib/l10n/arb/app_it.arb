@@ -585,5 +585,9 @@
   "localNetworkOpenSettings": "Apri Impostazioni",
   "localNetworkSettingsPath": "Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze",
   "backgroundTaskTitle": "SambaGo",
-  "backgroundTaskDetail": "{count, plural, =1{Trasferimento di 1 file} other{Trasferimento di {count} file}}"
+  "backgroundTaskDetail": "{count, plural, =1{Trasferimento di 1 file} other{Trasferimento di {count} file}}",
+  "formShowPassword": "Mostra la password",
+  "formHidePassword": "Nascondi la password",
+  "viewerImageLabel": "Foto: {name}",
+  "viewerToggleChrome": "Mostra o nascondi la barra degli strumenti"
 }

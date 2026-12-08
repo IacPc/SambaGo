@@ -1350,4 +1350,18 @@ class AppL10nIt extends AppL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get formShowPassword => 'Mostra la password';
+
+  @override
+  String get formHidePassword => 'Nascondi la password';
+
+  @override
+  String viewerImageLabel(String name) {
+    return 'Foto: $name';
+  }
+
+  @override
+  String get viewerToggleChrome => 'Mostra o nascondi la barra degli strumenti';
 }

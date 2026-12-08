@@ -117,8 +117,10 @@ void main() {
     WidgetTester tester, {
     Widget child = const TransfersScreen(),
     QueueSnapshot? snapshot,
+    double textScale = 1,
+    Size surface = const Size(500, 900),
   }) async {
-    await tester.binding.setSurfaceSize(const Size(500, 900));
+    await tester.binding.setSurfaceSize(surface);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final coordinator = buildCoordinator();
 
@@ -148,6 +150,13 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppL10n.supportedLocales,
+          // Section 8's "text scaling to 200 %", delivered through
+          // MediaQuery because that is how the platform delivers it.
+          builder: (context, inner) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: inner ?? const SizedBox.shrink(),
+          ),
           home: child,
         ),
       ),
@@ -410,6 +419,47 @@ void main() {
       // Section 8's TalkBack pass: without the wrapping label the badge is
       // read as a bare digit next to an unlabelled icon.
       expect(find.bySemanticsLabel('Transfers, 1 transfer'), findsOne);
+    });
+  });
+
+  group('accessibility (section 8)', () {
+    // The same four guideline checks the central audit in
+    // test/features/accessibility/accessibility_test.dart applies to every
+    // other screen. They live here because this screen needs a database, a
+    // coordinator and an event stream, and a second copy of that scaffolding
+    // would drift from this one.
+    testWidgets('touch targets are at least 48 dp', (tester) async {
+      add(bytesDone: 1024);
+      add(id: 't2', fileName: 'photo.jpg', state: TransferState.queued);
+      await pumpScreen(tester);
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    });
+
+    testWidgets('text contrast is sufficient', (tester) async {
+      add(bytesDone: 1024);
+      await pumpScreen(tester);
+
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+
+    testWidgets('everything tappable is labelled', (tester) async {
+      // The precondition for screen-reader traversal: an unlabelled button is
+      // announced as "button" and nothing else. On this screen that would be
+      // a pause or a cancel the user cannot tell apart.
+      add(bytesDone: 1024);
+      add(id: 't2', fileName: 'photo.jpg', state: TransferState.paused);
+      await pumpScreen(tester);
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    });
+
+    testWidgets('and it survives 200 % text on a small phone', (tester) async {
+      add(fileName: 'a-rather-long-file-name-for-a-film.mkv', bytesDone: 1024);
+
+      await pumpScreen(tester, textScale: 2, surface: const Size(320, 568));
+
+      expect(tester.takeException(), isNull);
     });
   });
 }
