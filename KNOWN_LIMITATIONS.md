@@ -90,6 +90,24 @@ moved the bytes. The foreground service, which has a channel, is told instead
 and costs nothing.
 [ADR 0026](docs/decisions/0026-where-the-queue-is-is-a-typed-question.md).
 
+### Dynamic colour is asked for and not implemented
+
+**Status: pre-existing, found while adopting the palette.**
+
+Section 8's list is "Material 3, dynamic colour, light/dark", and the first
+and third are done. The second is not: `AppTheme.light` and `AppTheme.dark`
+take an optional `ColorScheme`, and `app.dart` calls both with no argument,
+so the platform's palette is never read. Nothing fails -- the app uses the
+brand scheme in every case, which looks entirely deliberate.
+
+Wiring it means a plugin (`dynamic_color`) and an `async` read at start-up.
+What the theme should then do is already decided and tested
+([ADR 0029](docs/decisions/0029-a-palette-of-fills.md),
+`test/app/theme_test.dart`): the wallpaper keeps its accents, the design
+keeps the windows beneath them, and the status colours do not move.
+
+**Before claiming section 8 is complete.**
+
 ### The external-player handoff has never run on a device
 **Status: blocked on a device, before any release.**
 
