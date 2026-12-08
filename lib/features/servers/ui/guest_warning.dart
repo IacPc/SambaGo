@@ -4,6 +4,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:samba_go/app/status_colors.dart';
+import 'package:samba_go/features/shared/ui/status_badge.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,7 +50,16 @@ Future<bool> confirmGuestConnection(BuildContext context, WidgetRef ref) async {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        icon: const Icon(Icons.no_encryption_outlined),
+        // Ouro yellow -- the design's "warnings" -- as a filled badge
+        // rather than a tinted glyph, which is the only form most of this
+        // palette is legible in. A guest connection is a warning and not an
+        // error: it is a weaker session the user is choosing on purpose, so
+        // Alarme red would overstate it.
+        icon: StatusBadge(
+          status: StatusColors.of(context).warning,
+          icon: Icons.no_encryption_outlined,
+          diameter: 48,
+        ),
         title: Text(l10n.guestWarningTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,

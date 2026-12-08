@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/router.dart';
+import 'package:samba_go/app/status_colors.dart';
 import 'package:samba_go/features/transfers/application/transfer_providers.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
@@ -26,6 +27,7 @@ class TransferIndicator extends ConsumerWidget {
     if (snapshot.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
+    final status = StatusColors.of(context);
     final count = snapshot.activeCount;
 
     return IconButton(
@@ -47,9 +49,19 @@ class TransferIndicator extends ConsumerWidget {
                 // it is until the first stat comes back.
                 value: snapshot.isBusy ? snapshot.fraction : 1,
                 strokeWidth: 2.5,
+                // Alarme red when something failed, Mar teal otherwise --
+                // "progress bars, active transfer".
+                //
+                // Not Folha green when the queue has finished, tempting as
+                // "transfer complete" is: a 2.5 px stroke is a non-text
+                // component, which WCAG holds to 3:1, and green measures
+                // 2.62:1 on the light window. It clears that easily as a
+                // *fill* behind an icon, which is what the completed row in
+                // the queue uses it for. A hairline ring is the one place
+                // this palette's green does not work.
                 color: snapshot.failed > 0
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.primary,
+                    ? status.failed.fill
+                    : status.running.fill,
               ),
               if (count > 0)
                 Text(

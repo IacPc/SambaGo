@@ -2,8 +2,10 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:samba_go/app/status_colors.dart';
 import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/features/shared/failure_messages.dart';
+import 'package:samba_go/features/shared/ui/status_badge.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
@@ -158,10 +160,25 @@ class _ProgressBar extends StatelessWidget {
     final value = item.fraction;
     // No `semanticsLabel`: the bar repeats what the line below it says, and
     // labelling it would have TalkBack read the same progress twice.
-    return LinearProgressIndicator(value: isActive ? value : (value ?? 0));
+    //
+    // The colour follows the design's split rather than the theme's single
+    // progress colour: Mar teal is "progress bars, active transfer", and Fogo
+    // orange is "queued or paused transfers". A stalled bar in the running
+    // colour would say the wrong thing in the one glance a list gets.
+    final status = StatusColors.of(context);
+    return LinearProgressIndicator(
+      value: isActive ? value : (value ?? 0),
+      color: isActive ? status.running.fill : status.queued.fill,
+    );
   }
 }
 
+/// Which status colour each transfer state takes, as a [StatusBadge].
+///
+/// A filled disc rather than a tinted glyph for the reason [StatusBadge]
+/// gives, and it reads better in a list besides: a column of same-sized
+/// glyphs in seven tints asks the eye to compare hues, while a disc of colour
+/// is legible in peripheral vision, which is how a queue is actually scanned.
 class _StateIcon extends StatelessWidget {
   const new({required this.state});
 
@@ -169,29 +186,35 @@ class _StateIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final status = StatusColors.of(context);
     final (icon, colour) = switch (state) {
-      TransferState.queued => (Icons.schedule, theme.colorScheme.outline),
-      TransferState.running => (Icons.download, theme.colorScheme.primary),
-      TransferState.paused => (
-        Icons.pause_circle_outline,
-        theme.colorScheme.outline,
-      ),
+      // "Queued or paused transfers" covers both of these by name.
+      TransferState.queued => (Icons.schedule, status.queued),
+      TransferState.paused => (Icons.pause_rounded, status.queued),
+      TransferState.running => (Icons.download_rounded, status.running),
+      // Not a failure: nothing is wrong and nothing is lost, the transfer is
+      // waiting for a network that will come back. Ouro yellow, "warnings".
       TransferState.waitingForNetwork => (
-        Icons.wifi_off,
-        theme.colorScheme.outline,
+        Icons.wifi_off_rounded,
+        status.warning,
       ),
-      TransferState.failed => (Icons.error_outline, theme.colorScheme.error),
-      TransferState.completed => (
-        Icons.check_circle_outline,
-        theme.colorScheme.primary,
-      ),
+      TransferState.failed => (Icons.error_outline_rounded, status.failed),
+      TransferState.completed => (Icons.check_rounded, status.complete),
+      // The design names no colour for a cancelled transfer, and inventing
+      // one would give it a meaning the palette does not claim. It stays the
+      // theme's neutral: the user stopped this on purpose, and it is the one
+      // state that needs no attention drawn to it.
       TransferState.cancelled => (
-        Icons.remove_circle_outline,
-        theme.colorScheme.outline,
+        Icons.remove_rounded,
+        StatusColor(
+          fill: scheme.surfaceContainerHighest,
+          onFill: scheme.onSurfaceVariant,
+        ),
       ),
     };
-    return Icon(icon, color: colour);
+
+    return StatusBadge(status: colour, icon: icon);
   }
 }
 

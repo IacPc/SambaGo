@@ -3,7 +3,9 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:samba_go/app/palette.dart';
 import 'package:samba_go/app/providers.dart';
+import 'package:samba_go/app/status_colors.dart';
 import 'package:samba_go/features/servers/application/connection_test.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/servers/ui/guest_warning.dart';
@@ -106,8 +108,17 @@ class _Verdict extends StatelessWidget {
         if (report.encrypted) l10n.testEncrypted,
       ].join(', ');
       return _Panel(
-        background: scheme.secondaryContainer,
-        foreground: scheme.onSecondaryContainer,
+        // "Connected, transfer complete" -- Folha green, and this is the only
+        // screen in the app where "connected" is the thing being said. 6.27:1
+        // with Surdo black on it.
+        //
+        // Safe as a saturated fill here specifically because a successful
+        // report passes no `technicalDetail`, so the 0.75-alpha monospace ink
+        // below never renders on it. The failure panel keeps Material's
+        // `errorContainer`, which is a tint rather than a fill, for exactly
+        // that reason.
+        background: StatusColors.of(context).complete.fill,
+        foreground: StatusColors.of(context).complete.onFill,
         icon: Icons.check_circle_outline,
         title: l10n.testSucceeded,
         detail: '$summary · $traits',
@@ -153,7 +164,7 @@ class _Panel extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Palette.cardRadius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

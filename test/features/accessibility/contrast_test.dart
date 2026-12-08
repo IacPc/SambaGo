@@ -15,6 +15,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:samba_go/app/palette.dart';
+import 'package:samba_go/app/status_colors.dart';
 import 'package:samba_go/app/theme.dart';
 
 /// The relative luminance of [color], per WCAG 2.1.
@@ -103,6 +105,79 @@ void main() {
       });
     });
   }
+
+  // The design's status colours, which the `ColorScheme` pairs above cannot
+  // reach: they live in a `ThemeExtension` and are deliberately fixed rather
+  // than generated, so nothing Material does guarantees them.
+  //
+  // Two different thresholds, because these colours are used two ways and the
+  // standard treats them differently. A filled chip with an icon on it is
+  // text-adjacent and held to 4.5:1; a progress bar or a 2.5 px ring is a
+  // non-text component and held to 3:1. Both are asserted, because a colour
+  // that is fine as a chip can be illegible as a bar -- Folha green is
+  // 6.27:1 on its own ink and 2.62:1 against the light window, which is why
+  // the app bar's ring is teal.
+  group('the status colours', () {
+    const status = StatusColors.brand;
+    final named = [
+      ('queued', status.queued),
+      ('running', status.running),
+      ('complete', status.complete),
+      ('warning', status.warning),
+      ('failed', status.failed),
+    ];
+
+    for (final (label, pair) in named) {
+      test('$label is legible on its own fill', () {
+        final ratio = _ratio(pair.onFill, pair.fill);
+
+        expect(
+          ratio,
+          greaterThanOrEqualTo(aa),
+          reason:
+              'the $label chip is ${ratio.toStringAsFixed(2)}:1, so its icon '
+              'cannot be read on it',
+        );
+      });
+    }
+
+    /// WCAG 1.4.11: a bar, a ring or a chip's edge against the page.
+    const nonText = 3.0;
+
+    for (final (window, background) in [
+      ('the light window', Palette.lightWindow),
+      ('the dark window', Palette.darkWindow),
+    ]) {
+      test('the progress bar is visible against $window', () {
+        // Only the two the bar is actually drawn in. The others are fills
+        // with ink on them and are covered above; asserting all five here
+        // would fail on green and yellow for a use they do not have.
+        for (final (label, pair) in [
+          ('running', status.running),
+          ('queued', status.queued),
+        ]) {
+          final ratio = _ratio(pair.fill, background);
+
+          expect(
+            ratio,
+            greaterThanOrEqualTo(nonText),
+            reason:
+                'the $label bar is ${ratio.toStringAsFixed(2)}:1 on $window, '
+                'below the 3:1 WCAG asks of a non-text component',
+          );
+        }
+      });
+    }
+
+    test('and the brand set is what both themes actually carry', () {
+      // Without this the group above would be testing a constant rather than
+      // the app: a theme that forgot `extensions` would still pass every
+      // assertion in it.
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        expect(theme.extension<StatusColors>(), same(StatusColors.brand));
+      }
+    });
+  });
 
   group('the formula itself', () {
     // A test of the test. Without these, a bug in `_ratio` that returned a

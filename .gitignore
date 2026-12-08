@@ -55,3 +55,13 @@ app.*.map.json
 # The Kotlin compiler's own build-session cache, written by AGP from the
 # Kotlin 2.x daemon. Build output, not configuration.
 android/.kotlin/
+
+# The design export's runtime, not the design. Its own README draws the line:
+# "support.js, vendor/ -- what the page needs to run in a browser; not part
+# of the design." That is 236 KiB of minified React and a loader, none of
+# which this project builds against. The artboard, its two SVGs and the
+# README are tracked, because `lib/app/palette.dart` cites them for every
+# value it holds; opening the mockup in a browser again needs the original
+# .zip.
+/layout/*/vendor/
+/layout/*/support.js
