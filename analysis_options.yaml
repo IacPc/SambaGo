@@ -18,6 +18,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - linux/**
 
 linter:
   rules:

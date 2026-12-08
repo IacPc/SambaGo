@@ -698,3 +698,46 @@ If the job path misbehaves on a device, the fallback is one line:
 `TransferJobHostAdapter`'s `gate` becomes `const NoTransferJobGate()`, and
 every transfer goes back through the foreground service that M2 shipped.
 
+## Linux runs, with no password storage unless a keyring is running
+
+The Linux desktop build works: it browses, downloads, uploads and plays, over
+the same `libsmb2` the integration suite has been using all along (`dart_smb2`
+ships `libsmb2_linux-x86_64.so` as a native asset, so nothing is compiled from
+source).
+
+Two things needed fixing to get there, both recorded in
+[ADR 0025](docs/decisions/0025-linux-desktop.md):
+
+- **CMake 4 broke Flutter's own Linux template.**
+  `CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT` was removed in CMake 4.0, so
+  the bundle prefix was never applied and the build tried to install into
+  `/usr/local`. `linux/CMakeLists.txt` now checks the value as well as the
+  flag.
+- **No keyring meant a hard crash.** `flutter_secure_storage_linux` throws
+  `LibsecretError` from C++ when there is no Secret Service, and an uncaught
+  C++ exception reaches `std::terminate` and aborts the process. No Dart
+  `try`/`catch` can intercept it, so the app now asks the session bus first
+  and uses a store that saves nothing when the answer is no.
+
+What that leaves unsupported on Linux:
+
+- **Saved passwords, when no keyring is running.** Servers still save and
+  guest shares still work, but an authenticated share asks for the password
+  each time. Section 5 says credentials live in the platform's secure storage
+  and nowhere else, so with no secure storage the app keeps nothing rather
+  than writing a plaintext file on the systems least able to protect it.
+  Install or enable one (GNOME Keyring, or KWallet with its Secret Service
+  compatibility — on a KDE session check `Enabled` in `~/.config/kwalletrc`)
+  and saving resumes with no further change.
+- **Background transfers surviving the window closing.** There is no
+  foreground service and no user-initiated job on Linux, so the queue runs in
+  the app's own isolate and stops when the app does. Resumable, like every
+  other interruption.
+- **Share-sheet intake, SAF destinations and open-with-default-app**, which
+  are Android APIs with no Linux equivalent wired up. The share intake is
+  already guarded; downloads go to a plain directory.
+- **The whole desktop story is otherwise untested.** There are no Linux
+  widget tests beyond the shared suite, no packaging (no .desktop file, no
+  Flatpak), and window sizing, keyboard navigation and HiDPI have had no
+  attention at all.
+

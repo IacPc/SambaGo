@@ -130,6 +130,29 @@ about `JAVA_HOME`, point Flutter at Android Studio's bundled JDK:
 flutter config --jdk-dir=/path/to/android-studio/jbr
 ```
 
+## Running it on Linux
+
+Not a supported target — the spec is Android and iOS — but the desktop build
+works and is handy for development, because the SMB core is the same
+`libsmb2` the integration tests already use.
+
+```bash
+# Fedora; the equivalents elsewhere are libsecret, jsoncpp and libmpv.
+sudo dnf install -y libsecret-devel jsoncpp-devel mpv-devel
+
+flutter config --enable-linux-desktop
+flutter run -d linux
+```
+
+Point it at the test server below with host `127.0.0.1` and port **1445**
+(not 445 — the containers publish on an unprivileged port).
+
+Passwords are only saved if a keyring is running. Without one the app says so
+in the log and asks each time; see
+[ADR 0025](docs/decisions/0025-linux-desktop.md) and
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for why it does not fall back to
+a file. On KDE, check `Enabled` in `~/.config/kwalletrc`.
+
 ## The test server
 
 Integration tests and the M0 validation spike need a real Samba server. One is

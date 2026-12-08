@@ -6,12 +6,15 @@ import 'dart:async' show unawaited;
 import 'package:flutter/services.dart'
     show SystemChrome, SystemUiMode, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:samba_go/app/app.dart';
+import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/core/licenses.dart';
 import 'package:samba_go/core/logging.dart';
+import 'package:samba_go/core/secret_service.dart';
 import 'package:samba_go/features/settings/application/settings_store.dart';
 import 'package:samba_go/features/thumbnails/application/thumbnail_providers.dart';
 
@@ -60,7 +63,29 @@ Future<void> main() async {
   // then export the log, which means it has to be on from the first line.
   await applyStoredVerbosity();
 
-  runApp(const ProviderScope(child: SambaGoApp()));
+  // Asked once, before anything can save a password. On Linux without a
+  // keyring, `flutter_secure_storage` aborts the process from C++ -- an
+  // uncaught `LibsecretError` reaching std::terminate, which no Dart
+  // try/catch can intercept -- so the call must be avoided rather than
+  // guarded. Everywhere else this is a constant true and costs nothing.
+  final keyring = await hasSecretService();
+  if (!keyring) {
+    Logger(
+      'core.credentials',
+    ).warning('no Secret Service on this session; passwords will not be saved');
+  }
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        if (!keyring)
+          credentialStoreProvider.overrideWithValue(
+            const UnavailableCredentialStore(),
+          ),
+      ],
+      child: const SambaGoApp(),
+    ),
+  );
 }
 
 /// Verbose tracing in debug builds, warnings only in release.

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:samba_go/core/credential_store.dart';
 import 'package:samba_go/core/db/app_database.dart';
 import 'package:samba_go/core/result.dart';
+import 'package:samba_go/core/secret_service.dart';
 import 'package:samba_go/features/servers/data/server_repository.dart';
 import 'package:samba_go/features/settings/application/settings_store.dart';
 import 'package:samba_go/features/transfers/application/background_grace.dart';
@@ -98,7 +99,17 @@ abstract final class TransferRuntimeBuilder {
 
     final ownsDatabase = database == null;
     final db = database ?? AppDatabase.open();
-    final store = credentials ?? SecureCredentialStore();
+    // The same probe `main` runs, and for the same reason. This builder
+    // also runs in the transfer isolate, which has none of the UI's
+    // providers and so cannot inherit the override: without asking again
+    // here, a background transfer on a keyringless Linux session would abort
+    // the process from C++ exactly as the UI used to. See
+    // lib/core/secret_service.dart.
+    final store =
+        credentials ??
+        (await hasSecretService()
+            ? SecureCredentialStore()
+            : const UnavailableCredentialStore());
     final serverRepository =
         servers ?? DriftServerRepository(database: db, credentialStore: store);
     final transfers = DriftTransferRepository(database: db);
