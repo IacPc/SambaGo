@@ -561,5 +561,16 @@
   "diagnosticsExportFailed": "Impossibile scrivere la diagnostica",
   "diagnosticsEmpty": "Non c'è ancora niente nel log",
   "diagnosticsRedactedNotice": "Password, token e nomi host vengono rimossi.",
-  "errorGeneric": "Qualcosa è andato storto"
+  "errorGeneric": "Qualcosa è andato storto",
+  "discoveryTitle": "Server su questa rete",
+  "discoveryFind": "Cerca i server",
+  "discoverySearching": "Ricerca dei server…",
+  "discoveryNothingFound": "Nessun server ha risposto",
+  "discoveryNothingFoundDetail": "Non tutti i server si annunciano. Puoi comunque aggiungerne uno digitando il suo indirizzo.",
+  "discoveryUnavailable": "Questo dispositivo non può cercare sulla rete",
+  "discoveryUnavailableDetail": "Aggiungi il server digitando il suo indirizzo.",
+  "discoveryAgain": "Cerca di nuovo",
+  "discoveryAddManually": "Digita un indirizzo",
+  "discoveryCustomPort": "porta {port}",
+  "discoveryNeverConnects": "Toccandone uno si compila il modulo. Niente si connette finché non lo dici tu."
 }

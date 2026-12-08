@@ -368,7 +368,7 @@ final class EntryViewOptionsControllerProvider
 }
 
 String _$entryViewOptionsControllerHash() =>
-    r'25542548669d4e6f97d7097a17832d44196e4b5f';
+    r'0b6e708b65fa7741d10eac52343fc8b3dd2b0a3b';
 
 /// How the user wants listings presented, app-wide.
 ///

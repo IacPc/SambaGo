@@ -526,3 +526,22 @@ These are scoped out by the spec itself, listed so the boundary is explicit:
   identified and marked, not used.
 - **Any analytics or telemetry** -- section 5 forbids it. Diagnostics are
   exported by the user, redacted, on request.
+
+## mDNS discovery has not run against a real network
+
+`BonsoirServiceBrowser` is the only part of discovery that is not covered by a
+test, because it is a platform channel: `bonsoir` talks to Android's
+`NsdManager` and to Apple's `NetService`, neither of which exists in a Dart VM
+test. What is tested is everything above it -- the dedupe, the search window,
+the failure path and the two promises of section 4.1 -- over a fake browser.
+
+So three things are written and unverified:
+
+- that a real NAS advertising `_smb._tcp` appears in the sheet;
+- that `bonsoir`'s multicast lock is actually taken (it is taken in
+  `BonsoirPlugin.kt`, which the app does not control);
+- that `service.resolve` populates `hostAddresses` on Android, where
+  `NsdServiceInfo.hostname` is often absent and the address is the fallback.
+
+Needs a device on a network with a NAS on it. Until then the honest statement
+is that the logic is tested and the transport is not.

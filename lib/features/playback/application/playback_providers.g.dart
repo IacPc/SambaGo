@@ -111,7 +111,7 @@ final class MediaCacheProvider
   }
 }
 
-String _$mediaCacheHash() => r'8a36efbc19cc48ccc10638828826bc12d0219db6';
+String _$mediaCacheHash() => r'59fbbb262398c693568c6a069adeb6ee017db132';
 
 /// Hands a published URL to an external player.
 

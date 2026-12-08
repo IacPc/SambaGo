@@ -1239,4 +1239,42 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get errorGeneric => 'Something went wrong';
+
+  @override
+  String get discoveryTitle => 'Servers on this network';
+
+  @override
+  String get discoveryFind => 'Find servers';
+
+  @override
+  String get discoverySearching => 'Looking for servers…';
+
+  @override
+  String get discoveryNothingFound => 'No servers answered';
+
+  @override
+  String get discoveryNothingFoundDetail =>
+      'Not every server advertises itself. You can still add one by typing its address.';
+
+  @override
+  String get discoveryUnavailable => 'This device cannot search the network';
+
+  @override
+  String get discoveryUnavailableDetail =>
+      'Add the server by typing its address instead.';
+
+  @override
+  String get discoveryAgain => 'Search again';
+
+  @override
+  String get discoveryAddManually => 'Type an address instead';
+
+  @override
+  String discoveryCustomPort(int port) {
+    return 'port $port';
+  }
+
+  @override
+  String get discoveryNeverConnects =>
+      'Tapping one fills in the form. Nothing connects until you say so.';
 }

@@ -633,5 +633,23 @@
   "diagnosticsExportFailed": "The diagnostics could not be written",
   "diagnosticsEmpty": "There is nothing logged yet",
   "diagnosticsRedactedNotice": "Passwords, tokens and hostnames are removed.",
-  "errorGeneric": "Something went wrong"
+  "errorGeneric": "Something went wrong",
+  "discoveryTitle": "Servers on this network",
+  "discoveryFind": "Find servers",
+  "discoverySearching": "Looking for servers…",
+  "discoveryNothingFound": "No servers answered",
+  "discoveryNothingFoundDetail": "Not every server advertises itself. You can still add one by typing its address.",
+  "discoveryUnavailable": "This device cannot search the network",
+  "discoveryUnavailableDetail": "Add the server by typing its address instead.",
+  "discoveryAgain": "Search again",
+  "discoveryAddManually": "Type an address instead",
+  "discoveryCustomPort": "port {port}",
+  "@discoveryCustomPort": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "discoveryNeverConnects": "Tapping one fills in the form. Nothing connects until you say so."
 }

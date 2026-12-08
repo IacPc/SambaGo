@@ -2139,6 +2139,72 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Something went wrong'**
   String get errorGeneric;
+
+  /// No description provided for @discoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers on this network'**
+  String get discoveryTitle;
+
+  /// No description provided for @discoveryFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find servers'**
+  String get discoveryFind;
+
+  /// No description provided for @discoverySearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for servers…'**
+  String get discoverySearching;
+
+  /// No description provided for @discoveryNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers answered'**
+  String get discoveryNothingFound;
+
+  /// No description provided for @discoveryNothingFoundDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Not every server advertises itself. You can still add one by typing its address.'**
+  String get discoveryNothingFoundDetail;
+
+  /// No description provided for @discoveryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot search the network'**
+  String get discoveryUnavailable;
+
+  /// No description provided for @discoveryUnavailableDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the server by typing its address instead.'**
+  String get discoveryUnavailableDetail;
+
+  /// No description provided for @discoveryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get discoveryAgain;
+
+  /// No description provided for @discoveryAddManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Type an address instead'**
+  String get discoveryAddManually;
+
+  /// No description provided for @discoveryCustomPort.
+  ///
+  /// In en, this message translates to:
+  /// **'port {port}'**
+  String discoveryCustomPort(int port);
+
+  /// No description provided for @discoveryNeverConnects.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapping one fills in the form. Nothing connects until you say so.'**
+  String get discoveryNeverConnects;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

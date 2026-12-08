@@ -1,11 +1,14 @@
 /// The add/edit form for a saved server.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
+import 'package:samba_go/features/discovery/ui/discovery_sheet.dart';
 import 'package:samba_go/features/servers/application/connection_test.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/servers/ui/connection_test_tile.dart';
@@ -101,6 +104,26 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
     _defaultShare = TextEditingController(text: _profile.defaultShare ?? '');
   }
 
+  /// Offers the LAN's servers, and fills the form in with the chosen one.
+  ///
+  /// Section 4.1: discovery "never auto-connects". What it does is type for
+  /// the user -- host, port and a display name -- and leave them in front of
+  /// the same form they would have filled in by hand, credentials included.
+  Future<void> _discover() async {
+    final chosen = await DiscoverySheet.show(context);
+    if (chosen == null || !mounted) return;
+
+    setState(() {
+      _host.text = chosen.host;
+      _port.text = '${chosen.port}';
+      // Only when the user has not already named it themselves.
+      if (_displayName.text.trim().isEmpty) {
+        _displayName.text = chosen.name;
+      }
+    });
+    _onFieldChanged();
+  }
+
   @override
   void dispose() {
     _displayName.dispose();
@@ -191,6 +214,20 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
               ),
               children: [
                 _SectionHeader(l10n.formSectionConnection),
+                // Only on a new server. Discovery suggests a host, and
+                // offering it on an existing profile invites replacing a
+                // working address with a guess.
+                if (widget.isNew) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => unawaited(_discover()),
+                      icon: const Icon(Icons.wifi_find),
+                      label: Text(l10n.discoveryFind),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 TextFormField(
                   controller: _displayName,
                   decoration: InputDecoration(

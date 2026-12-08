@@ -1259,4 +1259,43 @@ class AppL10nIt extends AppL10n {
 
   @override
   String get errorGeneric => 'Qualcosa è andato storto';
+
+  @override
+  String get discoveryTitle => 'Server su questa rete';
+
+  @override
+  String get discoveryFind => 'Cerca i server';
+
+  @override
+  String get discoverySearching => 'Ricerca dei server…';
+
+  @override
+  String get discoveryNothingFound => 'Nessun server ha risposto';
+
+  @override
+  String get discoveryNothingFoundDetail =>
+      'Non tutti i server si annunciano. Puoi comunque aggiungerne uno digitando il suo indirizzo.';
+
+  @override
+  String get discoveryUnavailable =>
+      'Questo dispositivo non può cercare sulla rete';
+
+  @override
+  String get discoveryUnavailableDetail =>
+      'Aggiungi il server digitando il suo indirizzo.';
+
+  @override
+  String get discoveryAgain => 'Cerca di nuovo';
+
+  @override
+  String get discoveryAddManually => 'Digita un indirizzo';
+
+  @override
+  String discoveryCustomPort(int port) {
+    return 'porta $port';
+  }
+
+  @override
+  String get discoveryNeverConnects =>
+      'Toccandone uno si compila il modulo. Niente si connette finché non lo dici tu.';
 }
