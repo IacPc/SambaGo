@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The adaptive icon, for API 26 and up.
+
+  Two layers rather than the one PNG this app shipped before, because a
+  launcher on a modern Android masks the icon to its own shape: a flat
+  `ic_launcher.png` gets letterboxed inside a white circle instead of
+  filling it. The background is the design's Noite violet, the caption for
+  which is "Icon ground"; the foreground is the passista alone, drawn at
+  60 % of the 108 dp canvas so the plume tips stay inside the 72 dp the
+  system guarantees is visible under any mask.
+
+  The flat PNGs beside this file are still used on API 24 and 25.
+
+  No `<monochrome>` layer. A themed icon keeps only the foreground's alpha,
+  and this foreground's meaning is in its colours: the plumes are separated
+  by dark strokes and tipped with cream dots, and all of that is opaque. The
+  silhouette was rendered to check, and the passista collapses into a shrub.
+  Leaving the element out makes a themed launcher fall back to the full
+  colour icon, which is the better of the two.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
