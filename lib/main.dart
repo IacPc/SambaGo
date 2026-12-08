@@ -21,7 +21,7 @@ import 'package:samba_go/features/thumbnails/application/thumbnail_providers.dar
 Future<void> main() async {
   // Redaction is installed first so that nothing logged during start-up can
   // leak a credential before the filter is in place (section 5).
-  appLog.install(verbosity: _defaultVerbosity, onRecord: _printInDebugMode);
+  installAppLog();
 
   // Section 6.1: targeting SDK 36 means edge-to-edge cannot be opted out of
   // on Android 16, so the app asks for it everywhere rather than being given
@@ -86,25 +86,4 @@ Future<void> main() async {
       child: const SambaGoApp(),
     ),
   );
-}
-
-/// Verbose tracing in debug builds, warnings only in release.
-///
-/// Section 5 allows a verbose SMB and HTTP trace in debug builds only, because
-/// it logs full remote paths.
-LogVerbosity get _defaultVerbosity {
-  var verbosity = LogVerbosity.quiet;
-  assert(() {
-    verbosity = LogVerbosity.verbose;
-    return true;
-  }(), 'sets the debug verbosity');
-  return verbosity;
-}
-
-/// Prints a record in debug builds; does nothing in release.
-void _printInDebugMode(RedactedLogRecord record) {
-  assert(() {
-    debugPrint(record.toString());
-    return true;
-  }(), 'prints in debug builds only');
 }

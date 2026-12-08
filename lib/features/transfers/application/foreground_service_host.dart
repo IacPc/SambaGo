@@ -6,7 +6,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:logging/logging.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/background_host.dart';
 import 'package:samba_go/features/transfers/application/transfer_messages.dart';
@@ -72,6 +72,11 @@ final class ForegroundServiceHost implements BackgroundHost {
       _usingFallback ? 'foreground-service (fallback)' : 'foreground-service';
 
   @override
+  BackgroundHostPlacement get placement => _usingFallback
+      ? fallback.placement
+      : BackgroundHostPlacement.foregroundService;
+
+  @override
   Future<bool> get isRunning => Platform.isAndroid
       ? FlutterForegroundTask.isRunningService
       : fallback.isRunning;
@@ -90,7 +95,7 @@ final class ForegroundServiceHost implements BackgroundHost {
 
     // Section 6.2: request POST_NOTIFICATIONS at the first transfer, with a
     // rationale, and carry on if it is refused.
-    final notificationsAllowed = await _requestNotificationPermission();
+    final notificationsAllowed = await requestTransferNotificationPermission();
 
     _configure(text);
 
@@ -182,16 +187,6 @@ final class ForegroundServiceHost implements BackgroundHost {
   ///
   /// Returns whether a notification can actually be shown. A refusal is not
   /// an error: section 6.2 says the service still runs.
-  Future<bool> _requestNotificationPermission() async {
-    final status = await Permission.notification.status;
-    if (status.isGranted) return true;
-    if (status.isPermanentlyDenied) return false;
-    final result = await Permission.notification.request();
-    if (!result.isGranted) {
-      _log.info('notifications refused; transfers will run unannounced');
-    }
-    return result.isGranted;
-  }
 }
 
 /// The notification configuration for the transfer service.
@@ -244,6 +239,10 @@ ForegroundTaskOptions get transferForegroundTaskOptions =>
 /// looks it up by name in a fresh engine where nothing else has run.
 @pragma('vm:entry-point')
 void startTransferService() {
+  // `setTaskHandler` initialises the binding, so this entry point does not
+  // have to -- but nothing installs the log, and until it did every record
+  // this isolate produced was dropped. See [installAppLog].
+  installAppLog();
   FlutterForegroundTask.setTaskHandler(TransferTaskHandler());
 }
 
@@ -411,6 +410,13 @@ class TransferTaskHandler extends TaskHandler {
         case TransferCommandKind.cancelAll:
           await queue.cancelAll();
         case TransferCommandKind.refresh:
+          // A pump as well as an emit. "Refresh" used to mean only "tell me
+          // again what you already know", which was enough while every
+          // enqueue arrived here as its own command. The enqueue is durable
+          // first now -- written to the database by the UI's isolate before
+          // any host is asked for -- so a refresh is also how this isolate is
+          // told to go and look for a row it never saw written.
+          await queue.pumpPending();
           await queue.refreshSnapshot();
       }
     } on Object catch (error, stack) {

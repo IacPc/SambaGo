@@ -111,7 +111,7 @@ class TransferJobHostImpl(private val context: Context) : TransferJobHost {
             .cancel(TransferJobService.JOB_ID)
     }
 
-    override fun updateNotification(title: String, text: String) {
+    override fun updateNotification(title: String, text: String, percent: Long?) {
         // A job's notification is owned by the system, attached to the
         // JobInfo. Updating it means handing the system a new one, which
         // `setNotification` on a running job does not allow -- so this posts
@@ -128,6 +128,7 @@ class TransferJobHostImpl(private val context: Context) : TransferJobHost {
                 text,
                 DEFAULT_ICON,
                 channelName,
+                percent?.toInt(),
             ),
         )
     }

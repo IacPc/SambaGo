@@ -115,7 +115,14 @@ abstract class TransferJobHost {
   ///
   /// A user-initiated job must show one for its whole life, so this is not
   /// optional decoration: it is part of the contract with the platform.
-  void updateNotification(String title, String text);
+  ///
+  /// [percent] draws the progress bar, and is null when no size is known yet
+  /// -- a transfer whose total has not come back from `stat` has a position
+  /// that cannot be honestly drawn, and Android has a separate indeterminate
+  /// bar for saying so. The percentage is in the text as well, because the
+  /// bar is not readable by a screen reader and the collapsed notification
+  /// may show only one line.
+  void updateNotification(String title, String text, int? percent);
 }
 
 /// Told to the job's own isolate when the platform takes the job away.

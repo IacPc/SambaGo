@@ -166,6 +166,21 @@ final class StartUpload {
       );
     }
 
+    // Durable before anything is started, as in `StartDownload` and for the
+    // same reason: the whole batch exists in the database before any isolate
+    // is asked to run it, so whichever one ends up with the queue finds all
+    // of it rather than being handed the items one at a time.
+    for (final (file, path) in targets) {
+      await coordinator.durable.enqueueUpload(
+        serverId: serverId,
+        share: share,
+        remotePath: path.libraryPath,
+        fileName: file.name,
+        localTarget: file.localTarget,
+        totalBytes: file.sizeBytes,
+      );
+    }
+
     final ready = await coordinator.ensureRunning(
       transferNotificationTextFrom(l10n),
     );
@@ -175,16 +190,9 @@ final class StartUpload {
     }
     final started = (ready as Ok<TransfersReady>).value;
 
-    for (final (file, path) in targets) {
-      await coordinator.controller.enqueueUpload(
-        serverId: serverId,
-        share: share,
-        remotePath: path.libraryPath,
-        fileName: file.name,
-        localTarget: file.localTarget,
-        totalBytes: file.sizeBytes,
-      );
-    }
+    // A host that was already up has no reason to look for rows written after
+    // it started.
+    await coordinator.controller.refresh();
 
     _log.info('queued ${targets.length} upload(s)');
     return Ok(

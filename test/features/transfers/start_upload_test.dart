@@ -32,16 +32,34 @@ void main() {
   );
 
   group('queueing', () {
-    test('starts the host before sending any command', () async {
+    test('makes the batch durable before starting the host', () async {
       final coordinator = _FakeCoordinator();
 
       await run(coordinator, [file('a.txt')]);
 
-      // Section 6.2: a foreground service may only be started while the app
-      // is foregrounded, which is the gesture that got here. A command sent
-      // first would run in the wrong isolate.
-      expect(coordinator.log.first, 'ensureRunning');
-      expect(coordinator.log, contains('enqueue:incoming/a.txt'));
+      // The old rule was the other way round -- start, then command -- on the
+      // reasoning that commanding the local queue first would run the
+      // transfer in the wrong isolate. It would not: a queue pumps nothing
+      // until it is started. Meanwhile the old order lost a download on a
+      // device, because the job's isolate read an empty queue and ended
+      // before the row was written.
+      expect(coordinator.log.first, 'enqueue:incoming/a.txt');
+      expect(coordinator.log, contains('ensureRunning'));
+      expect(
+        coordinator.log.indexOf('enqueue:incoming/a.txt'),
+        lessThan(coordinator.log.indexOf('ensureRunning')),
+      );
+    });
+
+    test('and then tells a host that was already running to look', () async {
+      // A queue pumps when it starts, when a worker finishes, and when it is
+      // told to. A host that was up before this row was written gets no other
+      // hint that it exists.
+      final coordinator = _FakeCoordinator();
+
+      await run(coordinator, [file('a.txt')]);
+
+      expect(coordinator.log.last, 'refresh');
     });
 
     test('queues every file, each under its own name', () async {
@@ -130,16 +148,23 @@ void main() {
       expect(coordinator.log, isEmpty);
     });
 
-    test('a host that refuses is reported, not swallowed', () async {
+    test('a host that refuses is reported, and the work is kept', () async {
       final coordinator = _FakeCoordinator()..refuse = true;
 
       final result = await run(coordinator, [file('a.txt')]);
 
       expect(result, isA<Err<UploadQueued>>());
+      // This used to assert the opposite -- that nothing was queued, because
+      // the enqueue came after the start and so never happened. Writing it
+      // first changes what a refusal means: the user asked for this upload,
+      // the row is durable, and the next start picks it up. The Err is still
+      // returned, so the UI says the host could not be started; what it no
+      // longer does is throw the request away.
+      expect(coordinator.log, contains('enqueue:incoming/a.txt'));
       expect(
-        coordinator.log.where((e) => e.startsWith('enqueue:')),
-        isEmpty,
-        reason: 'nothing should be queued into a queue that did not start',
+        coordinator.log,
+        isNot(contains('refresh')),
+        reason: 'nothing is running, so there is nobody to tell',
       );
     });
 
@@ -185,6 +210,13 @@ class _FakeCoordinator implements TransferHost {
   @override
   TransferController get controller => _controller;
 
+  /// The same recorder as [controller].
+  ///
+  /// One log, so a test can assert the *order* of the durable write and the
+  /// start against each other, which is the whole rule being pinned.
+  @override
+  TransferController get durable => _controller;
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnsupportedError('${invocation.memberName} is not used here');
@@ -209,6 +241,9 @@ class _RecordingController implements TransferController {
     owner.lastTotalBytes = totalBytes;
     owner.lastConflict = conflict;
   }
+
+  @override
+  Future<void> refresh() async => owner.log.add('refresh');
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

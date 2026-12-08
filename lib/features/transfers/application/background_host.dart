@@ -3,6 +3,7 @@ library;
 
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 
@@ -64,6 +65,41 @@ final class BackgroundHostStart {
   final bool notificationsAllowed;
 }
 
+/// Where a host actually runs the queue.
+///
+/// Asked of a host instead of reading [BackgroundHost.describe], which is a
+/// line of prose for a diagnostics export and was never meant to be
+/// load-bearing. `TransfersCoordinator` used to pick its controller with
+/// `describe == 'foreground-service'`, and that held only while the foreground
+/// service was the first link in the chain. The job went in front of it and
+/// made the comparison permanently false: every start installed the local
+/// controller, `inService` was always false, and the transfers list sat on
+/// "Queued" while a job finished the work in another isolate.
+///
+/// An enum rather than a bool because there are three answers and the
+/// difference between the last two matters -- a foreground service has a
+/// command channel back to the UI and a job does not.
+enum BackgroundHostPlacement {
+  /// The queue runs in the isolate that asked for it.
+  ///
+  /// iOS, desktop, tests, and Android's last resort. The UI can watch the
+  /// queue directly, because it is the same object.
+  thisIsolate,
+
+  /// The queue runs in `flutter_foreground_task`'s service isolate.
+  ///
+  /// Reachable over that plugin's data channel, which is how progress gets
+  /// back to the UI.
+  foregroundService,
+
+  /// The queue runs in a user-initiated data transfer job's isolate.
+  ///
+  /// No channel back: the job's engine is hosted by a `JobService` and has
+  /// nothing on the other end. The database is the only thing the two
+  /// isolates share.
+  userInitiatedJob,
+}
+
 /// Keeps the transfer queue running independently of the UI.
 ///
 /// Section 3.3 requires long-lived work not to depend on the Activity or the
@@ -73,7 +109,18 @@ final class BackgroundHostStart {
 /// and on iOS it is the main isolate (section 7).
 abstract interface class BackgroundHost {
   /// A short name for diagnostics.
+  ///
+  /// Prose, for a log a human reads. Nothing branches on it -- see
+  /// [BackgroundHostPlacement] for the question code should ask.
   String get describe;
+
+  /// Where this host runs the queue, once started.
+  ///
+  /// A host that delegates must answer for whoever is really running, not for
+  /// itself: a job host that fell back to the foreground service is a
+  /// [BackgroundHostPlacement.foregroundService], because that is where the
+  /// queue is and what the UI has to talk to.
+  BackgroundHostPlacement get placement;
 
   /// Whether the host is running.
   Future<bool> get isRunning;
@@ -112,6 +159,9 @@ final class InProcessBackgroundHost implements BackgroundHost {
   String get describe => 'in-process';
 
   @override
+  BackgroundHostPlacement get placement => BackgroundHostPlacement.thisIsolate;
+
+  @override
   Future<bool> get isRunning async => queue.isStarted;
 
   @override
@@ -133,21 +183,60 @@ final class InProcessBackgroundHost implements BackgroundHost {
   }
 }
 
+/// Asks for `POST_NOTIFICATIONS`, answering whether transfers may be
+/// announced.
+///
+/// Shared by both Android hosts. The foreground service always asked; the job
+/// did not, on the reasoning that the platform attaches a user-initiated
+/// job's notification itself and so no permission was needed. That is wrong
+/// twice over. A notification the app may not post is not shown, whoever
+/// attaches it -- and because the job is the *preferred* link in the chain,
+/// the fallback that used to do the asking never runs on a device new enough
+/// to have a job. The permission was therefore never requested at all on
+/// exactly the devices that take the job path.
+///
+/// The cost was not cosmetic. A user-initiated job's visible notification is
+/// the platform's half of the quota exemption, and `notificationsAllowed`
+/// came back `true` regardless, so the UI never showed
+/// `transfersNotificationsHidden` -- the string written for this exact case.
+/// A transfer ran to completion with nothing on screen to say so and nothing
+/// to explain the silence.
+Future<bool> requestTransferNotificationPermission() async {
+  final status = await Permission.notification.status;
+  if (status.isGranted) return true;
+  if (status.isPermanentlyDenied) return false;
+  final result = await Permission.notification.request();
+  if (!result.isGranted) {
+    Logger('transfers.notifications')
+        .info('notifications refused; transfers will run unannounced');
+  }
+  return result.isGranted;
+}
+
 /// Formats the one line a progress notification gets.
 ///
 /// Separate from any host so it can be tested without a platform, and shared
 /// by every host so the Android notification and an iOS equivalent cannot
 /// drift apart.
 abstract final class TransferNotificationBody {
+  /// The bar's position for [snapshot], or null when none can be drawn.
+  ///
+  /// Null covers two different cases that look the same from here: nothing is
+  /// running, and something is running whose size has not come back from
+  /// `stat` yet. Neither has a position that could be drawn honestly, and
+  /// Android has a separate indeterminate bar for saying so.
+  static int? percentOf(QueueSnapshot snapshot) {
+    if (snapshot.running.isEmpty) return null;
+    final fraction = snapshot.fraction;
+    return fraction == null ? null : (fraction * 100).round();
+  }
+
   /// The text for [snapshot], given the translated [text].
   static String of(QueueSnapshot snapshot, TransferNotificationText text) {
     if (snapshot.running.isNotEmpty) {
-      final percent = snapshot.fraction == null
-          ? null
-          : (snapshot.fraction! * 100).round();
       return text.downloading(
         snapshot.running.length + snapshot.queued,
-        percent,
+        percentOf(snapshot),
       );
     }
     if (snapshot.waitingForNetwork > 0) return text.waitingForNetwork;

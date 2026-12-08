@@ -34,15 +34,33 @@ final class TransfersReady {
   final bool inService;
 }
 
-/// The two things a "start a transfer" use case needs of the coordinator.
+/// What a "start a transfer" use case needs of the coordinator.
 ///
 /// Narrow on purpose. [TransfersCoordinator] is `final` -- it owns a
 /// database, a service and a subscription, and a half-built subclass of it
 /// would be a liability -- so a use case that depended on the whole thing
 /// could not be tested without all of that. The ordering rule those use
-/// cases exist to enforce (start, *then* command) is exactly what these two
-/// members express.
+/// cases exist to enforce is exactly what these three members express.
+///
+/// That rule used to be "start, *then* command", on the reasoning that
+/// commanding the local queue first "would run the transfer in the wrong
+/// isolate". It would not: [TransferQueue] pumps nothing until it has been
+/// started, and the local queue is only started where running the transfer
+/// locally is the right answer. Meanwhile the rule cost a device a download.
+/// The app scheduled a job and only then enqueued, so the job's isolate
+/// booted, read an empty queue and ended 1.5 s before the row existed.
+///
+/// The rule is now: **make it durable, then start, then say so.** The item is
+/// written to the database before any host is asked for, because the database
+/// is what every isolate shares and what every queue reads when it starts.
 abstract interface class TransferHost {
+  /// Writes a command straight to this isolate's database.
+  ///
+  /// Used for the enqueue, which has to survive the host not being up yet.
+  /// Whichever isolate ends up running the queue pumps the database when it
+  /// starts, so the work is found rather than handed over.
+  TransferController get durable;
+
   /// Starts the host if it is not already running.
   Future<Result<TransfersReady>> ensureRunning(TransferNotificationText text);
 
@@ -66,11 +84,19 @@ final class TransfersCoordinator implements TransferHost {
     BackgroundHost? host,
     TransferController? localController,
     TransferController Function()? serviceController,
+    TransferController Function()? jobController,
     bool? isAndroid,
   }) : isAndroid = isAndroid ?? Platform.isAndroid,
        _serviceControllerFactory =
            serviceController ?? ServiceTransferController.new {
     _local = localController ?? LocalTransferController(queue: runtime.queue);
+    _jobControllerFactory =
+        jobController ??
+        () => JobTransferController(
+          commands: _local,
+          repository: runtime.queue.repository,
+          isJobRunning: () => _host.isRunning,
+        );
     _controller = _local;
     // The chain section 6.2 describes, strongest first: a user-initiated
     // data transfer job (API 34+, exempt from the 6 h / 24 h cap), then the
@@ -108,6 +134,7 @@ final class TransfersCoordinator implements TransferHost {
   final bool isAndroid;
 
   final TransferController Function() _serviceControllerFactory;
+  late final TransferController Function() _jobControllerFactory;
   late final TransferController _local;
   late final BackgroundHost _host;
   late TransferController _controller;
@@ -129,6 +156,9 @@ final class TransfersCoordinator implements TransferHost {
   /// Whatever is currently in charge of the queue.
   @override
   TransferController get controller => _controller;
+
+  @override
+  TransferController get durable => _local;
 
   /// Whether the queue is running at all.
   Future<bool> get isRunning => _host.isRunning;
@@ -156,10 +186,22 @@ final class TransfersCoordinator implements TransferHost {
     if (started case Err(:final failure)) return Err(failure);
     final result = (started as Ok<BackgroundHostStart>).value;
 
-    // `describe` is how the host reports which way it went. A fallback means
-    // the queue is in this isolate after all, so the local controller stays.
-    final inService = _host.describe == 'foreground-service';
-    _use(inService ? _serviceControllerFactory() : _local);
+    // Where the queue actually ended up, asked of the host rather than read
+    // off its `describe` string. That string comparison was
+    // `describe == 'foreground-service'`, which was true only while the
+    // service was the first link in the chain; the job went in front of it and
+    // made it permanently false, so every start quietly installed the local
+    // controller and `inService` was always wrong.
+    final placement = _host.placement;
+    final inService = placement == BackgroundHostPlacement.foregroundService;
+    _use(switch (placement) {
+      BackgroundHostPlacement.foregroundService => _serviceControllerFactory(),
+      // The job's isolate has no channel back, so the UI watches the one thing
+      // they share.
+      BackgroundHostPlacement.userInitiatedJob => _jobControllerFactory(),
+      // The queue is this isolate's own: the UI can read it directly.
+      BackgroundHostPlacement.thisIsolate => _local,
+    });
     _log.info('transfers running via ${_controller.describe}');
 
     return Ok(

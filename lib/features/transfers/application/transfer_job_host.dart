@@ -30,7 +30,10 @@ abstract interface class TransferJobGate {
   Future<void> cancel();
 
   /// Updates the mandatory notification.
-  Future<void> updateNotification(String title, String text);
+  ///
+  /// [percent] draws the bar; null means there is no honest position to draw,
+  /// either because nothing is running or because no size is known yet.
+  Future<void> updateNotification(String title, String text, int? percent);
 }
 
 /// The real gate, over the Pigeon channel.
@@ -82,11 +85,12 @@ final class PlatformTransferJobGate implements TransferJobGate {
   Future<void> cancel() => _orElse('cancel', _host.cancel, null);
 
   @override
-  Future<void> updateNotification(String title, String text) => _orElse(
-    'updateNotification',
-    () => _host.updateNotification(title, text),
-    null,
-  );
+  Future<void> updateNotification(String title, String text, int? percent) =>
+      _orElse(
+        'updateNotification',
+        () => _host.updateNotification(title, text, percent),
+        null,
+      );
 }
 
 /// A gate for platforms with no such job. Not a stub: this is the answer.
@@ -109,7 +113,11 @@ final class NoTransferJobGate implements TransferJobGate {
   Future<void> cancel() async {}
 
   @override
-  Future<void> updateNotification(String title, String text) async {}
+  Future<void> updateNotification(
+    String title,
+    String text,
+    int? percent,
+  ) async {}
 }
 
 /// Runs the queue in a user-initiated data transfer job, or delegates.
@@ -140,7 +148,11 @@ final class TransferJobHostAdapter implements BackgroundHost {
     this.notificationIconName = 'ic_bg_service_small',
     this.estimatedBytes = 0,
     bool? isAndroid,
-  }) : isAndroid = isAndroid ?? Platform.isAndroid;
+    Future<bool> Function()? requestNotificationPermission,
+  }) : isAndroid = isAndroid ?? Platform.isAndroid,
+       _requestNotificationPermission =
+           requestNotificationPermission ??
+           requestTransferNotificationPermission;
 
   /// The platform side.
   final TransferJobGate gate;
@@ -169,6 +181,13 @@ final class TransferJobHostAdapter implements BackgroundHost {
   /// of this class -- unreachable from every test.
   final bool isAndroid;
 
+  /// Asks the user for `POST_NOTIFICATIONS`.
+  ///
+  /// Injected for the same reason as [isAndroid]: the test runner has no
+  /// plugin to answer a permission request, and [isAndroid] being injectable
+  /// means the tests do reach this line.
+  final Future<bool> Function() _requestNotificationPermission;
+
   static final _log = Logger('transfers.host.job');
 
   var _usingFallback = false;
@@ -178,6 +197,11 @@ final class TransferJobHostAdapter implements BackgroundHost {
   String get describe => _usingFallback
       ? 'user-initiated-job (fallback: ${fallback.describe})'
       : 'user-initiated-job';
+
+  @override
+  BackgroundHostPlacement get placement => _usingFallback
+      ? fallback.placement
+      : BackgroundHostPlacement.userInitiatedJob;
 
   @override
   Future<bool> get isRunning async =>
@@ -216,11 +240,21 @@ final class TransferJobHostAdapter implements BackgroundHost {
 
     _usingFallback = false;
     _log.info('transfer job scheduled');
-    // Notifications: a user-initiated job must show one, and Android attaches
-    // it itself from the request, so unlike the foreground service there is
-    // no POST_NOTIFICATIONS branch here. The permission is still requested by
-    // the fallback path, which is where a refusal would matter.
-    return const Ok(BackgroundHostStart(started: true));
+    // A user-initiated job must show a notification for its whole life --
+    // that is the platform's half of the quota exemption -- and the platform
+    // attaching it is not the same as the app being allowed to post it. This
+    // used to be skipped here on the grounds that the platform owns the
+    // notification, which left the permission never requested at all on any
+    // device new enough to take the job path, since the fallback that asked
+    // for it no longer runs. Asked for *after* scheduling succeeds, so a
+    // device that was never going to give us a job does not get a permission
+    // prompt it has no use for.
+    return Ok(
+      BackgroundHostStart(
+        started: true,
+        notificationsAllowed: await _requestNotificationPermission(),
+      ),
+    );
   }
 
   @override
@@ -244,6 +278,7 @@ final class TransferJobHostAdapter implements BackgroundHost {
     await gate.updateNotification(
       text.channelName,
       TransferNotificationBody.of(snapshot, text),
+      TransferNotificationBody.percentOf(snapshot),
     );
   }
 

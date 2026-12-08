@@ -39,6 +39,7 @@ import '../../support/platform_stubs.dart';
 /// A Pigeon host the test watches.
 class SpyHost extends TransferJobHost {
   final notifications = <(String, String)>[];
+  final percents = <int?>[];
   int cancels = 0;
 
   @override
@@ -55,8 +56,13 @@ class SpyHost extends TransferJobHost {
   Future<void> cancel() async => cancels++;
 
   @override
-  Future<void> updateNotification(String title, String text) async {
+  Future<void> updateNotification(
+    String title,
+    String text,
+    int? percent,
+  ) async {
     notifications.add((title, text));
+    percents.add(percent);
   }
 }
 
@@ -165,7 +171,13 @@ void main() {
     );
   }
 
-  TransferJobIsolate isolate() => TransferJobIsolate(host: host);
+  /// The isolate under test, with a grace short enough to wait out.
+  ///
+  /// The real one is ten seconds: long enough to cover an enqueue the app is
+  /// still in the middle of, which is the whole reason it exists.
+  TransferJobIsolate isolate({
+    Duration emptyGrace = const Duration(milliseconds: 20),
+  }) => TransferJobIsolate(host: host, emptyGrace: emptyGrace);
 
   group('starting', () {
     test('builds the runtime and starts the queue', () async {
@@ -258,10 +270,46 @@ void main() {
       // are idle. The platform holds the network while a job runs, so a
       // finished queue that keeps its job is holding exactly that.
       final subject = isolate();
+
       await subject.start();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
       await pumpEventQueue();
 
       expect(host.cancels, greaterThan(0));
+    });
+
+    test('but not the instant it first looks empty', () async {
+      // A device lost a 19 MiB download to this. The app scheduled the job
+      // and only then enqueued the item, so the isolate booted, read an empty
+      // queue and ended 1.5 s before the row was written -- and nothing ran
+      // it afterwards. The enqueue comes first now, but a job is started by
+      // the platform rather than by the app, so "nothing to do yet" has to be
+      // a wait and not a verdict.
+      final subject = isolate(emptyGrace: const Duration(seconds: 30));
+
+      await subject.start();
+      await pumpEventQueue();
+
+      expect(host.cancels, 0);
+    });
+
+    test('and work that arrives during the grace still runs', () async {
+      // This is the bug, in miniature. The row the grace waits for is written
+      // by *another* isolate, so nothing here observes it: drift does not
+      // notify across connections and the pump only runs when this isolate
+      // thinks something changed. `_endIfStillEmpty` therefore pumps the
+      // database one last time before giving up. Without that, the item sits
+      // `queued` for ever, which is exactly what a device did with a 19 MiB
+      // download.
+      final subject = isolate(emptyGrace: const Duration(milliseconds: 40));
+
+      await subject.start();
+      final late_ = await enqueue();
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      await pumpEventQueue();
+
+      final stored = await transfers.load(late_.id);
+      expect(stored?.state, TransferState.completed);
     });
   });
 }

@@ -2,8 +2,11 @@
 library;
 
 import 'dart:async';
+import 'dart:ui';
 
+import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
+import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/features/transfers/application/background_host.dart';
 import 'package:samba_go/features/transfers/application/foreground_service_host.dart';
 import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
@@ -23,8 +26,33 @@ import 'package:samba_go/platform/transfer_job.g.dart';
 /// talks to the UI over that plugin's channels. Those channels belong to the
 /// plugin's own service, and this isolate is hosted by a `JobService`
 /// instead, so nothing on the other end would answer.
+/// **The binding first, before anything touches a channel.**
+///
+/// `runApp` does this for the UI isolate, and `flutter_foreground_task` does
+/// it for [startTransferService] inside `setTaskHandler` -- so neither of the
+/// other two hosts had to say it, and this one was written in their image
+/// without it. Nothing here calls `runApp`, so the binding does not exist
+/// until it is asked for, and the first `setMessageHandler` on a Pigeon
+/// channel throws "Binding has not yet been initialized".
+///
+/// That throw is what the job's silence was. On a device the job started,
+/// took its quota exemption and posted its notification -- all of which is
+/// Kotlin's work and happens whatever Dart does -- and then the entry point
+/// died on its first line, so the queue was never built and not one SMB
+/// connection was opened. An unhandled exception in a background isolate
+/// goes to the log and nowhere else: no crash, no failed transfer, just a
+/// job sitting there with items left `queued`.
+///
+/// The plugin registrant is the matching half. The engine's own
+/// auto-registration puts the Java side of each plugin on the messenger, but
+/// a plugin's *Dart* implementation registers itself separately, and in a
+/// secondary isolate that only happens when asked. Both calls are
+/// idempotent.
 @pragma('vm:entry-point')
 Future<void> startTransferJob() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  installAppLog();
   await TransferJobIsolate().start();
 }
 
@@ -39,13 +67,25 @@ Future<void> startTransferJob() async {
 /// ports".
 class TransferJobIsolate implements TransferJobEvents {
   /// Creates the isolate's driver.
-  new({TransferJobHost? host}) : _host = host ?? TransferJobHost();
+  new({TransferJobHost? host, this.emptyGrace = const Duration(seconds: 10)})
+    : _host = host ?? TransferJobHost();
 
   final TransferJobHost _host;
 
   TransferRuntime? _runtime;
   StreamSubscription<QueueSnapshot>? _snapshots;
   TransferNotificationText? _text;
+  QueueSnapshot? _snapshot;
+  Timer? _endTimer;
+  var _ending = false;
+
+  /// How long an empty queue is given before the job gives up on it.
+  ///
+  /// Long enough to cover an enqueue the app is in the middle of -- including
+  /// one held up behind a permission prompt the user has to answer -- and
+  /// short enough that a job started with genuinely nothing to do hands its
+  /// network and its quota exemption straight back.
+  final Duration emptyGrace;
 
   static final _log = Logger('transfers.job.isolate');
 
@@ -68,11 +108,13 @@ class TransferJobIsolate implements TransferJobEvents {
 
   /// Reflects a change onto the job's mandatory notification.
   ///
-  /// No `sendDataToMain` equivalent here, and none is needed: the UI reads the
-  /// database, which is the durable record either way, and a job has no
-  /// plugin channel to the main isolate. The one thing the platform insists on
-  /// is that the notification stays current.
+  /// The notification is all the job can say: its engine is hosted by a
+  /// `JobService` and has no channel to the UI's isolate. The UI learns what
+  /// happened from the database instead -- see `JobTransferController`, which
+  /// polls it, because drift will not re-run a stream query for a write made
+  /// through another isolate's connection.
   void _onSnapshot(QueueSnapshot snapshot) {
+    _snapshot = snapshot;
     final text = _text;
     if (text != null) {
       unawaited(
@@ -81,6 +123,7 @@ class TransferJobIsolate implements TransferJobEvents {
           () => _host.updateNotification(
             text.channelName,
             TransferNotificationBody.of(snapshot, text),
+            TransferNotificationBody.percentOf(snapshot),
           ),
         ),
       );
@@ -90,10 +133,40 @@ class TransferJobIsolate implements TransferJobEvents {
     // transfers are idle. For a job that means ending it: the platform holds
     // the network while the job runs, so a finished queue that keeps its job
     // open is holding exactly what the spec says to let go.
+    //
+    // **But not the instant it looks idle.** This used to end the job on the
+    // first empty snapshot, and on a device that lost a 19 MiB download: the
+    // app schedules the job and only *then* enqueues the item, so the job's
+    // isolate booted, read an empty queue and quit 1.5 s before the row was
+    // written. Nothing ran it afterwards and the item sat "Queued" forever.
+    // The ordering is fixed on the other side too -- the enqueue comes first
+    // now -- but a job is started by the platform, not by the app, so "there
+    // is nothing to do yet" has to be a wait rather than a verdict.
     if (snapshot.isEmpty) {
-      _log.info('queue is empty; ending the job');
-      unawaited(_ignoringFailure('job cancel', _host.cancel));
+      _endTimer ??= Timer(emptyGrace, () => unawaited(_endIfStillEmpty()));
+    } else {
+      _endTimer?.cancel();
+      _endTimer = null;
     }
+  }
+
+  /// Ends the job, unless work turned up while the grace ran.
+  Future<void> _endIfStillEmpty() async {
+    _endTimer = null;
+    if (_ending) return;
+    // One last look at the stored queue. A row written by the UI's isolate is
+    // one nothing in this isolate has observed: drift does not notify across
+    // connections, and the pump only runs when this isolate thinks something
+    // changed. Without this the grace would expire on a queue that had work
+    // in it all along.
+    final runtime = _runtime;
+    if (runtime != null) {
+      await _ignoringFailure('queue pump', runtime.queue.pumpPending);
+    }
+    if (!(_snapshot?.isEmpty ?? true)) return;
+    _ending = true;
+    _log.info('queue is empty; ending the job');
+    unawaited(_ignoringFailure('job cancel', _host.cancel));
   }
 
   @override
@@ -111,6 +184,12 @@ class TransferJobIsolate implements TransferJobEvents {
   }
 
   Future<void> _shutDown() async {
+    // Before the subscription goes, so a grace that was still counting cannot
+    // fire into a torn-down runtime and cancel a job the platform has already
+    // taken back.
+    _endTimer?.cancel();
+    _endTimer = null;
+    _ending = true;
     await _snapshots?.cancel();
     _snapshots = null;
     // `dispose` stops the queue *and* closes the database this isolate

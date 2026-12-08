@@ -26,10 +26,10 @@ final class DownloadQueued {
 /// Queues one file for download, starting the background host if needed.
 ///
 /// A use case rather than a method on a widget, because the order matters and
-/// is easy to get wrong: the host has to be started from the user's gesture
-/// while the app is in the foreground (section 6.2), and the command has to
-/// go to whichever controller that start produced -- sending it to the local
-/// queue first would run the transfer in the wrong isolate.
+/// is easy to get wrong. The host still has to be started from the user's
+/// gesture while the app is in the foreground (section 6.2), but the enqueue
+/// comes *first* now: it is written to the database before anything is asked
+/// to run it. See [TransferHost] for what the old order cost.
 final class StartDownload {
   /// Creates the use case.
   const new({required this.coordinator, required this.l10n});
@@ -59,6 +59,18 @@ final class StartDownload {
     int? totalBytes,
     DateTime? remoteModified,
   }) async {
+    // Durable before anything is started. A row in the database is work that
+    // exists whatever happens next -- if the host cannot be started, the item
+    // is queued rather than lost, and the next start picks it up.
+    await coordinator.durable.enqueueDownload(
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      totalBytes: totalBytes,
+      remoteModified: remoteModified,
+    );
+
     final ready = await coordinator.ensureRunning(
       transferNotificationTextFrom(l10n),
     );
@@ -68,14 +80,10 @@ final class StartDownload {
     }
     final started = (ready as Ok<TransfersReady>).value;
 
-    await coordinator.controller.enqueueDownload(
-      serverId: serverId,
-      share: share,
-      remotePath: remotePath,
-      fileName: fileName,
-      totalBytes: totalBytes,
-      remoteModified: remoteModified,
-    );
+    // A host that was already running started before this row was written and
+    // has no reason to look for it: a queue pumps when it starts, when a
+    // worker finishes, and when it is told to. This is the telling.
+    await coordinator.controller.refresh();
 
     return Ok(
       DownloadQueued(

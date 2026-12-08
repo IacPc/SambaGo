@@ -435,6 +435,15 @@ class TransferQueue {
   /// the next byte arrives -- or nothing at all, if the queue has gone quiet.
   Future<void> refreshSnapshot() async => _emit();
 
+  /// Re-reads the queue and starts anything that has become runnable.
+  ///
+  /// Every other caller of the pump has a reason to think something changed
+  /// -- a worker finished, the user enqueued, the network came back. A
+  /// background isolate has one more: a row written by *another* isolate,
+  /// which nothing in this one observed. The job's isolate asks for this
+  /// before it concludes that an empty queue means its work is done.
+  Future<void> pumpPending() => _pump();
+
   /// Fills free slots with queued items, oldest first.
   ///
   /// Serialised by [_pumping]: several things call this at once -- a worker

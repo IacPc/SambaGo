@@ -74,8 +74,62 @@ class TransferJobService : JobService() {
             return false
         }
 
-        val started = FlutterEngine(applicationContext)
+        // The loader is usually already up, because the job is normally
+        // scheduled by the running app -- but "usually" is not "always": the
+        // platform may start this job in a fresh process with no Activity,
+        // and `findAppBundlePath` on an uninitialised loader does not give a
+        // usable path. Both calls are no-ops when it is already initialised.
         val loader = FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(applicationContext)
+        loader.ensureInitializationComplete(applicationContext, null)
+
+        val started = FlutterEngine(applicationContext)
+
+        // **Register before executing.**
+        //
+        // The plugins are already on: `FlutterEngine(Context)` registers
+        // them itself, and a `GeneratedPluginRegistrant.registerWith` here as
+        // well only earns twenty "already registered with this
+        // FlutterEngine" warnings per job. This app's own Pigeon channels are
+        // a different matter -- nothing generates a registrant for those, so
+        // the engine has no `MediaStorePublisher` until it is given one, and
+        // a download that finishes cannot be published to MediaStore.
+        //
+        // Ordering matters. The entry point starts running as soon as
+        // `executeDartCallback` is called, so anything it may touch has to be
+        // on the messenger first.
+        SambaGoApplication.registerAppChannels(applicationContext, started)
+
+        // `TransferJobHost` is needed *here* more than in the Activity.
+        // `MainActivity` registered it on the Activity's engine and nowhere
+        // else, so from this engine every call out of the isolate came back
+        // as `channel-error`: `updateNotification`, which is the only way the
+        // mandatory notification stays current, and `cancel`, which is how
+        // the isolate ends the job once the queue drains. The transfer itself
+        // still ran -- so the symptom was a notification frozen on the first
+        // item and a finished job that sat holding its quota exemption until
+        // the platform took it away.
+        //
+        // The channel name comes from the extras, not the default: it is
+        // Dart's localised string, and a revised notification has to land on
+        // the same channel as the one the platform posted.
+        //
+        // `activityProvider` is left unset on purpose. Without it
+        // `isSupported` and `schedule` refuse with `NOT_IN_FOREGROUND`, which
+        // is the right answer from a background engine -- a job must never
+        // schedule another job.
+        TransferJobHost.setUp(
+            started.dartExecutor.binaryMessenger,
+            TransferJobHostImpl(applicationContext).apply {
+                channelName =
+                    params.extras.getString(EXTRA_CHANNEL_NAME) ?: "Transfers"
+            },
+        )
+
+        events = TransferJobEvents(started.dartExecutor.binaryMessenger)
+        engine = started
+        TransferJobBridge.attach(this, params)
+
         started.dartExecutor.executeDartCallback(
             DartExecutor.DartCallback(
                 applicationContext.assets,
@@ -83,9 +137,6 @@ class TransferJobService : JobService() {
                 callback,
             ),
         )
-        engine = started
-        events = TransferJobEvents(started.dartExecutor.binaryMessenger)
-        TransferJobBridge.attach(this, params)
 
         // The mandatory notification, and `setNotification` is on JobService
         // rather than on JobInfo.Builder -- so it is posted here, by the
@@ -107,6 +158,17 @@ class TransferJobService : JobService() {
         )
         return true
     }
+
+    /**
+     * Required once the job declares a network, and the platform says so in
+     * the log every few seconds until it exists.
+     *
+     * Nothing to do: the transfer queue opens its own connections and handles
+     * a network that comes and goes, so a changed network is not this
+     * service's business. Overriding it silences a warning that would
+     * otherwise bury anything useful in the log.
+     */
+    override fun onNetworkChanged(params: JobParameters) = Unit
 
     /**
      * The platform is taking the job away.
@@ -164,6 +226,7 @@ class TransferJobService : JobService() {
             text: String,
             iconName: String,
             channelName: String,
+            percent: Int? = null,
         ): Notification {
             val manager =
                 context.getSystemService(NotificationManager::class.java)
@@ -182,14 +245,29 @@ class TransferJobService : JobService() {
                     "drawable",
                     context.packageName,
                 )
-            return NotificationCompat.Builder(context, CHANNEL_ID)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setSmallIcon(
-                    if (icon != 0) icon else android.R.drawable.stat_sys_download,
-                )
-                .setOngoing(true)
-                .build()
+            val builder =
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setSmallIcon(
+                        if (icon != 0) {
+                            icon
+                        } else {
+                            android.R.drawable.stat_sys_download
+                        },
+                    )
+                    .setOngoing(true)
+            // The bar. A percentage in the text is not a progress
+            // notification: on a device the text read "Downloading 1 file -
+            // 42%" with nothing under it, which is not what section 6.2's
+            // "progress notification" means and not what the collapsed
+            // notification shows. `percent` is null when no size is known
+            // yet, and an indeterminate bar is the honest way to say "running,
+            // position unknown" rather than drawing a zero.
+            if (percent != null) {
+                builder.setProgress(100, percent.coerceIn(0, 100), false)
+            }
+            return builder.build()
         }
     }
 }

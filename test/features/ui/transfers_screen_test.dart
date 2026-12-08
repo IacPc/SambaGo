@@ -508,6 +508,9 @@ class _LocalHost implements BackgroundHost {
   String get describe => 'in-process';
 
   @override
+  BackgroundHostPlacement get placement => BackgroundHostPlacement.thisIsolate;
+
+  @override
   Future<bool> get isRunning async => true;
 
   @override

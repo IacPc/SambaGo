@@ -1,6 +1,7 @@
 package com.example.samba_go
 
 import android.app.Application
+import android.content.Context
 import com.pravera.flutter_foreground_task.FlutterForegroundTaskLifecycleListener
 import com.pravera.flutter_foreground_task.FlutterForegroundTaskStarter
 import com.pravera.flutter_foreground_task.service.ForegroundService
@@ -22,6 +23,34 @@ import io.flutter.embedding.engine.FlutterEngine
  * built.
  */
 class SambaGoApplication : Application() {
+    companion object {
+        /**
+         * Puts this app's own Pigeon channels on [engine].
+         *
+         * Shared because there are two background engines, not one -- the
+         * transfer foreground service's and [TransferJobService]'s -- and
+         * when only one of them was set up, the other looked perfectly
+         * healthy: on a real device the job started, showed its notification
+         * and sat there for minutes without opening a single SMB connection,
+         * because its isolate had no plugins and so could not resolve the
+         * database it runs the queue from. Registering from one function is
+         * what stops the two engines drifting apart again.
+         */
+        fun registerAppChannels(context: Context, engine: FlutterEngine) {
+            val messenger = engine.dartExecutor.binaryMessenger
+            MediaStorePublisher.setUp(messenger, MediaStoreWriter(context))
+            // The streaming service is not started from a background engine
+            // -- the proxy is in the Activity's isolate -- but these engines
+            // can outlive the Activity, and a stop request has to reach
+            // *some* engine. Registering the host API costs nothing and means
+            // `isRunning` answers truthfully from either side.
+            StreamingServiceHost.setUp(
+                messenger,
+                StreamingServiceController(context),
+            )
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         ForegroundService.addTaskLifecycleListener(serviceEngineListener)
@@ -30,22 +59,8 @@ class SambaGoApplication : Application() {
     private val serviceEngineListener =
         object : FlutterForegroundTaskLifecycleListener {
             override fun onEngineCreate(flutterEngine: FlutterEngine?) {
-                val messenger =
-                    flutterEngine?.dartExecutor?.binaryMessenger ?: return
-                MediaStorePublisher.setUp(
-                    messenger,
-                    MediaStoreWriter(applicationContext),
-                )
-                // The streaming service is not started from this engine --
-                // the proxy is in the Activity's isolate -- but the transfer
-                // service's engine can outlive the Activity, and a stop
-                // request has to reach *some* engine. Registering the host
-                // API here costs nothing and means `isRunning` answers
-                // truthfully from either side.
-                StreamingServiceHost.setUp(
-                    messenger,
-                    StreamingServiceController(applicationContext),
-                )
+                flutterEngine ?: return
+                registerAppChannels(applicationContext, flutterEngine)
             }
 
             override fun onTaskStart(starter: FlutterForegroundTaskStarter) = Unit

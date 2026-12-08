@@ -35,7 +35,11 @@ String _downloading(int count, int? percent) => 'Downloading $count';
 
 /// A host whose answer a test chooses, standing in for a real service.
 class FakeHost implements BackgroundHost {
-  new({this.name = 'foreground-service', this.notificationsAllowed = true});
+  new({
+    this.name = 'foreground-service',
+    this.notificationsAllowed = true,
+    this.placement = BackgroundHostPlacement.foregroundService,
+  });
 
   String name;
   bool notificationsAllowed;
@@ -48,6 +52,15 @@ class FakeHost implements BackgroundHost {
 
   @override
   String get describe => name;
+
+  /// Where this fake claims the queue ended up.
+  ///
+  /// A field rather than derived from [name], because the coordinator no
+  /// longer reads the name -- it asks. That is the point of the change: the
+  /// two could disagree, and when the job chain made `describe` stop saying
+  /// 'foreground-service' the coordinator believed the name over the truth.
+  @override
+  BackgroundHostPlacement placement;
 
   @override
   Future<bool> get isRunning async => running;
@@ -141,16 +154,98 @@ void main() {
   TransfersCoordinator coordinatorWith({
     required FakeHost host,
     TransferController? service,
+    TransferController? job,
   }) {
     final coordinator = TransfersCoordinator(
       runtime: runtime,
       host: host,
       isAndroid: true,
       serviceController: service == null ? null : () => service,
+      jobController: job == null ? null : () => job,
     );
     addTearDown(coordinator.dispose);
     return coordinator;
   }
+
+  group('the controller follows where the queue actually went', () {
+    // This used to be decided by `_host.describe == 'foreground-service'`.
+    // The job chain put a link in front of the service and made that string
+    // comparison permanently false, so every start installed the local
+    // controller: `inService` was always wrong, and the transfers list sat on
+    // "Queued" while a job did the work in another isolate. The coordinator
+    // asks the host now, and these three cases are the whole question.
+    test('a job gets the job controller, not the local one', () async {
+      final job = _SpyController('job');
+      final coordinator = coordinatorWith(
+        host: FakeHost(
+          name: 'user-initiated-job',
+          placement: BackgroundHostPlacement.userInitiatedJob,
+        ),
+        job: job,
+      );
+
+      final ready = await coordinator.ensureRunning(_text);
+
+      expect(coordinator.controller, same(job));
+      // Not the foreground service: a job is not one, and the UI must not go
+      // looking for the plugin's data channel on its behalf.
+      expect((ready as Ok<TransfersReady>).value.inService, isFalse);
+    });
+
+    test('a service gets the service controller', () async {
+      final service = _SpyController('service');
+      final coordinator = coordinatorWith(host: FakeHost(), service: service);
+
+      final ready = await coordinator.ensureRunning(_text);
+
+      expect(coordinator.controller, same(service));
+      expect((ready as Ok<TransfersReady>).value.inService, isTrue);
+    });
+
+    test('this isolate keeps the local controller', () async {
+      final coordinator = coordinatorWith(
+        host: FakeHost(
+          name: 'in-process',
+          placement: BackgroundHostPlacement.thisIsolate,
+        ),
+      );
+
+      await coordinator.ensureRunning(_text);
+
+      expect(coordinator.controller, isA<LocalTransferController>());
+    });
+
+    test('and a name that disagrees with the placement is ignored', () async {
+      // The exact shape of the bug: a host still calling itself one thing
+      // while running somewhere else. The name is prose for a log; only the
+      // placement decides anything.
+      final job = _SpyController('job');
+      final coordinator = coordinatorWith(
+        // [FakeHost]'s default name is 'foreground-service' -- the very string
+        // the old code compared against -- so leaving it alone is what makes
+        // the name and the placement disagree here.
+        host: FakeHost(placement: BackgroundHostPlacement.userInitiatedJob),
+        job: job,
+      );
+
+      await coordinator.ensureRunning(_text);
+
+      expect(coordinator.controller, same(job));
+    });
+  });
+
+  test('the durable controller is the local one, always', () async {
+    // What `StartDownload` enqueues through, before any host exists. It has to
+    // be the one that writes this isolate's database, whatever is running.
+    final coordinator = coordinatorWith(
+      host: FakeHost(placement: BackgroundHostPlacement.userInitiatedJob),
+      job: _SpyController('job'),
+    );
+
+    await coordinator.ensureRunning(_text);
+
+    expect(coordinator.durable, isA<LocalTransferController>());
+  });
 
   test('a started service takes charge of the queue', () async {
     final service = ServiceTransferController(
@@ -175,7 +270,10 @@ void main() {
       // Section 6.2's degradation: the user asked for a download, and running
       // it only while the app is open beats not running it.
       final coordinator = coordinatorWith(
-        host: FakeHost(name: 'foreground-service (fallback)'),
+        host: FakeHost(
+          name: 'foreground-service (fallback)',
+          placement: BackgroundHostPlacement.thisIsolate,
+        ),
       );
 
       final ready = await coordinator.ensureRunning(_text);
@@ -263,4 +361,26 @@ void main() {
     expect(seen, [5]);
     expect(coordinator.latest!.revision, 5);
   });
+}
+
+/// A controller that only has to be recognisable.
+class _SpyController implements TransferController {
+  new(this.describe);
+
+  @override
+  final String describe;
+
+  final _events = StreamController<TransferEvent>.broadcast();
+
+  @override
+  Stream<TransferEvent> get events => _events.stream;
+
+  @override
+  TransferEvent? get latest => null;
+
+  @override
+  Future<void> dispose() => _events.close();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }

@@ -11,8 +11,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
-import 'package:meta/meta.dart';
 
 /// Holds the secrets that must never appear in a log record.
 ///
@@ -288,6 +288,45 @@ class AppLog {
 /// reach the buffer: a feature importing the entrypoint would make the
 /// dependency graph a cycle.
 final AppLog appLog = AppLog();
+
+/// Installs [appLog] the way every isolate in this app wants it installed.
+///
+/// [AppLog.install] has to run once per isolate, and this app has three: the
+/// UI's, the foreground service's and the job's. Only the UI's used to call
+/// it, so every record from a background transfer -- the queue, the workers,
+/// the SMB layer, the reason a download stopped -- was built, redacted by
+/// nobody and dropped on the floor. Nothing crashed; the background simply
+/// had no voice, which is the worst way for a background path to be wrong,
+/// and it is how the job came to look like it was doing nothing when it had
+/// not started.
+///
+/// Shared rather than copied into each entry point so the three isolates
+/// cannot drift to different verbosities or lose the redaction filter one at
+/// a time.
+void installAppLog() {
+  appLog.install(verbosity: _defaultVerbosity, onRecord: _printInDebugMode);
+}
+
+/// Verbose tracing in debug builds, warnings only in release.
+///
+/// Section 5 allows a verbose SMB and HTTP trace in debug builds only,
+/// because it logs full remote paths.
+LogVerbosity get _defaultVerbosity {
+  var verbosity = LogVerbosity.quiet;
+  assert(() {
+    verbosity = LogVerbosity.verbose;
+    return true;
+  }(), 'sets the debug verbosity');
+  return verbosity;
+}
+
+/// Prints a record, in debug builds only.
+void _printInDebugMode(RedactedLogRecord record) {
+  assert(() {
+    debugPrint(record.toString());
+    return true;
+  }(), 'prints in debug builds only');
+}
 
 /// Applies the verbose-logging setting to [appLog].
 ///

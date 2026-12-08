@@ -30,6 +30,12 @@ class FakeGate implements TransferJobGate {
   int scheduleCalls = 0;
   int cancelCalls = 0;
   final notifications = <(String, String)>[];
+
+  /// The bar's position each update carried, null included.
+  ///
+  /// Null is meaningful rather than missing: it is how "running, but no size
+  /// yet" reaches the platform, which draws an indeterminate bar for it.
+  final percents = <int?>[];
   TransferJobRequest? lastRequest;
 
   @override
@@ -53,8 +59,13 @@ class FakeGate implements TransferJobGate {
   }
 
   @override
-  Future<void> updateNotification(String title, String text) async {
+  Future<void> updateNotification(
+    String title,
+    String text,
+    int? percent,
+  ) async {
     notifications.add((title, text));
+    percents.add(percent);
   }
 }
 
@@ -72,6 +83,10 @@ class FakeFallback implements BackgroundHost {
 
   @override
   String get describe => 'fake-fallback';
+
+  @override
+  BackgroundHostPlacement get placement =>
+      BackgroundHostPlacement.foregroundService;
 
   @override
   Future<bool> get isRunning async => running;
@@ -131,10 +146,12 @@ QueueSnapshot snapshot({
 void main() {
   late FakeGate gate;
   late FakeFallback fallback;
+  late int notificationRequests;
 
   setUp(() {
     gate = FakeGate();
     fallback = FakeFallback();
+    notificationRequests = 0;
   });
 
   TransferNotificationText text() => TransferNotificationText(
@@ -156,12 +173,22 @@ void main() {
   TransferJobHostAdapter host({
     int estimatedBytes = 0,
     bool isAndroid = true,
+    bool notificationsAllowed = true,
   }) => TransferJobHostAdapter(
     gate: gate,
     fallback: fallback,
     entryPoint: _entryPoint,
     estimatedBytes: estimatedBytes,
     isAndroid: isAndroid,
+    // Stubbed because the real one is `permission_handler`, which has no
+    // plugin to answer it under `flutter test`. Counted, so a test can assert
+    // the job path asks at all -- it did not use to, and a job whose
+    // notification cannot be posted has given up the platform's half of the
+    // quota exemption for nothing.
+    requestNotificationPermission: () async {
+      notificationRequests++;
+      return notificationsAllowed;
+    },
   );
 
   group('on a platform with no job at all', () {
@@ -176,6 +203,19 @@ void main() {
       expect(started, isA<Ok<BackgroundHostStart>>());
       expect(fallback.starts, 1);
       expect(gate.scheduleCalls, 0);
+    });
+
+    test('and no notification permission is asked for', () async {
+      // Asked only once a job is actually scheduled. A device that was never
+      // going to give us one should not be prompted on the job's behalf --
+      // the fallback does its own asking, and two prompts for one tap is
+      // worse than either.
+      gate.supported = false;
+      final subject = host();
+
+      await subject.start(text());
+
+      expect(notificationRequests, 0);
     });
 
     test('and says which host is really running', () async {
@@ -248,6 +288,37 @@ void main() {
       expect(subject.describe, 'user-initiated-job');
     });
 
+    test('the notification permission is asked for', () async {
+      // Found on a device: it was not. The reasoning in the code was that
+      // Android attaches a user-initiated job's notification itself, so no
+      // permission was needed -- but a notification the app may not post is
+      // simply not shown, and showing one for the job's whole life is the
+      // platform's half of the quota exemption. Worse, the job is the
+      // preferred link, so the fallback that used to do the asking never ran
+      // on any device new enough to have a job: the permission was never
+      // requested at all. A 7 MiB download ran start to finish with nothing
+      // on screen and nothing to explain it.
+      final subject = host();
+
+      await subject.start(text());
+
+      expect(notificationRequests, 1);
+    });
+
+    test('a refusal is reported rather than assumed away', () async {
+      // `transfersNotificationsHidden` exists for this case and the UI shows
+      // it from this flag. Defaulting the flag to true is what kept the
+      // string unreachable.
+      final subject = host(notificationsAllowed: false);
+
+      final started = await subject.start(text());
+
+      expect(
+        (started as Ok<BackgroundHostStart>).value.notificationsAllowed,
+        isFalse,
+      );
+    });
+
     test('the request carries what the platform needs', () async {
       final subject = host(estimatedBytes: 4096);
 
@@ -300,6 +371,39 @@ void main() {
       expect(gate.notifications.single.$1, 'SambaGo');
       expect(gate.notifications.single.$2, contains('2'));
     });
+
+    test('and carries a position for the bar, not just words', () async {
+      // Found on a device: the notification said "Downloading 1 file - 42%"
+      // and had nothing under it, because the Kotlin never called
+      // `setProgress`. A percentage in the text is not a progress
+      // notification -- and the collapsed notification is often the only
+      // thing the user sees.
+      final subject = host();
+      await subject.start(text());
+
+      await subject.publishProgress(
+        snapshot(running: 1, bytesDone: 50, bytesTotal: 200),
+      );
+
+      expect(gate.percents.single, 25);
+    });
+
+    test(
+      'and says "no position" rather than zero when size is unknown',
+      () async {
+        // A transfer whose total has not come back from `stat` has no honest
+        // position. Android draws an indeterminate bar for null; a zero would
+        // claim the transfer had not started.
+        final subject = host();
+        await subject.start(text());
+
+        await subject.publishProgress(
+          snapshot(running: 1, bytesDone: 50),
+        );
+
+        expect(gate.percents.single, isNull);
+      },
+    );
 
     test('and progress before a start is dropped, not crashed', () async {
       // `publishProgress` can arrive from the queue's stream before the host
@@ -384,7 +488,7 @@ void main() {
         );
         // Neither of these answers anything; what matters is that they return.
         await real.cancel();
-        await real.updateNotification('t', 'b');
+        await real.updateNotification('t', 'b', 42);
       },
     );
 
@@ -396,6 +500,7 @@ void main() {
         fallback: fallback,
         entryPoint: _entryPoint,
         isAndroid: true,
+        requestNotificationPermission: () async => true,
       );
 
       final started = await subject.start(text());
@@ -457,6 +562,9 @@ class _BrokenHost extends TransferJobHost {
   Future<void> cancel() async => throw StateError('no channel');
 
   @override
-  Future<void> updateNotification(String title, String text) async =>
-      throw StateError('no channel');
+  Future<void> updateNotification(
+    String title,
+    String text,
+    int? percent,
+  ) async => throw StateError('no channel');
 }

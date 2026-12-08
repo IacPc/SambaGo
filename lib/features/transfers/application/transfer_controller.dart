@@ -7,6 +7,9 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:logging/logging.dart';
 import 'package:samba_go/features/transfers/application/transfer_messages.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
+import 'package:samba_go/features/transfers/data/transfer_repository.dart';
+import 'package:samba_go/features/transfers/domain/transfer_item.dart';
+import 'package:samba_go/features/transfers/domain/transfer_progress.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
 /// Commands the queue, wherever it happens to be running.
@@ -345,6 +348,267 @@ final class ServiceTransferController implements TransferController {
   @override
   Future<void> dispose() async {
     removeListener(_onData);
+    await _events.close();
+  }
+}
+
+/// The UI's view of a queue running inside a user-initiated data transfer job.
+///
+/// The job's isolate is hosted by a `JobService` and has no channel back to
+/// the UI -- `flutter_foreground_task`'s data channel belongs to the plugin's
+/// own service, and a job gets none of it. ADR 0024 concluded from that: "No
+/// `sendDataToMain` equivalent, and none needed. The UI reads the database,
+/// which is the durable record either way."
+///
+/// The first half is true and the second half is not, and a device showed
+/// which. The UI *does* read the database, but `transferList` only re-reads it
+/// when a [TransferEvent] revision ticks, because drift re-runs a stream query
+/// for writes made through its own connection and the job writes through
+/// another. With no controller ticking a revision, a 19 MiB download ran to
+/// completion in the job's isolate while the transfers list sat on "Queued"
+/// and never moved.
+///
+/// So this exists: commands go to the local queue, which writes the database
+/// the job reads, and progress comes back by *polling* that same database.
+/// Polling, which the comment on `transferList` rightly calls the worse option
+/// in general, is the only one available across an isolate boundary with no
+/// channel over it -- and it stops as soon as the queue drains, so it costs
+/// nothing when nothing is happening.
+final class JobTransferController implements TransferController {
+  /// Creates a controller over [commands] and [repository].
+  new({
+    required this.commands,
+    required this.repository,
+    required this.isJobRunning,
+    this.interval = const Duration(milliseconds: 750),
+  }) {
+    // Watching from the moment it exists. This is only ever installed because
+    // a start reported a job, so there is already work to watch -- and a
+    // controller that waited to be commanded before it looked would publish
+    // nothing at all for a download that was enqueued before it was built,
+    // which is every download.
+    _ensurePolling();
+  }
+
+  /// Where a command goes: the local queue, which owns the database write.
+  final TransferController commands;
+
+  /// The queue as stored, which is the only thing both isolates can see.
+  final TransferRepository repository;
+
+  /// Whether the job is still around, asked when the queue looks finished.
+  ///
+  /// A drained queue is not on its own a reason to stop polling: the job may
+  /// be between items, or about to pick up something just enqueued. Polling
+  /// stops only when the queue is empty *and* the job has gone.
+  final Future<bool> Function() isJobRunning;
+
+  /// How often the database is re-read while work is in flight.
+  ///
+  /// Fast enough that a progress bar moves rather than jumps, slow enough that
+  /// it is not a busy loop. The rate shown is smoothed over two seconds
+  /// regardless, so a finer interval would not make the numbers better.
+  final Duration interval;
+
+  final StreamController<TransferEvent> _events =
+      StreamController<TransferEvent>.broadcast();
+  final Map<String, TransferRateTracker> _rates = {};
+  Timer? _timer;
+  var _revision = 0;
+  var _polling = false;
+  TransferEvent? _latest;
+
+  static final _log = Logger('transfers.controller.job');
+
+  @override
+  String get describe => 'job';
+
+  @override
+  Stream<TransferEvent> get events => _events.stream;
+
+  @override
+  TransferEvent? get latest => _latest;
+
+  /// Begins polling, if it is not already running.
+  ///
+  /// Called after every command as well as on creation, because a command is
+  /// the one moment the UI knows something is about to change.
+  void _ensurePolling() {
+    if (_events.isClosed) return;
+    _timer ??= Timer.periodic(interval, (_) => _poll());
+    unawaited(_poll());
+  }
+
+  Future<void> _poll() async {
+    if (_polling || _events.isClosed) return;
+    _polling = true;
+    try {
+      final items = await repository.loadAll();
+      if (_events.isClosed) return;
+      final snapshot = _snapshotOf(items);
+      _publish(snapshot);
+      if (snapshot.isEmpty && !await isJobRunning()) {
+        _stopPolling();
+      }
+    } on Object catch (e) {
+      // A read that fails is not worth failing the UI over: the next tick
+      // tries again, and the list still has whatever it last showed.
+      _log.fine('could not read the queue: $e');
+    } finally {
+      _polling = false;
+    }
+  }
+
+  void _stopPolling() {
+    _timer?.cancel();
+    _timer = null;
+    _rates.clear();
+  }
+
+  void _publish(QueueSnapshot snapshot) {
+    final event = TransferEvent(snapshot: snapshot, revision: ++_revision);
+    _latest = event;
+    if (!_events.isClosed) _events.add(event);
+  }
+
+  /// Rebuilds a [QueueSnapshot] from stored rows.
+  ///
+  /// The rates are measured here rather than read, because a rate is a
+  /// difference over time and the database stores only totals. One tracker per
+  /// item, fed the running total each poll, which is the same smoothing the
+  /// worker applies on the other side.
+  QueueSnapshot _snapshotOf(List<TransferItem> items) {
+    final running = <RunningTransfer>[];
+    var queued = 0;
+    var waiting = 0;
+    var paused = 0;
+    var failed = 0;
+    var bytesDone = 0;
+    var bytesTotal = 0;
+    var combined = 0.0;
+
+    for (final item in items) {
+      switch (item.state) {
+        case TransferState.running:
+          final tracker = _rates.putIfAbsent(item.id, TransferRateTracker.new)
+            ..sample(item.bytesDone);
+          final rate = tracker.rateFor(item.bytesRemaining);
+          combined += rate.bytesPerSecond;
+          running.add(RunningTransfer(item: item, rate: rate));
+        case TransferState.queued:
+          queued++;
+        case TransferState.waitingForNetwork:
+          waiting++;
+        case TransferState.paused:
+          paused++;
+        case TransferState.failed:
+          failed++;
+        case TransferState.completed:
+        case TransferState.cancelled:
+          continue;
+      }
+      bytesDone += item.bytesDone;
+      if (item.totalBytes != null) bytesTotal += item.totalBytes!;
+    }
+
+    // Trackers for items that are no longer running would otherwise keep a
+    // stale average alive across a pause and resume.
+    _rates.removeWhere((id, _) => !running.any((r) => r.item.id == id));
+
+    return QueueSnapshot(
+      running: running,
+      queued: queued,
+      waitingForNetwork: waiting,
+      paused: paused,
+      failed: failed,
+      bytesDone: bytesDone,
+      bytesTotal: bytesTotal,
+      combinedRate: combined,
+    );
+  }
+
+  Future<void> _afterCommand(Future<void> Function() command) async {
+    await command();
+    _ensurePolling();
+  }
+
+  @override
+  Future<void> enqueueDownload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    int? totalBytes,
+    DateTime? remoteModified,
+  }) => _afterCommand(
+    () => commands.enqueueDownload(
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      totalBytes: totalBytes,
+      remoteModified: remoteModified,
+    ),
+  );
+
+  @override
+  Future<void> enqueueUpload({
+    required String serverId,
+    required String share,
+    required String remotePath,
+    required String fileName,
+    required String localTarget,
+    ConflictPolicy conflict = ConflictPolicy.fail,
+    int? totalBytes,
+  }) => _afterCommand(
+    () => commands.enqueueUpload(
+      serverId: serverId,
+      share: share,
+      remotePath: remotePath,
+      fileName: fileName,
+      localTarget: localTarget,
+      conflict: conflict,
+      totalBytes: totalBytes,
+    ),
+  );
+
+  @override
+  Future<void> resolveConflict(String id, ConflictPolicy conflict) =>
+      _afterCommand(() => commands.resolveConflict(id, conflict));
+
+  @override
+  Future<void> pause(String id) => _afterCommand(() => commands.pause(id));
+
+  @override
+  Future<void> resume(String id) => _afterCommand(() => commands.resume(id));
+
+  @override
+  Future<void> retry(String id) => _afterCommand(() => commands.retry(id));
+
+  @override
+  Future<void> cancel(String id) => _afterCommand(() => commands.cancel(id));
+
+  @override
+  Future<void> pauseAll() => _afterCommand(commands.pauseAll);
+
+  @override
+  Future<void> resumeAll() => _afterCommand(commands.resumeAll);
+
+  @override
+  Future<void> cancelAll() => _afterCommand(commands.cancelAll);
+
+  @override
+  Future<void> refresh() async {
+    // Resumes the watch as well as reading once. A refresh is what the UI
+    // sends when it has reason to think the stored queue changed under it --
+    // `StartDownload` sends one after enqueuing -- so it is exactly the wrong
+    // moment to do a single read and go quiet again.
+    _ensurePolling();
+  }
+
+  @override
+  Future<void> dispose() async {
+    _stopPolling();
     await _events.close();
   }
 }
