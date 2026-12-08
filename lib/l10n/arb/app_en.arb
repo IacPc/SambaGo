@@ -662,5 +662,14 @@
   "localNetworkDeniedRetry": "Allow access",
   "localNetworkPermanentBody": "Android will not ask again. You can turn local network access back on in Settings.",
   "localNetworkOpenSettings": "Open Settings",
-  "localNetworkSettingsPath": "Settings › Apps › SambaGo › Permissions › Nearby devices"
+  "localNetworkSettingsPath": "Settings › Apps › SambaGo › Permissions › Nearby devices",
+  "backgroundTaskTitle": "SambaGo",
+  "backgroundTaskDetail": "{count, plural, =1{Transferring 1 file} other{Transferring {count} files}}",
+  "@backgroundTaskDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

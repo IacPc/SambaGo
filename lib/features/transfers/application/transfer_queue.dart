@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:logging/logging.dart';
 import 'package:samba_go/core/result.dart';
+import 'package:samba_go/features/transfers/application/background_grace.dart';
+import 'package:samba_go/features/transfers/application/background_grace_text.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/download_worker.dart';
 import 'package:samba_go/features/transfers/application/transfer_sessions.dart';
@@ -116,8 +118,27 @@ class TransferQueue {
     this.concurrency = defaultConcurrency,
     Connectivity? connectivity,
     TransferWorker Function(TransferQueueWorkerRequest)? workerFactory,
+    BackgroundGrace? background,
+    BackgroundGraceText? backgroundText,
   }) : _connectivity = connectivity ?? Connectivity(),
-       _workerFactory = workerFactory ?? _defaultWorkerFactory;
+       _workerFactory = workerFactory ?? _defaultWorkerFactory,
+       _background = background ?? const NoBackgroundGrace(),
+       _backgroundText = backgroundText ?? const BackgroundGraceText.fallback();
+
+  /// iOS's background reprieve, held while work is in flight (section 7).
+  ///
+  /// On Android this is a [NoBackgroundGrace] and does nothing, because the
+  /// foreground service covers it with a stronger guarantee: a service runs
+  /// until stopped, where a reprieve expires.
+  final BackgroundGrace _background;
+
+  /// The words iOS 26+ shows in its own progress UI.
+  final BackgroundGraceText _backgroundText;
+
+  StreamSubscription<void>? _expirySubscription;
+
+  /// Whether a reprieve is currently held.
+  bool _holdingGrace = false;
 
   /// Section 4.3: "default concurrency 2 (configurable)".
   ///
@@ -192,6 +213,15 @@ class TransferQueue {
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
       _onConnectivityChanged,
     );
+    // Section 7: "it can expire, so checkpoint and resume on the next
+    // foreground." The checkpoint is `stop`, which is the same path
+    // `Service.onTimeout` uses on Android -- the two platforms take the app's
+    // execution away for different reasons and the correct response is
+    // identical.
+    _expirySubscription = _background.expiring.listen((_) {
+      _log.info('the background reprieve is ending; checkpointing');
+      unawaited(stop());
+    });
     await _pump();
   }
 
@@ -206,6 +236,9 @@ class TransferQueue {
     _started = false;
     await _connectivitySubscription?.cancel();
     _connectivitySubscription = null;
+    await _expirySubscription?.cancel();
+    _expirySubscription = null;
+    await _releaseGrace();
 
     final active = _active.values.toList();
     for (final transfer in active) {
@@ -430,7 +463,33 @@ class TransferQueue {
     } finally {
       _pumping = false;
     }
+    // After the pump, so the reprieve is asked for only when there is work and
+    // released the moment there is none. iOS terminates an app that holds a
+    // background task open past its deadline, so holding one idle is not
+    // merely wasteful.
+    await _syncGrace();
     _emit();
+  }
+
+  /// Takes or releases the background reprieve to match the work in flight.
+  Future<void> _syncGrace() async {
+    final busy = _active.isNotEmpty;
+    if (busy && !_holdingGrace) {
+      _holdingGrace = true;
+      final grant = await _background.begin(
+        title: _backgroundText.title,
+        detail: _backgroundText.detail,
+      );
+      _log.fine('background grant: ${grant.name}');
+    } else if (!busy && _holdingGrace) {
+      await _releaseGrace();
+    }
+  }
+
+  Future<void> _releaseGrace() async {
+    if (!_holdingGrace) return;
+    _holdingGrace = false;
+    await _background.end();
   }
 
   /// Starts [item] running, and arranges for what happens when it stops.

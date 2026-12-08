@@ -11,6 +11,8 @@ import 'package:samba_go/core/db/app_database.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/servers/data/server_repository.dart';
 import 'package:samba_go/features/settings/application/settings_store.dart';
+import 'package:samba_go/features/transfers/application/background_grace.dart';
+import 'package:samba_go/features/transfers/application/background_grace_text.dart';
 import 'package:samba_go/features/transfers/application/destination_resolver.dart';
 import 'package:samba_go/features/transfers/application/download_destination.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
@@ -83,6 +85,8 @@ abstract final class TransferRuntimeBuilder {
     UploadSource? uploadSource,
     SettingsStore? settings,
     int? concurrency,
+    BackgroundGrace? background,
+    BackgroundGraceText? backgroundText,
   }) async {
     // Read from `shared_preferences`, not passed in from the UI: section
     // 3.3's service isolate builds its own runtime and has no access to the
@@ -122,6 +126,11 @@ abstract final class TransferRuntimeBuilder {
       destination: () => _DeferredDestination(destinations.resolve()),
       uploadSource: uploads,
       concurrency: chosen,
+      // Section 7's iOS reprieve. On Android this resolves to a
+      // `NoBackgroundGrace` and does nothing, because the foreground service
+      // already covers it with a stronger guarantee.
+      background: background ?? _defaultGrace(),
+      backgroundText: backgroundText,
     );
 
     _log.fine('assembled a transfer runtime (concurrency $chosen)');
@@ -131,6 +140,15 @@ abstract final class TransferRuntimeBuilder {
       database: ownsDatabase ? db : null,
     );
   }
+
+  /// The reprieve for this platform.
+  ///
+  /// Chosen here rather than inside `PlatformBackgroundGrace` so that the
+  /// Pigeon channel is never constructed on a platform that has none -- the
+  /// transfer service isolate runs on Android, and building an iOS channel
+  /// there would be a dead object for the life of the process.
+  static BackgroundGrace _defaultGrace() =>
+      Platform.isIOS ? PlatformBackgroundGrace() : const NoBackgroundGrace();
 
   /// The app-private directory holding `.part` files.
   static Future<Directory> defaultPartDirectory() async {

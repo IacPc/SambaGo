@@ -41,6 +41,51 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- ================= Section 7: iOS requirements ================= -->
+	<!-- Mandatory. Recent iOS versions do not show the local-network prompt
+	     at all without it, so an app that omits this key simply cannot reach
+	     a NAS and gives no reason why. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>SambaGo needs to reach the file servers on your network. It only connects to servers you add yourself.</string>
+	<!-- Discovery is enabled (section 4.1), so the service type has to be
+	     declared or Bonjour browsing is refused. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_smb._tcp</string>
+	</array>
+	<!-- App Transport Security. `NSAllowsLocalNetworking` permits cleartext
+	     to local hostnames and loopback without the blanket
+	     `NSAllowsArbitraryLoads`, which is what section 5 means by
+	     "cleartext HTTP is permitted for 127.0.0.1 and nothing else": the
+	     streaming proxy is plain HTTP on loopback. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- Downloads land in the app's Documents directory, and section 4.3
+	     expects the user to reach them from the Files app. Both keys are
+	     needed: the first exposes the folder, the second lets a file be
+	     edited in place rather than copied out. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<!-- Section 7's background transfers. `BGTaskSchedulerPermittedIdentifiers`
+	     is required for any BGTask identifier the app submits, including
+	     `BGContinuedProcessingTask` on iOS 26+; a submit with an
+	     undeclared identifier throws. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.example.sambaGo.transfers</string>
+	</array>
+	<!-- `processing` covers the continued-processing task. `fetch` is
+	     deliberately absent: there is nothing to fetch on a schedule, and an
+	     unused background mode is a review question with no good answer. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>processing</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

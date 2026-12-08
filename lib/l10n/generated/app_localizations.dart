@@ -2271,6 +2271,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Settings › Apps › SambaGo › Permissions › Nearby devices'**
   String get localNetworkSettingsPath;
+
+  /// No description provided for @backgroundTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SambaGo'**
+  String get backgroundTaskTitle;
+
+  /// No description provided for @backgroundTaskDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Transferring 1 file} other{Transferring {count} files}}'**
+  String backgroundTaskDetail(int count);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

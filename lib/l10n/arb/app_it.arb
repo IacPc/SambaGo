@@ -583,5 +583,7 @@
   "localNetworkDeniedRetry": "Consenti l'accesso",
   "localNetworkPermanentBody": "Android non lo chiederà più. Puoi riattivare l'accesso alla rete locale nelle Impostazioni.",
   "localNetworkOpenSettings": "Apri Impostazioni",
-  "localNetworkSettingsPath": "Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze"
+  "localNetworkSettingsPath": "Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze",
+  "backgroundTaskTitle": "SambaGo",
+  "backgroundTaskDetail": "{count, plural, =1{Trasferimento di 1 file} other{Trasferimento di {count} file}}"
 }

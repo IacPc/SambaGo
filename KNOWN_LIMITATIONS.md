@@ -601,3 +601,36 @@ Until then the honest statement is that the flow is built and the platform
 behaviour is assumed. See
 [docs/decisions/0021-the-local-network-permission-before-it-exists.md](docs/decisions/0021-the-local-network-permission-before-it-exists.md).
 
+## Nothing on iOS has been compiled, let alone run
+
+Section 7 is now implemented: the Info.plist carries all seven keys it names
+(`NSLocalNetworkUsageDescription`, `NSBonjourServices`, ATS
+`NSAllowsLocalNetworking`, `UIFileSharingEnabled`,
+`LSSupportsOpeningDocumentsInPlace`, plus
+`BGTaskSchedulerPermittedIdentifiers` and `UIBackgroundModes` for the
+background task), and `BackgroundTaskHostImpl.swift` implements
+`beginBackgroundTask` and, on iOS 26+, `BGContinuedProcessingTask`.
+
+**None of it has been through a Swift compiler.** There is no macOS machine in
+this project's environment, so `xcodebuild` has never run. The plist is
+validated -- `plistlib` parses it and every key reads back -- and the Swift is
+written against the generated Pigeon protocol, whose signatures were checked by
+hand against `BackgroundTask.g.swift`. That is not the same as compiling.
+
+Specifically unverified:
+
+- that `BackgroundTaskHostImpl.swift` compiles, and that the file is in the
+  Xcode project's build phase at all. A file added on disk is not added to
+  `project.pbxproj`, and this one was not: **it has to be added in Xcode
+  before it does anything.**
+- that `BGContinuedProcessingTaskRequest` has the initialiser and `strategy`
+  property used here. The API is iOS 26 and was written from documentation.
+- that the grace period, the expiry handler and the system progress UI behave
+  as section 7 describes.
+- that the local-network prompt appears, and that the guidance shown when a
+  connection to a private address fails is the right guidance.
+
+The Dart side of all this *is* tested: 14 tests cover taking the reprieve,
+releasing it, and checkpointing when it expires, and two mutations of the queue
+fail 1 and 2 tests. What is untested is everything below the channel.
+

@@ -1336,4 +1336,18 @@ class AppL10nIt extends AppL10n {
   @override
   String get localNetworkSettingsPath =>
       'Impostazioni › App › SambaGo › Autorizzazioni › Dispositivi nelle vicinanze';
+
+  @override
+  String get backgroundTaskTitle => 'SambaGo';
+
+  @override
+  String backgroundTaskDetail(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Trasferimento di $count file',
+      one: 'Trasferimento di 1 file',
+    );
+    return '$_temp0';
+  }
 }
