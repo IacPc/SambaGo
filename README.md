@@ -4,24 +4,29 @@ An SMB2/3 client for Android and iOS, built with Flutter. Browse network
 shares, transfer files, and play media in whatever player you already have --
 without your password ever leaving the app.
 
-> **Status: M5 in progress** (settings, diagnostics, licences, mDNS discovery
-> and thumbnails done; the Android 17 local-network flow, the iOS background
-> task and the accessibility pass remain). **M4 complete.** You can save servers, browse shares, download and upload
-> files through one persistent queue that resumes downloads and runs in an
-> Android foreground service, create, rename and delete on the share, and open
-> a file: a video or audio file streams to your own player over loopback with
-> its sidecar subtitles and resumes where you stopped, an image opens a viewer
-> that swipes through the folder, and anything else is fetched to an LRU cache
-> and handed to whichever app opens its type. Servers on the network are
-> offered by mDNS, image folders show thumbnails, and section 8's settings,
-> licences and redacted diagnostics export are in place.
+> **Status: M5 complete**, and with it every milestone in the plan. You can
+> save servers, browse shares, download and upload files through one persistent
+> queue that resumes downloads and runs in an Android foreground service,
+> create, rename and delete on the share, and open a file: a video or audio
+> file streams to your own player over loopback with its sidecar subtitles and
+> resumes where you stopped, an image opens a viewer that swipes through the
+> folder, and anything else is fetched to an LRU cache and handed to whichever
+> app opens its type. Servers on the network are offered by mDNS, image folders
+> show thumbnails from the photo's EXIF head, settings and a redacted
+> diagnostics export are in place, and the app is audited against section 8's
+> accessibility requirements.
 >
-> Nothing has been run on a physical device or on iOS -- in particular the
-> external-player handoff, the foreground services and the in-app player's
-> decoding are written and unverified. See
-> [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). The per-milestone reports in
-> [docs/reports/](docs/reports/) say exactly what is done, what is measured,
-> and what is still unverified.
+> The only item not delivered is the stretch goal (UIDT migration), which §11
+> marks optional.
+>
+> **Nothing has been run on a physical device, and no iOS code has been
+> compiled** -- in particular the external-player handoff, the foreground
+> services, the in-app player's decoding, mDNS on a real network, the Android
+> 17 permission flow and every line of Swift are written and unverified. No
+> screen reader has read the app aloud. See
+> [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and the checklist below. The
+> per-milestone reports in [docs/reports/](docs/reports/) say exactly what is
+> done, what is measured, and what is still unverified.
 
 ## What it does
 
@@ -65,6 +70,17 @@ without your password ever leaving the app.
 - **Open anything else** in whichever app handles its type, fetched first to an
   LRU cache with a 500 MB cap, because a gallery or document app will not take
   an `http` URL. "Clear cache" is on the home screen's menu.
+- **Set it up the way you want**: eleven preferences, each read by something --
+  the cache cap, whether hidden files show, how many transfers run at once
+  (read inside the service isolate, which has no providers), what tapping a
+  media file does, and verbose logging. A diagnostics export writes the device,
+  the app version, the settings and the recent log, with hostnames, usernames,
+  paths and tokens redacted before anything leaves the app.
+- **Work with a screen reader.** Every tappable control carries a label, touch
+  targets clear 48 dp (and iOS's 44), the theme's text colours clear WCAG AA in
+  light and dark, and no screen overflows at 200 % text on a 320 by 568 phone.
+  Audited by 56 tests; what they cannot check is in
+  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Security
 
@@ -232,6 +248,64 @@ Two rules worth knowing:
   URIs and copies file-to-stream itself, in both directions. A `content://`
   upload is copied into staging natively first, because there is no path to
   read.
+
+## Manual QA checklist
+
+Section 10.5's matrix. Everything here needs hardware, another vendor's
+server, or a store build, which is why it is a checklist rather than a test
+suite -- see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for what that leaves
+unverified today.
+
+Tick a row only when it was run on a real device against a real server. The
+automated suite covers the logic underneath each of these; what it cannot
+cover is the device, the vendor and the network.
+
+### Servers
+
+| Server | Browse | Download | Upload | Stream | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Windows 11 24H2 Pro (signing required, guest blocked) | ☐ | ☐ | ☐ | ☐ | The default configuration most users have |
+| Synology DSM | ☐ | ☐ | ☐ | ☐ | |
+| QNAP QTS | ☐ | ☐ | ☐ | ☐ | |
+| TrueNAS SCALE | ☐ | ☐ | ☐ | ☐ | |
+| Linux Samba 4.x | ☐ | ☐ | ☐ | ☐ | Covered in CI by the Docker matrix |
+| macOS file sharing | ☐ | ☐ | ☐ | ☐ | |
+
+### Players
+
+| Player | First frame | Seek | Subtitles | Resume on exit |
+| --- | --- | --- | --- | --- |
+| VLC for Android | ☐ | ☐ | ☐ | ☐ |
+| MX Player | ☐ | ☐ | ☐ | ☐ |
+| mpv-android | ☐ | ☐ | ☐ | ☐ |
+| The device default | ☐ | ☐ | ☐ | ☐ |
+| The in-app player | ☐ | ☐ | ☐ | ☐ |
+
+### Scenarios
+
+- ☐ **Seek-heavy playback.** Scrub back and forth for two minutes; the stream
+  should not stall or restart from zero.
+- ☐ **4K HEVC**, in an external player and in the in-app one.
+- ☐ **Airplane mode mid-transfer.** The item parks rather than failing, and
+  resumes from its offset when the network returns.
+- ☐ **Wi-Fi to mobile data and back** during a transfer.
+- ☐ **Rotation during a transfer**, with the progress unaffected.
+- ☐ **Swiping the app away during a transfer.** The foreground service keeps
+  going; the notification stays accurate.
+- ☐ **Low storage.** A download that cannot finish says so and does not leave
+  a `.part` file behind.
+- ☐ **A 16 KB-page emulator.** `flutter run` on an Android 15+ 16 KB system
+  image; the native libraries are checked automatically by
+  `tool/check_alignment.sh`, but loading them is not.
+- ☐ **Android 17 with `targetSdk 37`.** The `ACCESS_LOCAL_NETWORK` rationale
+  appears before the first connection, a denial gives the dedicated message,
+  and the loopback player still works with the permission denied.
+- ☐ **iOS with local network denied.** The prompt appears at all (it does not
+  without `NSLocalNetworkUsageDescription`), and the guidance names Settings.
+- ☐ **TalkBack, then VoiceOver**, through every screen: the traversal order
+  makes sense and every control is reachable by swipe.
+- ☐ **200 % text on a real device**, looking for clipped descenders -- which a
+  widget test cannot see.
 
 ## Documentation
 

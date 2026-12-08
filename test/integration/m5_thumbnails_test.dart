@@ -6,8 +6,8 @@
 // chunks as it pleases, has to produce the same bytes the parser was tested
 // against -- and a file smaller than the range must not be an error.
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/settings/domain/app_settings.dart';
@@ -285,6 +285,96 @@ void main() {
       final found = await loader(metered: true).load(request, session: smb);
 
       expect(found, isNull);
+    });
+  });
+
+  group('what it costs (section 10.6)', () {
+    // Printed, not asserted against a threshold. A timing assertion on shared
+    // hardware is a flake generator; the figures go in the milestone report
+    // and a human compares them with the budget. What *is* asserted is the
+    // part that is a correctness claim rather than a speed one: that the head
+    // read is a small fraction of the file and still yields the thumbnail.
+    matrixTest('a thumbnail head is a fraction of the photo', () async {
+      final bytes = fixture('photo_with_thumb.jpg');
+      final request = await upload('bench_photo.jpg', bytes);
+
+      final headWatch = Stopwatch()..start();
+      final head = <int>[];
+      await smb
+          .openRead(request.path, length: ExifThumbnailReader.headBytes)
+          .forEach(head.addAll);
+      headWatch.stop();
+      final thumb = ExifThumbnailReader.read(Uint8List.fromList(head));
+
+      final wholeWatch = Stopwatch()..start();
+      var whole = 0;
+      await smb
+          .openRead(request.path)
+          .forEach((chunk) => whole += chunk.length);
+      wholeWatch.stop();
+
+      expect(whole, request.size);
+      expect(thumb, isNotNull);
+      expect(head.length, lessThan(request.size ~/ 2));
+
+      final saved = 100 - head.length / request.size * 100;
+      debugPrint(
+        'M5 BENCH thumbnail: whole file ${request.size} B in '
+        '${wholeWatch.elapsedMilliseconds} ms; head ${head.length} B in '
+        '${headWatch.elapsedMilliseconds} ms; embedded thumbnail '
+        '${thumb!.bytes.length} B at orientation ${thumb.orientation}; '
+        '${saved.toStringAsFixed(1)} % of the file never read',
+      );
+    });
+
+    matrixTest('and parsing it is not the expensive part', () async {
+      // 200 parses, because one is below the clock's resolution. If parsing
+      // were comparable to the network read, the head trick would be pointless
+      // on a slow phone.
+      final bytes = fixture('photo_with_thumb.jpg');
+      final request = await upload('bench_parse.jpg', bytes);
+      final head = <int>[];
+      await smb
+          .openRead(request.path, length: ExifThumbnailReader.headBytes)
+          .forEach(head.addAll);
+      final head8 = Uint8List.fromList(head);
+
+      final watch = Stopwatch()..start();
+      for (var i = 0; i < 200; i++) {
+        ExifThumbnailReader.read(head8);
+      }
+      watch.stop();
+
+      debugPrint(
+        'M5 BENCH parse: '
+        '${(watch.elapsedMicroseconds / 200).toStringAsFixed(1)} us per '
+        'parse of a ${head8.length} B head',
+      );
+    });
+
+    matrixTest('a full grid of tiles, end to end', () async {
+      // Twelve photos is about one screen of a 3-wide grid. This is the
+      // number that matters to a user: how long until the grid is populated,
+      // with the loader's own concurrency limit of 3 in effect.
+      final bytes = fixture('photo_with_thumb.jpg');
+      final requests = <ThumbnailRequest>[];
+      for (var i = 0; i < 12; i++) {
+        requests.add(await upload('grid_$i.jpg', bytes));
+      }
+      final tiles = loader();
+
+      final watch = Stopwatch()..start();
+      final found = await Future.wait(
+        requests.map((r) => tiles.load(r, session: smb)),
+      );
+      watch.stop();
+
+      expect(found.whereType<Thumbnail>(), hasLength(12));
+      debugPrint(
+        'M5 BENCH grid: 12 tiles in ${watch.elapsedMilliseconds} ms '
+        '(${(watch.elapsedMilliseconds / 12).toStringAsFixed(1)} ms each, '
+        'concurrency 3)',
+      );
     });
   });
 }
