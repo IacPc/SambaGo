@@ -27,6 +27,8 @@ class MainActivity : FlutterFragmentActivity() {
         LocalNetworkPermissionImpl(applicationContext)
     }
 
+    private val transferJob by lazy { TransferJobHostImpl(applicationContext) }
+
     private lateinit var permissionLauncher: ActivityResultLauncher<String>
 
     /** The callback waiting for the current launch, if any. */
@@ -99,6 +101,15 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         LocalNetworkPermission.setUp(messenger, localNetwork)
+
+        // Section 6.2's user-initiated data transfer job. The activity
+        // provider is what makes `isSupported` honest: Android only lets such
+        // a job be scheduled from a visible app, so with no Activity the
+        // answer is no, and the Dart side takes the foreground service
+        // instead of scheduling a job that would be refused.
+        transferJob.activityProvider = { this as Activity }
+        TransferJobHost.setUp(messenger, transferJob)
+
         StreamingServiceHost.setUp(
             messenger,
             StreamingServiceController(applicationContext),
@@ -112,6 +123,7 @@ class MainActivity : FlutterFragmentActivity() {
         handoff.launcher = null
         localNetwork.activityProvider = { null }
         localNetwork.requester = null
+        transferJob.activityProvider = { null }
         super.onDestroy()
     }
 

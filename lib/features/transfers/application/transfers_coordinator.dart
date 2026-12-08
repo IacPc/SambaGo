@@ -9,6 +9,8 @@ import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/transfers/application/background_host.dart';
 import 'package:samba_go/features/transfers/application/foreground_service_host.dart';
 import 'package:samba_go/features/transfers/application/transfer_controller.dart';
+import 'package:samba_go/features/transfers/application/transfer_job_host.dart';
+import 'package:samba_go/features/transfers/application/transfer_job_isolate.dart';
 import 'package:samba_go/features/transfers/application/transfer_messages.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
@@ -70,12 +72,23 @@ final class TransfersCoordinator implements TransferHost {
            serviceController ?? ServiceTransferController.new {
     _local = localController ?? LocalTransferController(queue: runtime.queue);
     _controller = _local;
+    // The chain section 6.2 describes, strongest first: a user-initiated
+    // data transfer job (API 34+, exempt from the 6 h / 24 h cap), then the
+    // `dataSync` foreground service, then this isolate. Each link exists
+    // because some real device has only that link, and the adapter picks at
+    // runtime rather than here -- whether a job can be had is a question only
+    // the platform can answer.
     _host =
         host ??
         (this.isAndroid
-            ? ForegroundServiceHost(
-                fallback: InProcessBackgroundHost(queue: runtime.queue),
-                notificationIconName: notificationIconMetaDataName,
+            ? TransferJobHostAdapter(
+                gate: PlatformTransferJobGate(),
+                fallback: ForegroundServiceHost(
+                  fallback: InProcessBackgroundHost(queue: runtime.queue),
+                  notificationIconName: notificationIconMetaDataName,
+                ),
+                entryPoint: startTransferJob,
+                isAndroid: this.isAndroid,
               )
             : InProcessBackgroundHost(queue: runtime.queue));
   }

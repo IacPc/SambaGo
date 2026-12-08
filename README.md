@@ -16,8 +16,10 @@ without your password ever leaving the app.
 > diagnostics export are in place, and the app is audited against section 8's
 > accessibility requirements.
 >
-> The only item not delivered is the stretch goal (UIDT migration), which §11
-> marks optional.
+> §6.2's stretch is in too, built as a chain rather than a migration: on
+> Android 14 and later a transfer runs as a user-initiated data transfer job,
+> exempt from the 6 h / 24 h cap, and falls back to the foreground service on
+> older devices and whenever the scheduler refuses.
 >
 > **Nothing has been run on a physical device, and no iOS code has been
 > compiled** -- in particular the external-player handoff, the foreground
@@ -76,6 +78,11 @@ without your password ever leaving the app.
   media file does, and verbose logging. A diagnostics export writes the device,
   the app version, the settings and the recent log, with hostnames, usernames,
   paths and tokens redacted before anything leaves the app.
+- **Keep going past six hours.** On Android 14 and later a transfer runs as a
+  user-initiated data transfer job, which is exempt from the 6 h / 24 h cap a
+  `dataSync` foreground service carries, so a large library copies in one go.
+  Older devices, and any device where the scheduler refuses, use the
+  foreground service instead; neither has run on real hardware yet.
 - **Work with a screen reader.** Every tappable control carries a label, touch
   targets clear 48 dp (and iOS's 44), the theme's text colours clear WCAG AA in
   light and dark, and no screen overflows at 200 % text on a 320 by 568 phone.
@@ -294,6 +301,12 @@ cover is the device, the vendor and the network.
   going; the notification stays accurate.
 - ☐ **Low storage.** A download that cannot finish says so and does not leave
   a `.part` file behind.
+- ☐ **A transfer longer than six hours**, on Android 14+, to confirm the
+  user-initiated job's quota exemption. Check the notification does not
+  duplicate itself as progress updates: a running job's notification is owned
+  by the system, and that is the likeliest thing in this path to be wrong.
+- ☐ **The same transfer on Android 13 or older**, where there is no such job
+  and the foreground service must take over.
 - ☐ **A 16 KB-page emulator.** `flutter run` on an Android 15+ 16 KB system
   image; the native libraries are checked automatically by
   `tool/check_alignment.sh`, but loading them is not.
@@ -315,6 +328,9 @@ cover is the device, the vendor and the network.
   and which items are deliberate versus blocked.
 - [docs/reports/](docs/reports/) -- a report per milestone: what was built,
   what was measured, what deviated.
+- [docs/release/play-console-declarations.md](docs/release/play-console-declarations.md)
+  -- the foreground-service declarations and demo-video shot lists Google Play
+  requires, drafted and waiting for console access.
 
 ## Licence
 

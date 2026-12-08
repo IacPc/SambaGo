@@ -18,6 +18,12 @@ The streaming proxy runs as a `specialUse` foreground service so that a long
 film is not cut off by the 6-hour `dataSync` cap. `specialUse` requires a
 declaration in the Play Console explaining the use case, which Google reviews.
 
+The declaration text is **drafted and ready to paste**, for this type and for
+the transfer service's `dataSync`, in
+[docs/release/play-console-declarations.md](docs/release/play-console-declarations.md),
+together with the shot list for each demo video Google asks for. What is still
+missing is console access and a device to record on.
+
 If the declaration is rejected, the fallback is to accept the `dataSync` cap
 and tell the user plainly when playback stops. See
 [ADR 0001](docs/decisions/0001-foreground-service-types.md).
@@ -657,4 +663,38 @@ unverified:
   line is visible and in a widget test is not -- see the note at the top of
   `test/features/accessibility/accessibility_test.dart`.
 - reduced-motion and bold-text system settings, which are not covered at all.
+
+## The user-initiated data transfer job has never been scheduled
+
+Section 6.2's stretch is implemented: `TransferJobService` hosts its own
+Flutter engine, `TransferJobHostImpl` schedules the job with
+`setUserInitiated(true)`, `RUN_USER_INITIATED_JOBS` is in the manifest, and
+both the permission and the service are confirmed present in a built APK by
+`aapt2`. The Kotlin **compiles**, which is more than can be said for the iOS
+code, and the Dart degradation chain is covered by 28 tests with six mutations
+caught.
+
+What has not happened is a job running. `JobScheduler` needs a device, and
+specifically a device on Android 14 or later. Unverified:
+
+- that the job is ever actually granted. Everything below API 34 takes the
+  foreground service, and the emulator images available here are not 34+ with
+  a working `JobScheduler` under the test harness.
+- that `TransferJobService.onStartJob` successfully starts a second Flutter
+  engine and runs `startTransferJob` in it. The handshake is modelled on
+  `flutter_foreground_task`'s, which is a working example, but it has not been
+  observed.
+- **that `updateNotification` revises the job's notification rather than
+  posting a second one.** A running job's notification is owned by the system
+  and cannot be replaced by handing over a new `JobInfo`, so the
+  implementation posts to the same channel and id. Whether the platform treats
+  that as the same notification is the single most likely thing here to be
+  wrong, and it would show as a duplicate notification rather than as a
+  failure -- so it is on the QA checklist.
+- that the quota exemption behaves as documented over a transfer longer than
+  six hours, which is the only reason any of this exists.
+
+If the job path misbehaves on a device, the fallback is one line:
+`TransferJobHostAdapter`'s `gate` becomes `const NoTransferJobGate()`, and
+every transfer goes back through the foreground service that M2 shipped.
 
