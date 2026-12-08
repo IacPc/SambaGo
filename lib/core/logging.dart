@@ -257,6 +257,15 @@ class AppLog {
   /// than writing an empty file and calling it a success.
   int get recordCount => _buffer.length;
 
+  /// The verbosity in force.
+  ///
+  /// Derived from `Logger.root.level` rather than stored, so it cannot drift
+  /// from what is actually being kept.
+  LogVerbosity get verbosity => LogVerbosity.values.firstWhere(
+    (v) => v.level == Logger.root.level,
+    orElse: () => LogVerbosity.normal,
+  );
+
   /// Changes the verbosity without reinstalling the listener.
   ///
   /// Section 5 asks for "a debug-only verbose SMB/HTTP trace", which the user
@@ -279,3 +288,12 @@ class AppLog {
 /// reach the buffer: a feature importing the entrypoint would make the
 /// dependency graph a cycle.
 final AppLog appLog = AppLog();
+
+/// Applies the verbose-logging setting to [appLog].
+///
+/// Section 5 keeps the per-request trace off unless asked for, because it
+/// logs full remote paths. [LogVerbosity.verbose] is what the diagnostics
+/// export tells a user to turn on, and what it then redacts on the way out.
+void applyVerbosity({required bool verbose}) {
+  appLog.setVerbosity(verbose ? LogVerbosity.verbose : LogVerbosity.normal);
+}

@@ -20,6 +20,8 @@ import 'package:samba_go/features/browser/ui/file_operation_actions.dart';
 import 'package:samba_go/features/browser/ui/properties_sheet.dart';
 import 'package:samba_go/features/playback/ui/open_entry_action.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
+import 'package:samba_go/features/thumbnails/domain/thumbnail_request.dart';
+import 'package:samba_go/features/thumbnails/ui/thumbnail_image.dart';
 import 'package:samba_go/features/transfers_ui/application/pending_shared_files.dart';
 import 'package:samba_go/features/transfers_ui/application/start_upload.dart';
 import 'package:samba_go/features/transfers_ui/ui/download_entry_action.dart';
@@ -27,6 +29,7 @@ import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
 import 'package:samba_go/features/transfers_ui/ui/upload_action.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_entry.dart';
+import 'package:samba_go/smb/smb_path.dart';
 
 /// Browses one directory of one share.
 class BrowserScreen extends ConsumerWidget {
@@ -580,13 +583,14 @@ class _EntryTile extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                selected ? Icons.check_circle : icon,
-                size: 40,
-                color: selected
-                    ? theme.colorScheme.primary
-                    : _colourFor(entry, theme),
-              ),
+              if (selected)
+                Icon(
+                  Icons.check_circle,
+                  size: 40,
+                  color: theme.colorScheme.primary,
+                )
+              else
+                _leading(ref, icon, theme, size: 40),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -611,7 +615,7 @@ class _EntryTile extends ConsumerWidget {
               value: selected,
               onChanged: (_) => controller.toggle(entry.name),
             )
-          : Icon(icon, color: _colourFor(entry, theme)),
+          : _leading(ref, icon, theme, size: 24),
       title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         _subtitle(l10n, locale),
@@ -625,6 +629,44 @@ class _EntryTile extends ConsumerWidget {
           ? () => controller.toggle(entry.name)
           : () => _open(context, ref, l10n),
       onLongPress: () => controller.begin(entry.name),
+    );
+  }
+
+  /// The leading visual: a thumbnail when there can be one, else the icon.
+  ///
+  /// Section 4.2 asks for thumbnails on images. Everything else -- folders,
+  /// videos, documents -- keeps its icon, and so does an image until its
+  /// thumbnail arrives, which is why the icon is passed in as the
+  /// placeholder rather than a spinner. Sixty spinners in a grid is noise.
+  Widget _leading(
+    WidgetRef ref,
+    IconData icon,
+    ThemeData theme, {
+    required double size,
+  }) {
+    final glyph = Icon(icon, size: size, color: _colourFor(entry, theme));
+    if (entry.isDirectory || MimeMap.kindOf(entry.name) != MediaKind.image) {
+      return glyph;
+    }
+    // `valueOrNull`: the session resolves a frame or two after the listing,
+    // and showing the icon until then is exactly the placeholder behaviour
+    // wanted anyway.
+    final access = ref.watch(folderAccessProvider(location)).value;
+    if (access == null) return glyph;
+
+    final child = location.path.child(entry.name);
+    if (child case Err()) return glyph;
+
+    return ThumbnailImage(
+      request: ThumbnailRequest(
+        poolKey: access.poolKey,
+        path: (child as Ok<SmbPath>).value,
+        size: entry.size,
+        modified: entry.modified,
+      ),
+      session: access.session,
+      placeholder: glyph,
+      size: size,
     );
   }
 

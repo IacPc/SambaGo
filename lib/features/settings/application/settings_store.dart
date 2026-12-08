@@ -2,6 +2,7 @@
 library;
 
 import 'package:logging/logging.dart';
+import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/features/settings/domain/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -147,4 +148,15 @@ final class SettingsStore {
       return null;
     }
   }
+}
+
+/// Reads the stored verbosity and applies it, before any provider exists.
+///
+/// Called from `main`. A provider would be the natural home, but nothing
+/// watches the settings controller until the first frame builds, and the lines
+/// worth having in a bug report are the ones from start-up: the SMB pool
+/// opening, the database migrating, the licences registering.
+Future<void> applyStoredVerbosity() async {
+  final settings = await SettingsStore().read();
+  applyVerbosity(verbose: settings.verboseLogging);
 }

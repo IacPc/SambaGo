@@ -19,7 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` moved to misc.dart in Riverpod 3.
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:samba_go/core/db/app_database.dart';
+import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/features/browser/application/browser_providers.dart';
 import 'package:samba_go/features/playback/application/media_cache.dart';
 import 'package:samba_go/features/playback/application/playback_providers.dart';
@@ -209,6 +211,65 @@ void main() {
       final settings = await container.read(settingsControllerProvider.future);
 
       expect(settings.defaultOpenAction, DefaultOpenAction.inApp);
+    });
+  });
+
+  group('verbose logging reaches the logger', () {
+    test('off by default, so paths are not traced', () async {
+      // Section 5: the per-request trace logs full remote paths, so it is off
+      // unless asked for.
+      await applyStoredVerbosity();
+
+      expect(appLog.verbosity, LogVerbosity.normal);
+    });
+
+    test('on when the store says so', () async {
+      // The gap this closes: the switch was stored, displayed, and read by
+      // nothing. A user turning it on, reproducing a bug and exporting the
+      // log would have got a log with no trace in it.
+      SharedPreferences.setMockInitialValues({
+        'settings.verbose_logging': true,
+      });
+
+      await applyStoredVerbosity();
+
+      expect(appLog.verbosity, LogVerbosity.verbose);
+    });
+
+    test('and switching it takes effect at once, not at the next start', () {
+      // The reason a user turns this on is to reproduce something that just
+      // happened. Needing a restart would make the log miss that run.
+      applyVerbosity(verbose: true);
+      expect(appLog.verbosity, LogVerbosity.verbose);
+
+      applyVerbosity(verbose: false);
+      expect(appLog.verbosity, LogVerbosity.normal);
+    });
+
+    test('a verbose record is actually kept', () {
+      // The level is only half of it: the buffer has to retain the record.
+      // A fresh `AppLog`, because the process-wide `appLog` has no listener
+      // installed in a test and so buffers nothing -- which would make this
+      // pass for the wrong reason.
+      final log = AppLog(bufferSize: 100)..install();
+      addTearDown(log.dispose);
+      log.setVerbosity(LogVerbosity.verbose);
+      final before = log.recordCount;
+
+      Logger('test').fine('a traced request');
+
+      expect(log.recordCount, greaterThan(before));
+    });
+
+    test('and dropped when it is off', () {
+      final log = AppLog(bufferSize: 100)..install();
+      addTearDown(log.dispose);
+      log.setVerbosity(LogVerbosity.normal);
+      final before = log.recordCount;
+
+      Logger('test').fine('a traced request');
+
+      expect(log.recordCount, before);
     });
   });
 

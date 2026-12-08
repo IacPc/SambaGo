@@ -603,3 +603,87 @@ final class RefreshListingFamily extends $Family
   @override
   String toString() => r'refreshListingProvider';
 }
+
+/// The session for [location], or null when the profile has gone.
+
+@ProviderFor(folderAccess)
+final folderAccessProvider = FolderAccessFamily._();
+
+/// The session for [location], or null when the profile has gone.
+
+final class FolderAccessProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<FolderAccess?>,
+          FolderAccess?,
+          FutureOr<FolderAccess?>
+        >
+    with $FutureModifier<FolderAccess?>, $FutureProvider<FolderAccess?> {
+  /// The session for [location], or null when the profile has gone.
+  FolderAccessProvider._({
+    required FolderAccessFamily super.from,
+    required BrowseLocation super.argument,
+  }) : super(
+         retry: null,
+         name: r'folderAccessProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$folderAccessHash();
+
+  @override
+  String toString() {
+    return r'folderAccessProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<FolderAccess?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<FolderAccess?> create(Ref ref) {
+    final argument = this.argument as BrowseLocation;
+    return folderAccess(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FolderAccessProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$folderAccessHash() => r'54e82cdce0a2039eba3ba88a565fbfa75b0a1203';
+
+/// The session for [location], or null when the profile has gone.
+
+final class FolderAccessFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<FolderAccess?>, BrowseLocation> {
+  FolderAccessFamily._()
+    : super(
+        retry: null,
+        name: r'folderAccessProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The session for [location], or null when the profile has gone.
+
+  FolderAccessProvider call(BrowseLocation location) =>
+      FolderAccessProvider._(argument: location, from: this);
+
+  @override
+  String toString() => r'folderAccessProvider';
+}

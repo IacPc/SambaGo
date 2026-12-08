@@ -12,6 +12,7 @@ import 'package:samba_go/features/browser/domain/entry_view.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/settings/application/settings_controller.dart';
 import 'package:samba_go/smb/smb_entry.dart';
+import 'package:samba_go/smb/smb_repository.dart';
 
 part 'browser_providers.g.dart';
 
@@ -190,4 +191,28 @@ Future<void> refreshListing(Ref ref, BrowseLocation location) async {
         ListingKey(poolKey: target.poolKey, path: location.path.libraryPath),
       );
   ref.invalidate(directoryListingProvider(location));
+}
+
+/// A session bound to this folder's share, and the pool key naming it.
+///
+/// Exists for thumbnails. The grid needs a session per tile, and resolving one
+/// per tile would load the profile and read the keychain sixty times for one
+/// folder. Keyed on the location, so it is resolved once and shared.
+typedef FolderAccess = ({SmbRepository session, String poolKey});
+
+/// The session for [location], or null when the profile has gone.
+@riverpod
+Future<FolderAccess?> folderAccess(Ref ref, BrowseLocation location) async {
+  final repository = ref.watch(serverRepositoryProvider);
+  final profile = await repository.load(location.profileId);
+  if (profile == null) return null;
+
+  final password = profile.useGuest
+      ? null
+      : await repository.passwordFor(location.profileId);
+  final target = profile.target(share: location.share, password: password);
+  return (
+    session: ref.watch(smbSessionManagerProvider).sessionFor(target),
+    poolKey: target.poolKey,
+  );
 }

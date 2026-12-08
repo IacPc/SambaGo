@@ -2,6 +2,7 @@
 library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:samba_go/core/logging.dart';
 import 'package:samba_go/features/settings/application/settings_store.dart';
 import 'package:samba_go/features/settings/domain/app_settings.dart';
 
@@ -65,9 +66,16 @@ class SettingsController extends _$SettingsController {
   Future<void> setEncryptionPreferred(bool value) =>
       _change((s) => s.copyWith(encryptionPreferred: value));
 
-  /// Sets whether the verbose trace is on.
-  Future<void> setVerboseLogging(bool value) =>
-      _change((s) => s.copyWith(verboseLogging: value));
+  /// Sets whether the verbose trace is on, and applies it at once.
+  ///
+  /// Applied here rather than only at the next start-up, because the reason a
+  /// user turns this on is to reproduce a problem they have just had. A switch
+  /// that needed a restart to take effect would make the log miss exactly the
+  /// run they wanted it for.
+  Future<void> setVerboseLogging(bool value) async {
+    applyVerbosity(verbose: value);
+    await _change((s) => s.copyWith(verboseLogging: value));
+  }
 
   /// Restores every default.
   Future<void> reset() async {

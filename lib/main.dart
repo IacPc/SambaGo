@@ -12,8 +12,10 @@ import 'package:samba_go/app/app.dart';
 import 'package:samba_go/core/formatters.dart';
 import 'package:samba_go/core/licenses.dart';
 import 'package:samba_go/core/logging.dart';
+import 'package:samba_go/features/settings/application/settings_store.dart';
+import 'package:samba_go/features/thumbnails/application/thumbnail_providers.dart';
 
-void main() {
+Future<void> main() async {
   // Redaction is installed first so that nothing logged during start-up can
   // leak a credential before the filter is in place (section 5).
   appLog.install(verbosity: _defaultVerbosity, onRecord: _printInDebugMode);
@@ -46,6 +48,17 @@ void main() {
   // Loads the date-symbol tables `intl` needs. Done here rather than relied
   // on from `flutter_localizations`, which only registers the active locale.
   Formatters.ensureInitialized();
+
+  // Resolves where thumbnails are cached. Awaited, and before the first
+  // frame, so the store can be a synchronous provider: a grid builds its
+  // first tiles in the same frame the listing arrives in, and an async
+  // provider there would flash every tile's placeholder.
+  await initialiseThumbnailDirectory();
+
+  // Section 8's verbose logging, applied at start-up as well as when it is
+  // switched: the setting exists so that a user can reproduce a problem and
+  // then export the log, which means it has to be on from the first line.
+  await applyStoredVerbosity();
 
   runApp(const ProviderScope(child: SambaGoApp()));
 }

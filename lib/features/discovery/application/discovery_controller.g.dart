@@ -112,7 +112,7 @@ final class DiscoveryControllerProvider
 }
 
 String _$discoveryControllerHash() =>
-    r'b006a3a9a043508c3ba7b332bfb700e61818c8bf';
+    r'f8306e08f10c6b7a3e99402609716b0436053246';
 
 /// Runs a browse and reports what it finds.
 ///

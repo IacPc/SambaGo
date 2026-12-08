@@ -4,15 +4,17 @@ An SMB2/3 client for Android and iOS, built with Flutter. Browse network
 shares, transfer files, and play media in whatever player you already have --
 without your password ever leaving the app.
 
-> **Status: M4 (streaming hardening, in-app player, image viewer, media
-> cache) complete.** You can save servers, browse shares, download and upload
+> **Status: M5 in progress** (settings, diagnostics, licences, mDNS discovery
+> and thumbnails done; the Android 17 local-network flow, the iOS background
+> task and the accessibility pass remain). **M4 complete.** You can save servers, browse shares, download and upload
 > files through one persistent queue that resumes downloads and runs in an
 > Android foreground service, create, rename and delete on the share, and open
 > a file: a video or audio file streams to your own player over loopback with
 > its sidecar subtitles and resumes where you stopped, an image opens a viewer
 > that swipes through the folder, and anything else is fetched to an LRU cache
-> and handed to whichever app opens its type. Discovery, thumbnails,
-> diagnostics and the accessibility pass are M5.
+> and handed to whichever app opens its type. Servers on the network are
+> offered by mDNS, image folders show thumbnails, and section 8's settings,
+> licences and redacted diagnostics export are in place.
 >
 > Nothing has been run on a physical device or on iOS -- in particular the
 > external-player handoff, the foreground services and the in-app player's
@@ -52,6 +54,14 @@ without your password ever leaving the app.
   says so rather than pretending.
 - **View images** in a viewer that swipes through the folder, pinch-zooms, and
   fetches the neighbour before you reach it.
+- **Find servers** on the LAN over mDNS. Tapping one fills in the add-server
+  form; nothing connects until you say so, and typing an address by hand always
+  works -- including when the network blocks mDNS.
+- **See thumbnails** in image folders, taken from the photo's embedded EXIF
+  thumbnail when it has one, which costs 128 KiB rather than the whole file.
+  Off on metered networks by default, cancelled when a tile scrolls away, and
+  cached on disk keyed on the file's size and modification time, so replacing
+  a photo replaces its picture.
 - **Open anything else** in whichever app handles its type, fetched first to an
   LRU cache with a 500 MB cap, because a gallery or document app will not take
   an `http` URL. "Clear cache" is on the home screen's menu.

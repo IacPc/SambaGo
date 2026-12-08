@@ -545,3 +545,39 @@ So three things are written and unverified:
 
 Needs a device on a network with a NAS on it. Until then the honest statement
 is that the logic is tested and the transport is not.
+
+## Video thumbnails are not implemented
+
+Section 4.2 says "Video thumbnails MAY come later", and they have not come.
+Extracting a frame needs a decode of the container's first keyframe, which for
+a file on a share means fetching until the `moov` atom and then enough of the
+first GOP -- several megabytes for a file whose tile is 96 dp. libmpv can do
+it and is already linked, but driving it per tile is a different design from
+the one here, and a grid of sixty video tiles would be sixty libmpv instances.
+
+Videos get their type icon, which is what the MAY allows.
+
+## The metered-network test is an approximation
+
+`PlatformNetworkCost` treats Wi-Fi and Ethernet as unmetered, because that is
+all `connectivity_plus` exposes. It is **wrong** on a phone hotspot, on a
+hotel connection with a data cap, and on metered home broadband: Android has
+`NET_CAPABILITY_NOT_METERED` for exactly this and the plugin does not surface
+it.
+
+The consequence is thumbnails fetched over a tethered connection the user is
+paying for. Mitigated, not fixed, by the setting having an explicit "off" as
+well as "unmetered only", so a user who knows their Wi-Fi is metered can say
+so. A platform channel reading the capability directly would fix it properly.
+
+## The thumbnail decode path has not run on a device
+
+`dart:ui`'s `instantiateCodec` with `targetWidth` is what makes a 40-megapixel
+photo yield a 256-pixel tile without materialising the full bitmap. It is
+covered by the integration tests under `flutter test`, which runs a real
+Flutter engine, so the call itself works -- but the memory behaviour that is
+the entire reason for using it has only been reasoned about, not measured.
+HEIC is worse: section 10.3's dataset includes it, and whether Android's
+decoder handles it through this path is still unverified (see the HEIC note
+above).
+
