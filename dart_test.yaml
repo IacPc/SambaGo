@@ -1,12 +1,20 @@
 # Declares the tags the suite uses, so `flutter test` stops warning that
 # `integration` was "used in the suite itself".
 #
-# The integration tests need the Samba matrix from ./test_server/up.sh. They
-# skip themselves when it is absent rather than failing, so they are not
-# excluded here: a default `flutter test` should still run them whenever the
-# server happens to be up. To leave them out deliberately:
+# The integration tests need the Samba matrix from ./test_server/up.sh, and
+# they FAIL when it is absent. They used to skip, and a skip is
+# indistinguishable from "the server is not running" -- which is how they
+# never ran for three milestones. So they are deliberately not excluded here:
+# a default `flutter test` without the matrix is red, on purpose.
+#
+# To leave them out deliberately:
 #
 #     flutter test --exclude-tags integration
+#
+# To prove they ran, and how many (fails below the expected count):
+#
+#     ./test_server/up.sh
+#     dart run tool/check_integration_count.dart
 tags:
   integration:
     description: Needs the Samba test matrix (./test_server/up.sh).

@@ -36,8 +36,8 @@ import 'matrix.dart';
 ///    the real names the dataset carries.
 ///
 /// Read-only against the seeded `public` share, so it is safe to run
-/// alongside the other integration tests. Skips cleanly when the matrix is
-/// not running, per section 10.2.
+/// alongside the other integration tests. Fails when the matrix is not
+/// running; see `matrix.dart`.
 void main() {
   // No `TestWidgetsFlutterBinding.ensureInitialized()` here, deliberately.
   // That binding installs an `HttpOverrides` which answers *every* request

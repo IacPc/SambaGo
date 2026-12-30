@@ -239,15 +239,26 @@ class AppDatabase extends _$AppDatabase {
       // 1 -> 2 adds the transfer queue. Additive, so there is nothing to
       // rewrite; an existing install keeps its servers and gains an empty
       // queue.
+      //
+      // `createTable` builds the table as it is declared *today*, so a
+      // database coming from version 1 already has every column that later
+      // steps add. Each later step on this table is therefore guarded by
+      // `from >= 2`; without that, v1 -> v3 or later failed with "duplicate
+      // column name: conflict" (found by test/core/db/migration_test.dart).
+      //
+      // `createTable` does not create the table's `@TableIndex` indexes
+      // either; they are separate schema entities, so they are created here.
       if (from < 2) {
         await m.createTable(transferRows);
+        await m.createIndex(transferRowsState);
+        await m.createIndex(transferRowsQueuePosition);
       }
       // 2 -> 3 adds the upload conflict policy. Also additive: the column
       // has a default, so rows written before M3 read back as `fail`, which
       // is the right answer for a download (it never consults the column)
       // and the only safe one for an upload queued by a build that could not
       // have asked the question.
-      if (from < 3) {
+      if (from >= 2 && from < 3) {
         await m.addColumn(transferRows, transferRows.conflict);
       }
       // 3 -> 4 adds remembered playback positions. A new table, so an

@@ -33,8 +33,7 @@ import 'matrix.dart';
 /// right place, that a changed file restarts rather than being corrupted, and
 /// that an offset past 4 GiB works at all.
 ///
-/// Skips cleanly when the matrix is not running, per section 10.2. Start it
-/// with `./test_server/up.sh`.
+/// Fails when the matrix is not running; start it with `./test_server/up.sh`.
 void main() {
   // The queue subscribes to connectivity, and cancelling that subscription
   // goes through a platform channel even when the stream is a fake's -- so the
