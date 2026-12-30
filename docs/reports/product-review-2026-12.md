@@ -3,6 +3,7 @@
 **From:** Product Engineering
 **To:** Lead Engineering
 **Date:** 2026-12-30
+**Status:** corrected 2026-12-30 after the lead-engineering review (see `docs/plans/`).
 **Ask:** a feasibility study and an architecture document for the items in section 4, for the development team.
 
 ## 1. Summary
@@ -31,16 +32,16 @@ This review is from code and docs only. Competitor capabilities come from genera
 
 ## 3. Gap analysis against the current state of the art
 
-Priority is user value against how often the need comes up. Effort is a product-side guess for you to replace: S is under 1 week, M is 1 to 3 weeks, L is over 3 weeks.
+Items marked non-goal in the build spec (folder sync T3, casting M4, iOS Files provider P1) need a spec amendment (ADR 0039) before engineering. Priority is user value against how often the need comes up. Effort is a product-side guess for you to replace: S is under 1 week, M is 1 to 3 weeks, L is over 3 weeks.
 
 ### 3.1 File management
 
 | # | Gap | Evidence in the app | Why it matters | Effort |
 |---|---|---|---|---|
-| F1 | **Folder download and folder upload (recursive)** | Download shows an "unsupported" snackbar. The README defers it to M3, and M3 did not deliver it. The `recursive` flag already exists in `smb_repository.dart`. | This is the most common NAS task: "take this album/season/project with me". | M |
-| F2 | **Copy and move within and across shares** | The `_EntryAction` menu has open, download, rename, delete and properties only. | Basic file-manager parity. SMB can do server-side copy, so a same-server copy need not cross the phone. | M–L |
+| F1 | **Folder download and folder upload (recursive)** | Download shows an "unsupported" snackbar. The README defers it to M3, and M3 did not deliver it. `smb_repository.dart` has `recursive` only on `mkdir` and `delete`: the interface has no directory walk, though `dart_smb2` 0.5.2 does (`streamDirectory(recursive)`). | This is the most common NAS task: "take this album/season/project with me". | M |
+| F2 | **Copy and move within and across shares** | The `_EntryAction` menu has open, download, rename, delete and properties only. | Basic file-manager parity. `dart_smb2` 0.5.2 has `copy`/`copyTree` (server-side copychunk, with a fallback through the phone) and `rename`, all per share. Same-share copy need not cross the phone; cross-share copy does. | M–L |
 | F3 | **Search** | The filter is name-only, current folder only. | Users expect recursive search with type and date filters. SMB has no server index, so it is a client-side walk. It needs a cost cap and a cancel button. | M |
-| F4 | **Select all / invert, range select, drag-select** | Select mode exists. Select-all is not confirmed in the code I read. | Cheap fix for large folders. | S |
+| F4 | **Select all / invert, range select, drag-select** | Select mode and select-all exist (`browser_screen.dart:178`). Invert, range and drag-select do not. | Cheap fix for large folders. | S |
 | F5 | **Upload resume, and optional integrity check** | Uploads restart from zero (ADR 0014). Downloads verify size only. | A multi-GB upload over Wi-Fi is exactly where users lose hours. | M |
 
 ### 3.2 Navigation and discoverability
@@ -51,7 +52,7 @@ Priority is user value against how often the need comes up. Effort is a product-
 | N2 | **Recents and "continue watching"** | Resume positions are stored per file but there is no screen that surfaces them. | S–M |
 | N3 | **Adaptive layout (two-pane on tablets, foldables and desktop)** | The spec lists it as a MAY. It is not built, and the Linux build exists. | M |
 | N4 | **Dynamic colour** | A known, documented gap against spec section 8 (`KNOWN_LIMITATIONS.md`). It must be fixed or struck from the spec. | S |
-| N5 | **Wider discovery** (NetBIOS/WS-Discovery fallback, subnet scan on request, QR or link import and export of server profiles) | mDNS misses most Windows hosts. Discovery is where first-run users give up. | M |
+| N5 | **Wider discovery** (NetBIOS/WS-Discovery fallback, subnet scan on request, QR or link import and export of server profiles) | mDNS misses most Windows hosts. Note that mDNS itself has never run on a real network, so this premise is untested. Discovery is where first-run users give up. | M |
 
 ### 3.3 Media
 
@@ -77,7 +78,7 @@ Priority is user value against how often the need comes up. Effort is a product-
 |---|---|---|---|
 | P1 | **Android `DocumentsProvider`, and the iOS Files-app provider** | Exposes saved servers inside every other app's file picker and in Files. It is probably the highest-leverage integration, and it replaces much of the bespoke "open with" plumbing. It also raises the hardest architecture questions: credentials, sessions and streaming from a provider process. | L |
 | P2 | **Quick Settings tile, launcher shortcuts and a home-screen widget** (recent servers, transfer progress) | Cheap entry points. | S–M |
-| P3 | **Wake-on-LAN** per server | NAS owners ask for this constantly. | S |
+| P3 | **Wake-on-LAN** per server | NAS owners ask for this constantly. It needs a MAC-address field on the server profile (schema change), so it is larger than S. | S–M |
 | P4 | **App lock (biometric) for the whole app or per server** | Credentials are protected by the Keystore, but anyone holding an unlocked phone can open the NAS. | S–M |
 | P5 | **Share out** (links, open in another app, "send to") | Partly present via `share_plus`. It needs an audit. | S |
 
@@ -85,13 +86,14 @@ Priority is user value against how often the need comes up. Effort is a product-
 
 These are not enhancements, but they limit what can safely ship.
 
+- Some `KNOWN_LIMITATIONS.md` entries are stale: the 2026-12-08 device session did verify the transfer job and MediaStore publishing. The repo also has no migration tests yet.
 - The external-player handoff, the streaming keep-alive service and the share sheet have **never run on a device**. Every line of Swift is uncompiled. No screen reader has read the app aloud.
 - The December device session found **seven silent failures** in a path the unit suite called green. The lesson is that new background-heavy features (T2, T3, P1) need a device-verification step in their definition of done, not only unit tests.
 - Performance is measured on loopback only. The 1,000-folder budget on real Wi-Fi is unmeasured.
 
 ## 4. Recommended roadmap
 
-**Wave 1: close the obvious holes (about 6 to 8 weeks).**
+**Wave 1: close the obvious holes (about 19 engineer-weeks per the feasibility study; my original 6 to 8 weeks was too low).**
 F1, F2 (same-server first), F4, N1, N2, N4, P3, T1 (Wi-Fi-only and concurrency policy), and the device-verification gates in section 3.6.
 *Outcome: SambaGo stops losing to a basic file manager on everyday tasks.*
 
@@ -105,7 +107,7 @@ P1, T2, F5, N3, P4, then T3 as its own funded decision.
 
 ## 5. Questions for the feasibility study
 
-1. **F1/F2:** What does `dart_smb2` 0.5.2 expose for server-side copy (`FSCTL_SRV_COPYCHUNK`), directory walking and rename-across-directory? If nothing, is copy a download-then-upload path, and is a cap needed?
+1. **F1/F2:** *(Answered in the feasibility study: `dart_smb2` has `copy`, `copyTree`, recursive `streamDirectory` and `rename`, per share.)* What remains is exposing them through `SmbRepository`, and the cross-share path.
 2. **F3:** What is an acceptable bound for a recursive walk (entries, seconds, bytes read), and where does it run: UI isolate, worker isolate, or the transfer-job engine?
 3. **P1:** Can a `DocumentsProvider` reach the SMB session manager and the credential store without waking the whole Flutter engine? Does it need its own isolate or native SMB? What happens to the security rule that credentials never leave the app?
 4. **T3/T2:** Does the drift schema (`transfer_item`) generalise to sync jobs, or do we need a second model? How do we make the job-isolate progress channel push-based, instead of polling?
