@@ -111,7 +111,7 @@ void main() {
   });
 
   group('without a keyring', () {
-    const store = UnavailableCredentialStore();
+    final store = UnavailableCredentialStore();
 
     test('nothing is stored', () async {
       await store.write('p1', 'hunter2');

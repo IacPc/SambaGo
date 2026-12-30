@@ -156,7 +156,20 @@ final class MediaKitPlayerBackend implements PlayerBackend {
       }),
       stream.buffering.listen((buffering) {
         if (_state.phase == PlayerPhase.failed) return;
-        if (buffering) _emit(phase: PlayerPhase.buffering);
+        if (buffering) {
+          _emit(phase: PlayerPhase.buffering);
+        } else if (_state.phase == PlayerPhase.buffering) {
+          // The other half of the event. This used to ignore `false`, so the
+          // first buffering state -- set by `open` -- was never left, and the
+          // "Buffering..." label sat over a video that was playing (QD-16).
+          // libmpv does not repeat `playing`, so the phase it returns to is
+          // read from the player rather than waited for.
+          _emit(
+            phase: _player.state.playing
+                ? PlayerPhase.playing
+                : PlayerPhase.paused,
+          );
+        }
       }),
       stream.position.listen((position) => _emit(position: position)),
       stream.duration.listen((duration) {

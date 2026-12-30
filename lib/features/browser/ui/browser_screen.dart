@@ -19,9 +19,13 @@ import 'package:samba_go/features/browser/ui/browser_toolbar.dart';
 import 'package:samba_go/features/browser/ui/file_operation_actions.dart';
 import 'package:samba_go/features/browser/ui/properties_sheet.dart';
 import 'package:samba_go/features/playback/ui/open_entry_action.dart';
+import 'package:samba_go/features/servers/application/keyring.dart';
+import 'package:samba_go/features/servers/domain/server_profile.dart';
+import 'package:samba_go/features/servers/ui/password_prompt.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
 import 'package:samba_go/features/thumbnails/domain/thumbnail_request.dart';
 import 'package:samba_go/features/thumbnails/ui/thumbnail_image.dart';
+import 'package:samba_go/features/transfers/application/transfer_providers.dart';
 import 'package:samba_go/features/transfers_ui/application/pending_shared_files.dart';
 import 'package:samba_go/features/transfers_ui/application/start_upload.dart';
 import 'package:samba_go/features/transfers_ui/ui/download_entry_action.dart';
@@ -117,6 +121,45 @@ class BrowserScreen extends ConsumerWidget {
                         failure: failure,
                         onRetry: () =>
                             ref.invalidate(directoryListingProvider(location)),
+                        extraActions: [
+                          // No keyring and the server wants a password: ask
+                          // for it rather than only saying "access denied".
+                          if (isCredentialFailure(failure) &&
+                              (ref
+                                      .watch(
+                                        needsPasswordProvider(
+                                          location.profileId,
+                                        ),
+                                      )
+                                      .value ??
+                                  false))
+                            FilledButton.tonalIcon(
+                              icon: const Icon(Icons.key_outlined),
+                              label: Text(l10n.passwordPromptAction),
+                              onPressed: () async {
+                                final profile = ref
+                                    .read(
+                                      serverProfileProvider(location.profileId),
+                                    )
+                                    .value;
+                                final entered = await askForPassword(
+                                  context,
+                                  ref,
+                                  profileId: location.profileId,
+                                  serverName: profile?.effectiveName ?? '',
+                                );
+                                if (entered) {
+                                  ref
+                                    ..invalidate(
+                                      needsPasswordProvider(location.profileId),
+                                    )
+                                    ..invalidate(
+                                      directoryListingProvider(location),
+                                    );
+                                }
+                              },
+                            ),
+                        ],
                       ),
                       Ok(:final value) when value.isEmpty => _EmptyListing(
                         filter: options.filter,
@@ -212,11 +255,15 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     AppL10n l10n,
     List<SmbEntry> chosen,
   ) async {
+    // Everything this needs from the widget is taken now. Ending the selection
+    // unmounts this bar, after which `ref` and `context` must not be touched.
     final messenger = ScaffoldMessenger.of(context);
+    final coordinator = await ref.read(transfersCoordinatorProvider.future);
+    if (!context.mounted) return;
     ref.read(selectionControllerProvider(location).notifier).end();
     for (final entry in chosen.where((e) => !e.isDirectory)) {
       await downloadEntry(
-        ref: ref,
+        coordinator: coordinator,
         messenger: messenger,
         l10n: l10n,
         location: location,
@@ -423,9 +470,10 @@ class _EntryMenu extends ConsumerWidget {
           withChooser: action == _EntryAction.openWith,
         );
       case _EntryAction.download:
+        final messenger = ScaffoldMessenger.of(context);
         await downloadEntry(
-          ref: ref,
-          messenger: ScaffoldMessenger.of(context),
+          coordinator: await ref.read(transfersCoordinatorProvider.future),
+          messenger: messenger,
           l10n: l10n,
           location: location,
           entry: entry,

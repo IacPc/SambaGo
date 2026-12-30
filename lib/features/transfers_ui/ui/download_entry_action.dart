@@ -1,12 +1,11 @@
 /// Starting a download from a browser row.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/browser/application/browse_location.dart';
 import 'package:samba_go/features/shared/failure_messages.dart';
-import 'package:samba_go/features/transfers/application/transfer_providers.dart';
+import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
 import 'package:samba_go/features/transfers_ui/application/start_download.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 import 'package:samba_go/smb/smb_entry.dart';
@@ -17,8 +16,13 @@ import 'package:samba_go/smb/smb_entry.dart';
 /// messenger rather than looking it up after the await, because by then the
 /// row may be gone -- a refresh, or a filter the user typed while the
 /// permission dialog was up.
+///
+/// Takes the [coordinator] rather than a `WidgetRef` for the same reason: the
+/// caller resolves it before it can lose its widget. The multi-select bar ends
+/// the selection (which unmounts the bar) and then downloads N files, and a
+/// `ref.read` after the first one threw, so only one of N was queued (QD-13).
 Future<void> downloadEntry({
-  required WidgetRef ref,
+  required TransfersCoordinator coordinator,
   required ScaffoldMessengerState messenger,
   required AppL10n l10n,
   required BrowseLocation location,
@@ -44,7 +48,6 @@ Future<void> downloadEntry({
   }
   final path = (remote as Ok<BrowseLocation>).value.path;
 
-  final coordinator = await ref.read(transfersCoordinatorProvider.future);
   final result = await StartDownload(coordinator: coordinator, l10n: l10n).call(
     serverId: location.profileId,
     share: location.share,

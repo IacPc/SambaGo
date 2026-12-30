@@ -47,6 +47,18 @@
   "formUsername": "Nome utente",
   "formPassword": "Password",
   "formPasswordKept": "Salvata. Lascia vuoto per non cambiarla.",
+  "formPasswordNotSaved": "Nessun portachiavi in esecuzione: questa password non può essere salvata. SambaGo te la chiederà a ogni connessione. Installa o attiva un portachiavi (GNOME Keyring, oppure KWallet con la compatibilità Secret Service) per farla ricordare.",
+  "passwordPromptAction": "Inserisci la password",
+  "passwordPromptTitle": "Password per {server}",
+  "@passwordPromptTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordPromptHelp": "Usata finché non chiudi SambaGo. Non viene salvata.",
+  "passwordPromptConnect": "Connetti",
   "formUseGuest": "Connetti come ospite",
   "formUseGuestHelp": "Senza nome utente né password",
   "formDefaultShare": "Condivisione predefinita",

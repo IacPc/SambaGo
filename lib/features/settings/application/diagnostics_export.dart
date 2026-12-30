@@ -100,7 +100,7 @@ final class DiagnosticsExport {
       ..writeln('SambaGo diagnostics')
       ..writeln('version: $version')
       ..writeln('platform: ${Platform.operatingSystem}')
-      ..writeln('generated: ${at.toIso8601String()}Z')
+      ..writeln('generated: ${at.toIso8601String()}')
       ..writeln('records: $records');
 
     if (settings != null) {

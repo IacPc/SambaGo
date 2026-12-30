@@ -84,7 +84,7 @@ Future<ProviderContainer> launchApp(
       overrides: [
         if (!keyring)
           credentialStoreProvider.overrideWithValue(
-            const UnavailableCredentialStore(),
+            UnavailableCredentialStore(),
           ),
         ...extra,
       ],

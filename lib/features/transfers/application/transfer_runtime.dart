@@ -109,7 +109,7 @@ abstract final class TransferRuntimeBuilder {
         credentials ??
         (await hasSecretService()
             ? SecureCredentialStore()
-            : const UnavailableCredentialStore());
+            : UnavailableCredentialStore());
     final serverRepository =
         servers ?? DriftServerRepository(database: db, credentialStore: store);
     final transfers = DriftTransferRepository(database: db);

@@ -511,6 +511,11 @@ final class VisibleListingFamily extends $Family
 /// This is what pull-to-refresh does. Invalidating the cache entry first
 /// matters: without it the provider would re-run and find the same fresh
 /// cache entry, so the spinner would appear and nothing would change.
+///
+/// The widget only *reads* this provider's future, which is not a listener, so
+/// an auto-dispose provider is disposed while it is still awaiting the profile
+/// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+/// [Ref.keepAlive] holds it until the work is done.
 
 @ProviderFor(refreshListing)
 final refreshListingProvider = RefreshListingFamily._();
@@ -520,6 +525,11 @@ final refreshListingProvider = RefreshListingFamily._();
 /// This is what pull-to-refresh does. Invalidating the cache entry first
 /// matters: without it the provider would re-run and find the same fresh
 /// cache entry, so the spinner would appear and nothing would change.
+///
+/// The widget only *reads* this provider's future, which is not a listener, so
+/// an auto-dispose provider is disposed while it is still awaiting the profile
+/// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+/// [Ref.keepAlive] holds it until the work is done.
 
 final class RefreshListingProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
@@ -529,6 +539,11 @@ final class RefreshListingProvider
   /// This is what pull-to-refresh does. Invalidating the cache entry first
   /// matters: without it the provider would re-run and find the same fresh
   /// cache entry, so the spinner would appear and nothing would change.
+  ///
+  /// The widget only *reads* this provider's future, which is not a listener, so
+  /// an auto-dispose provider is disposed while it is still awaiting the profile
+  /// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+  /// [Ref.keepAlive] holds it until the work is done.
   RefreshListingProvider._({
     required RefreshListingFamily super.from,
     required BrowseLocation super.argument,
@@ -572,13 +587,18 @@ final class RefreshListingProvider
   }
 }
 
-String _$refreshListingHash() => r'3ddb0df8f8bc550453ea2b2621b9cbf9069552e3';
+String _$refreshListingHash() => r'8ed6dfdef72746ba2e64558f521ca8afe74d0ad1';
 
 /// Re-fetches [location] from the server, bypassing the cache.
 ///
 /// This is what pull-to-refresh does. Invalidating the cache entry first
 /// matters: without it the provider would re-run and find the same fresh
 /// cache entry, so the spinner would appear and nothing would change.
+///
+/// The widget only *reads* this provider's future, which is not a listener, so
+/// an auto-dispose provider is disposed while it is still awaiting the profile
+/// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+/// [Ref.keepAlive] holds it until the work is done.
 
 final class RefreshListingFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<void>, BrowseLocation> {
@@ -596,6 +616,11 @@ final class RefreshListingFamily extends $Family
   /// This is what pull-to-refresh does. Invalidating the cache entry first
   /// matters: without it the provider would re-run and find the same fresh
   /// cache entry, so the spinner would appear and nothing would change.
+  ///
+  /// The widget only *reads* this provider's future, which is not a listener, so
+  /// an auto-dispose provider is disposed while it is still awaiting the profile
+  /// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+  /// [Ref.keepAlive] holds it until the work is done.
 
   RefreshListingProvider call(BrowseLocation location) =>
       RefreshListingProvider._(argument: location, from: this);
