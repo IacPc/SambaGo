@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 import 'package:logging/logging.dart';
 import 'package:samba_go/core/credential_store.dart';
 import 'package:samba_go/core/db/app_database.dart';
+import 'package:samba_go/core/secret_service.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
@@ -54,6 +55,13 @@ abstract interface class ServerRepository {
 
   /// Whether a password is stored for [id].
   Future<bool> hasPassword(String id);
+
+  /// Uses [password] for [id] until the app closes, without saving it.
+  ///
+  /// For a session with no keyring, where "ask each time" is the contract. A
+  /// password remembered this way is returned by [passwordFor] but is not a
+  /// stored one, so [hasPassword] stays false.
+  Future<void> rememberForSession(String id, String password);
 
   /// An id for a brand-new profile.
   String newId();
@@ -146,6 +154,18 @@ final class DriftServerRepository implements ServerRepository {
 
   @override
   Future<String?> passwordFor(String id) => _credentials.read(id);
+
+  @override
+  Future<void> rememberForSession(String id, String password) async {
+    final store = _credentials;
+    if (store is UnavailableCredentialStore) {
+      store.remember(id, password);
+    } else {
+      // With a keyring there is nothing to ask about, but a caller that does
+      // ask gets the safe behaviour: it is saved where passwords are saved.
+      await store.write(id, password);
+    }
+  }
 
   @override
   Future<bool> hasPassword(String id) => _credentials.has(id);

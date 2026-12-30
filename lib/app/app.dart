@@ -12,11 +12,14 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
 import 'package:samba_go/app/theme.dart';
 import 'package:samba_go/features/permissions/application/local_network_controller.dart';
+import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
+import 'package:samba_go/features/transfers/application/transfer_providers.dart';
 import 'package:samba_go/l10n/generated/app_localizations.dart';
 
 /// The application root.
@@ -34,6 +37,27 @@ class _SambaGoAppState extends ConsumerState<SambaGoApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // After the first frame, so the app is visibly in the foreground: a
+    // user-initiated job can only be scheduled from there.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_resumeTransfers()),
+    );
+  }
+
+  static final _log = Logger('app.transfers');
+
+  /// Picks up transfers a previous run of the app left unfinished (QD-14).
+  Future<void> _resumeTransfers() async {
+    try {
+      final coordinator = await ref.read(transfersCoordinatorProvider.future);
+      await coordinator.resumeOnLaunch(
+        transferNotificationTextForPlatformLocale(),
+      );
+    } on Object catch (error, stack) {
+      // Never a reason to stop the app opening; the items are still queued
+      // and the next transfer the user starts picks them up.
+      _log.warning('could not resume transfers at launch', error, stack);
+    }
   }
 
   @override

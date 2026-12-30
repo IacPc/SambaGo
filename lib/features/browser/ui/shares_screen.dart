@@ -10,8 +10,10 @@ import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
 import 'package:samba_go/core/result.dart';
 import 'package:samba_go/features/browser/application/browser_providers.dart';
+import 'package:samba_go/features/servers/application/keyring.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/servers/ui/guest_warning.dart';
+import 'package:samba_go/features/servers/ui/password_prompt.dart';
 import 'package:samba_go/features/shared/failure_messages.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
 import 'package:samba_go/features/transfers_ui/ui/transfer_indicator.dart';
@@ -128,6 +130,11 @@ class _ShareResult extends ConsumerWidget {
                 technicalDetail: message.technicalDetail,
               ),
             ),
+            // Refused for want of a password nobody could save: say why, and
+            // ask for it (QD-12).
+            if (isCredentialFailure(failure) &&
+                (ref.watch(needsPasswordProvider(profileId)).value ?? false))
+              _NoKeyringPrompt(profileId: profileId),
             _ManualShareEntry(profileId: profileId),
           ],
         );
@@ -230,6 +237,49 @@ class _ManualShareEntryState extends ConsumerState<_ManualShareEntry> {
               const SizedBox(width: 12),
               FilledButton(onPressed: _open, child: Text(l10n.sharesOpen)),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Explains why the password is missing and asks for it.
+class _NoKeyringPrompt extends ConsumerWidget {
+  const new({required this.profileId});
+
+  final String profileId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppL10n.of(context);
+    final profile = ref.watch(serverProfileProvider(profileId)).value;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.formPasswordNotSaved,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.key_outlined),
+            label: Text(l10n.passwordPromptAction),
+            onPressed: () async {
+              final entered = await askForPassword(
+                context,
+                ref,
+                profileId: profileId,
+                serverName: profile?.effectiveName ?? '',
+              );
+              if (entered) {
+                ref
+                  ..invalidate(needsPasswordProvider(profileId))
+                  ..invalidate(shareListProvider(profileId));
+              }
+            },
           ),
         ],
       ),

@@ -91,10 +91,17 @@ Future<SecretServiceNames> _askTheSessionBus() async {
 /// What the user loses is saved passwords, not the app: servers still save,
 /// guest shares still work, and an authenticated share asks for the password
 /// each time. [UnavailableCredentialStore.reason] is what the UI shows to
-/// explain why.
+/// explain why, and [remember] is where the answer to the prompt is held --
+/// in memory, for this run only (QD-12).
 final class UnavailableCredentialStore implements CredentialStore {
   /// Creates the store.
-  const new();
+  new();
+
+  /// Passwords the user typed at a prompt, for this process only.
+  ///
+  /// Never written anywhere. They are not "saved passwords": [has] does not
+  /// see them, so the server form does not claim one is stored.
+  final Map<String, String> _session = <String, String>{};
 
   /// Why nothing can be saved, for the UI to show.
   static const reason =
@@ -104,8 +111,12 @@ final class UnavailableCredentialStore implements CredentialStore {
 
   static final _log = Logger('core.credentials');
 
+  /// Holds [password] for [profileId] until the process ends.
+  void remember(String profileId, String password) =>
+      _session[profileId] = password;
+
   @override
-  Future<String?> read(String profileId) async => null;
+  Future<String?> read(String profileId) async => _session[profileId];
 
   @override
   Future<bool> has(String profileId) async => false;
@@ -119,5 +130,5 @@ final class UnavailableCredentialStore implements CredentialStore {
   }
 
   @override
-  Future<void> delete(String profileId) async {}
+  Future<void> delete(String profileId) async => _session.remove(profileId);
 }

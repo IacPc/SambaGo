@@ -80,7 +80,7 @@ Future<void> main() async {
       overrides: [
         if (!keyring)
           credentialStoreProvider.overrideWithValue(
-            const UnavailableCredentialStore(),
+            UnavailableCredentialStore(),
           ),
       ],
       child: const SambaGoApp(),

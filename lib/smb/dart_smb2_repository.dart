@@ -43,6 +43,7 @@ class DartSmb2Repository implements SmbRepository {
     this.chunkSize = defaultChunkSize,
     this.idleTimeout = const Duration(minutes: 2),
     this.requestTimeout = const Duration(seconds: 30),
+    this.connectDeadline = const Duration(seconds: 30),
     this.pipelined = true,
   });
 
@@ -77,6 +78,18 @@ class DartSmb2Repository implements SmbRepository {
   /// Per-request timeout handed to the library.
   final Duration requestTimeout;
 
+  /// How long a connect may take before it is abandoned as a timeout.
+  ///
+  /// [requestTimeout] is libsmb2's, and covers a request it has sent. It does
+  /// not cover everything that happens before one: name resolution is a
+  /// blocking native call, and a connect on a link that has just changed can
+  /// sit in it for as long as the OS lets it. This is the app's own bound, and
+  /// it is what turns "connecting..." forever into a failure the queue can
+  /// show and retry (QD-15). The native call itself cannot be interrupted, so
+  /// a pool that finally connects after the deadline is disconnected at once
+  /// rather than leaked.
+  final Duration connectDeadline;
+
   /// Whether to use the library's pipelined mode.
   ///
   /// Pipelining is what makes SMB fast (section 3.4: never loop over small
@@ -99,13 +112,27 @@ class DartSmb2Repository implements SmbRepository {
   ///
   /// Concurrent callers share one in-flight connect rather than racing to
   /// create several pools to the same share.
-  Future<Smb2Pool> _ensurePool() {
+  ///
+  /// A caller that is cancelled stops *waiting*. The connect itself carries on
+  /// -- it is a blocking native call and cannot be interrupted -- so other
+  /// callers sharing it, and the next attempt, are unaffected.
+  Future<Smb2Pool> _ensurePool({CancelToken? cancel}) {
     if (_disposed) {
       throw StateError('DartSmb2Repository used after disconnect()');
     }
     final existing = _pool;
     if (existing != null) return Future.syncValue(existing);
-    return _connecting ??= _connect().whenComplete(() => _connecting = null);
+    final connecting = _connecting ??= _connect().whenComplete(
+      () => _connecting = null,
+    );
+    if (cancel == null) return connecting;
+    if (cancel.isCancelled) return Future.error(const CancelledException());
+    return Future.any<Smb2Pool>([
+      connecting,
+      cancel.whenCancelled.then<Smb2Pool>(
+        (_) => throw const CancelledException(),
+      ),
+    ]);
   }
 
   Future<Smb2Pool> _connect() async {
@@ -120,7 +147,7 @@ class DartSmb2Repository implements SmbRepository {
       '(signing: ${target.signingRequired}, seal: ${security.encryption}, '
       'dialect: ${version.name})',
     );
-    final pool = await Smb2Pool.connect(
+    final attempt = Smb2Pool.connect(
       host: _hostForLibrary(),
       share: target.share,
       user: target.useGuest ? '' : target.username,
@@ -136,6 +163,29 @@ class DartSmb2Repository implements SmbRepository {
       version: version,
       pipelined: pipelined,
     );
+    final Smb2Pool pool;
+    try {
+      pool = await attempt.timeout(connectDeadline);
+    } on TimeoutException {
+      _log.warning(
+        'connecting to ${Redact.host(target.host)} gave no answer in '
+        '${connectDeadline.inSeconds}s; giving up on it',
+      );
+      // The native connect is still blocked somewhere. Whenever it returns,
+      // nobody is waiting for it, so its pool is closed instead of leaked.
+      unawaited(
+        attempt.then<void>((late) => late.disconnect(), onError: (Object _) {}),
+      );
+      throw const Smb2Exception(
+        'Connecting timed out',
+        type: Smb2ErrorType.timeout,
+      );
+    }
+    if (_disposed) {
+      // Disconnected while connecting: the caller that wanted this is gone.
+      unawaited(pool.disconnect());
+      throw const CancelledException();
+    }
     _pool = pool;
     return pool;
   }
@@ -158,11 +208,12 @@ class DartSmb2Repository implements SmbRepository {
   Future<Result<T>> _guard<T>(
     Future<T> Function(Smb2Pool pool) body, {
     ConnectionStep? step,
+    CancelToken? cancel,
   }) async {
     _idleTimer?.cancel();
     _inFlight++;
     try {
-      final pool = await _ensurePool();
+      final pool = await _ensurePool(cancel: cancel);
       return Ok(await body(pool));
     } on Smb2Exception catch (e, st) {
       return Err(_mapException(e, st, step: step));
@@ -458,7 +509,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<List<SmbEntry>>((pool) async {
+    return _guard<List<SmbEntry>>(cancel: cancel, (pool) async {
       try {
         final entries = await pool.listDirectory(
           path.libraryPath,
@@ -493,7 +544,7 @@ class DartSmb2Repository implements SmbRepository {
   @override
   Future<Result<SmbStat>> stat(SmbPath path, {CancelToken? cancel}) {
     final bridge = _bridge(cancel);
-    return _guard<SmbStat>((pool) async {
+    return _guard<SmbStat>(cancel: cancel, (pool) async {
       try {
         final stat = await pool.stat(
           path.libraryPath,
@@ -520,7 +571,7 @@ class DartSmb2Repository implements SmbRepository {
   @override
   Future<Result<SmbShareSpace>> shareSpace({CancelToken? cancel}) {
     final bridge = _bridge(cancel);
-    return _guard<SmbShareSpace>((pool) async {
+    return _guard<SmbShareSpace>(cancel: cancel, (pool) async {
       try {
         final vfs = await pool.statvfs('', cancelToken: bridge.token);
         return SmbShareSpace(
@@ -541,11 +592,15 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) async* {
     final bridge = _bridge(cancel);
-    final pool = await _ensurePool();
-    Smb2PoolHandle? handle;
     _inFlight++;
     _idleTimer?.cancel();
+    Smb2Pool? connected;
+    Smb2PoolHandle? handle;
     try {
+      // Inside the `try`: a connect that fails or times out has to arrive as
+      // an [SmbFailure] like every other error on this path, and the counters
+      // above have to be put back.
+      final pool = connected = await _ensurePool(cancel: cancel);
       final opened = await pool.openFileWithSize(
         path.libraryPath,
         cancelToken: bridge.token,
@@ -580,8 +635,8 @@ class DartSmb2Repository implements SmbRepository {
       // taken when the HTTP client disconnects mid-response.
       bridge.token.cancel();
       bridge.dispose();
-      if (handle != null) {
-        await pool.closeHandle(handle);
+      if (handle != null && connected != null) {
+        await connected.closeHandle(handle);
       }
       _inFlight--;
       _scheduleIdleDisconnect();
@@ -591,7 +646,7 @@ class DartSmb2Repository implements SmbRepository {
   @override
   Future<Result<Uint8List>> readAll(SmbPath path, {CancelToken? cancel}) {
     final bridge = _bridge(cancel);
-    return _guard<Uint8List>((pool) async {
+    return _guard<Uint8List>(cancel: cancel, (pool) async {
       try {
         return await pool.readFile(path.libraryPath, cancelToken: bridge.token);
       } finally {
@@ -608,7 +663,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<int>((pool) async {
+    return _guard<int>(cancel: cancel, (pool) async {
       try {
         return await pool.downloadToFile(
           remote.libraryPath,
@@ -634,7 +689,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<UploadReceipt>((pool) async {
+    return _guard<UploadReceipt>(cancel: cancel, (pool) async {
       try {
         // Asked for before the policy is applied, because `overwrite`
         // leaves nothing afterwards to tell the caller what it displaced.
@@ -732,7 +787,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<void>((pool) async {
+    return _guard<void>(cancel: cancel, (pool) async {
       try {
         await pool.mkdir(
           path.libraryPath,
@@ -763,7 +818,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<void>((pool) async {
+    return _guard<void>(cancel: cancel, (pool) async {
       try {
         await pool.rename(
           from.libraryPath,
@@ -799,7 +854,7 @@ class DartSmb2Repository implements SmbRepository {
     CancelToken? cancel,
   }) {
     final bridge = _bridge(cancel);
-    return _guard<void>((pool) async {
+    return _guard<void>(cancel: cancel, (pool) async {
       try {
         final stat = await pool.stat(
           path.libraryPath,
@@ -852,7 +907,7 @@ class DartSmb2Repository implements SmbRepository {
   @override
   Future<Result<bool>> exists(SmbPath path, {CancelToken? cancel}) {
     final bridge = _bridge(cancel);
-    return _guard<bool>((pool) async {
+    return _guard<bool>(cancel: cancel, (pool) async {
       try {
         return await pool.exists(path.libraryPath, cancelToken: bridge.token);
       } finally {

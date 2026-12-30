@@ -111,7 +111,15 @@ class StatusView extends StatelessWidget {
 class FailureView extends StatelessWidget {
   /// Creates a failure view for [failure], with [onRetry] when retrying makes
   /// sense.
-  const new({required this.failure, this.onRetry, super.key});
+  const new({
+    required this.failure,
+    this.onRetry,
+    this.extraActions = const [],
+    super.key,
+  });
+
+  /// Further buttons for this screen's own remedy, after Retry.
+  final List<Widget> extraActions;
 
   /// What went wrong.
   final Failure failure;
@@ -139,6 +147,7 @@ class FailureView extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             label: Text(l10n.actionRetry),
           ),
+        ...extraActions,
       ],
     );
   }

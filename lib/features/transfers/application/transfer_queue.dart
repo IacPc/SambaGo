@@ -116,6 +116,7 @@ class TransferQueue {
     required this.destination,
     required this.uploadSource,
     this.concurrency = defaultConcurrency,
+    this.cancelGrace = const Duration(seconds: 2),
     Connectivity? connectivity,
     TransferWorker Function(TransferQueueWorkerRequest)? workerFactory,
     BackgroundGrace? background,
@@ -158,6 +159,17 @@ class TransferQueue {
 
   /// How many items may run at once.
   final int concurrency;
+
+  /// How long a cancelled worker is given to leave before it is detached.
+  ///
+  /// A worker blocked in a native call -- an SMB connect that never answers --
+  /// cannot be interrupted, and its token is only looked at between calls. If
+  /// the queue waited for it, the item would stay in [_active] for ever: the
+  /// pump skips active items, so Resume found the item "already running" and
+  /// did nothing, and the hung worker held one of the [concurrency] slots
+  /// besides (QD-15). After this grace the queue stops counting it and lets
+  /// the item run again; the old worker's late result is ignored.
+  final Duration cancelGrace;
 
   /// Builds the destination a finished download is published to.
   ///
@@ -365,10 +377,9 @@ class TransferQueue {
 
   /// Pauses [id], stopping it mid-transfer if it is running.
   Future<void> pause(String id) async {
-    _active[id]
-      ?..stoppedByQueue = true
-      ..cancel.cancel();
+    final active = _active[id]?..signalStop();
     await repository.transition(id, TransferState.paused);
+    if (active != null) await _awaitExit(active);
     // The worker's own completion will clear it from `_active` and pump; if
     // it was not running, pump now so a freed slot is used.
     if (!_active.containsKey(id)) await _pump();
@@ -386,11 +397,10 @@ class TransferQueue {
 
   /// Cancels [id] and discards its partial file.
   Future<void> cancel(String id) async {
-    _active[id]
-      ?..stoppedByQueue = true
-      ..cancel.cancel();
+    final active = _active[id]?..signalStop();
     final item = await repository.load(id);
     await repository.transition(id, TransferState.cancelled);
+    if (active != null) await _awaitExit(active);
     if (item != null) {
       // Section 4.3: cancelling leaves no partial file behind.
       await DownloadWorker.discardPartialIn(partDirectory, item.id);
@@ -443,6 +453,52 @@ class TransferQueue {
   /// which nothing in this one observed. The job's isolate asks for this
   /// before it concludes that an empty queue means its work is done.
   Future<void> pumpPending() => _pump();
+
+  /// Makes this queue agree with the stored one, then pumps.
+  ///
+  /// A background host's queue lives in a different isolate from the UI's, and
+  /// there is no channel between them: `JobTransferController` sends every
+  /// command to the UI isolate's own queue, which is not started and so only
+  /// *writes the row*. Without this the job's queue never found out: a
+  /// Resume, a Retry or a "Keep both" left a `queued` row nobody pumped, and a
+  /// Pause left the worker moving bytes (QD-15). The job's isolate calls this
+  /// on a timer, so the stored queue is the command channel.
+  ///
+  /// A running worker whose row is no longer `running` was stopped from
+  /// somewhere else -- paused, cancelled, deleted -- and is told to leave.
+  Future<void> syncWithStore() async {
+    if (!_started) return;
+    for (final active in _active.values.toList()) {
+      final stored = await repository.load(active.item.id);
+      if (stored?.state == TransferState.running) continue;
+      _log.info(
+        'stopping ${_short(active.item.id)}: stored state is '
+        '${stored?.state.wireName ?? 'gone'}',
+      );
+      active.signalStop();
+      if (stored == null || stored.state == TransferState.cancelled) {
+        await DownloadWorker.discardPartialIn(partDirectory, active.item.id);
+      }
+      await _awaitExit(active);
+    }
+    await _pump();
+  }
+
+  /// Waits [cancelGrace] for [active] to leave, then stops counting it.
+  Future<void> _awaitExit(_ActiveTransfer active) async {
+    await active.exited.future.timeout(
+      cancelGrace,
+      onTimeout: () {
+        _log.warning(
+          'worker for ${_short(active.item.id)} did not leave after '
+          '${cancelGrace.inMilliseconds} ms; detaching it',
+        );
+        if (identical(_active[active.item.id], active)) {
+          _active.remove(active.item.id);
+        }
+      },
+    );
+  }
 
   /// Fills free slots with queued items, oldest first.
   ///
@@ -587,7 +643,11 @@ class TransferQueue {
         active: active,
       );
     } finally {
-      _active.remove(item.id);
+      // Only if the slot is still this run's. A detached worker (see
+      // [cancelGrace]) can wake up long after the item started again, and
+      // removing the *new* run's entry would let the pump start it twice.
+      if (identical(_active[item.id], active)) _active.remove(item.id);
+      if (!active.exited.isCompleted) active.exited.complete();
       await _pump();
     }
   }
@@ -664,13 +724,12 @@ class TransferQueue {
 
   Future<void> _parkForNetwork() async {
     for (final transfer in _active.values.toList()) {
-      transfer
-        ..stoppedByQueue = true
-        ..cancel.cancel();
+      transfer.signalStop();
       await repository.transition(
         transfer.item.id,
         TransferState.waitingForNetwork,
       );
+      await _awaitExit(transfer);
     }
     // Queued items too: leaving them `queued` would have the pump start them
     // immediately and fail each one in turn.
@@ -828,6 +887,15 @@ final class _ActiveTransfer {
   /// writing `paused` over the user's `queued`, and the transfer never
   /// restarted.
   bool stoppedByQueue = false;
+
+  /// Completed by `_run` when the worker has actually left.
+  final Completer<void> exited = Completer<void>();
+
+  /// Tells the worker to stop, and the queue not to record why.
+  void signalStop() {
+    stoppedByQueue = true;
+    cancel.cancel();
+  }
 }
 
 extension<T> on Iterable<T> {

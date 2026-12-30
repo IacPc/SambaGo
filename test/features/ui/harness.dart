@@ -121,6 +121,10 @@ class FakeServerRepository implements ServerRepository {
   Future<bool> hasPassword(String id) async => passwords.containsKey(id);
 
   @override
+  Future<void> rememberForSession(String id, String password) async =>
+      passwords[id] = password;
+
+  @override
   String newId() => 'generated-${_nextId++}';
 
   void dispose() => _controller.close();

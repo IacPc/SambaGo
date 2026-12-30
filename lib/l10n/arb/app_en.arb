@@ -47,6 +47,18 @@
   "formUsername": "Username",
   "formPassword": "Password",
   "formPasswordKept": "Saved. Leave blank to keep it.",
+  "formPasswordNotSaved": "No keyring is running, so this password cannot be saved. SambaGo will ask for it when you connect. Install or enable a keyring (GNOME Keyring, or KWallet with its Secret Service compatibility) to have it remembered.",
+  "passwordPromptAction": "Enter password",
+  "passwordPromptTitle": "Password for {server}",
+  "@passwordPromptTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordPromptHelp": "Used until you close SambaGo. It is not saved.",
+  "passwordPromptConnect": "Connect",
   "formUseGuest": "Connect as guest",
   "formUseGuestHelp": "No username or password",
   "formDefaultShare": "Default share",

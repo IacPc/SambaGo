@@ -292,6 +292,36 @@ abstract class AppL10n {
   /// **'Saved. Leave blank to keep it.'**
   String get formPasswordKept;
 
+  /// No description provided for @formPasswordNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No keyring is running, so this password cannot be saved. SambaGo will ask for it when you connect. Install or enable a keyring (GNOME Keyring, or KWallet with its Secret Service compatibility) to have it remembered.'**
+  String get formPasswordNotSaved;
+
+  /// No description provided for @passwordPromptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter password'**
+  String get passwordPromptAction;
+
+  /// No description provided for @passwordPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password for {server}'**
+  String passwordPromptTitle(String server);
+
+  /// No description provided for @passwordPromptHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used until you close SambaGo. It is not saved.'**
+  String get passwordPromptHelp;
+
+  /// No description provided for @passwordPromptConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get passwordPromptConnect;
+
   /// No description provided for @formUseGuest.
   ///
   /// In en, this message translates to:

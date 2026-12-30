@@ -6,6 +6,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
+import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
 import 'package:samba_go/features/transfers/application/transfer_providers.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfers_coordinator.dart';
@@ -118,8 +119,12 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   Future<void> _act(
     Future<void> Function(TransfersCoordinator coordinator) action,
   ) async {
+    final text = transferNotificationTextFrom(AppL10n.of(context));
     final coordinator = await ref.read(transfersCoordinatorProvider.future);
     await action(coordinator);
+    // Resume, Retry and "Keep both" write a row; something has to be running
+    // for it to be picked up (QD-15).
+    await coordinator.startIfWorkWaiting(text);
   }
 }
 
