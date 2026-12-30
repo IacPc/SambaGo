@@ -38,12 +38,27 @@ Future<bool> matrixReachable([int port = matrixPort]) async {
   }
 }
 
-/// Why a test skipped, naming what to run.
+/// Why a test failed, naming what to run and how to leave the test out.
 String matrixMissing([int port = matrixPort]) =>
     'the Samba test matrix is not running on $matrixHost:$port; '
-    'start it with ./test_server/up.sh';
+    'start it with ./test_server/up.sh, or leave the integration tests out '
+    'on purpose with `flutter test --exclude-tags integration`';
 
-/// Declares a test that needs the matrix, skipping it at run time when the
+/// Fails the current test when the matrix is not listening on [port].
+///
+/// An integration test that cannot reach its server has not tested anything,
+/// and a skip reports that as a quiet non-event. This project's integration
+/// tests once skipped for three milestones with nobody the wiser (see
+/// [matrixTest]), so absence is a failure here. The one sanctioned way to run
+/// without the server is `--exclude-tags integration`, which removes the tests
+/// instead of pretending they ran.
+Future<void> requireMatrix([int port = matrixPort]) async {
+  if (!await matrixReachable(port)) {
+    fail(matrixMissing(port));
+  }
+}
+
+/// Declares a test that needs the matrix, failing it at run time when the
 /// matrix is absent.
 ///
 /// Not `test(..., skip: available ? null : reason)`: `skip:` is read when the
@@ -51,8 +66,12 @@ String matrixMissing([int port = matrixPort]) =>
 /// probe the server. Written that way the flag is always still false, so every
 /// test skips and the suite reports "All tests skipped" whether the matrix is
 /// up or not -- which is how this project's integration tests spent three
-/// milestones never running. [markTestSkipped] is decided inside the body,
-/// after the probe, and still reports a skip rather than a pass.
+/// milestones never running. The probe therefore happens inside the body.
+///
+/// It used to call [markTestSkipped] when the probe failed. That is honest but
+/// quiet: a CI run with no server went green. It now fails, and
+/// `tool/check_integration_count.dart` additionally checks how many of these
+/// tests really ran.
 @isTest
 void matrixTest(
   String description,
@@ -64,10 +83,7 @@ void matrixTest(
   test(
     description,
     () async {
-      if (!await matrixReachable(port)) {
-        markTestSkipped(matrixMissing(port));
-        return;
-      }
+      await requireMatrix(port);
       await body();
     },
     timeout: timeout,

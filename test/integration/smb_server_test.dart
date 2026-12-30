@@ -12,12 +12,14 @@ import 'package:samba_go/smb/smb_failure.dart';
 import 'package:samba_go/smb/smb_path.dart';
 import 'package:samba_go/smb/smb_repository.dart';
 
-/// Integration tests against the Docker Samba matrix in `test_server/`.
+import 'matrix.dart';
+
+/// Integration tests against the Samba matrix in `test_server/`.
 ///
-/// Section 10.2 requires that these **skip cleanly** when the server is not
-/// running, so that `flutter test` stays usable without Docker. The whole file
-/// is skipped by a single reachability probe in `setUpAll`, rather than each
-/// test failing with a connection error.
+/// These **fail** when the server is not running. They used to skip, which
+/// read exactly like a green run and hid the fact that none of them had
+/// executed (see `matrix.dart`). To leave them out on purpose, run
+/// `flutter test --exclude-tags integration`.
 ///
 /// Start the matrix with `./test_server/up.sh`, or set SMB_TEST_HOST to point
 /// at a server elsewhere.
@@ -32,20 +34,13 @@ void main() {
   const user = 'smbuser';
   const password = 'smbpassword';
 
+  // Whether the main server answered, read by `setUp` and `tearDown` so they
+  // can tolerate its absence. The tests themselves call `requireMatrix`, which
+  // fails them rather than skipping.
   var available = false;
-  var signingServerAvailable = false;
-  var noServer = 'the Samba test matrix is not running';
 
   setUpAll(() async {
-    available = await _reachable(host, mainPort);
-    signingServerAvailable = await _reachable(host, signedPort);
-    if (!available) {
-      // Reported per test through markTestSkipped, so the suite shows these
-      // as skipped rather than as passes that never ran.
-      noServer =
-          'the Samba test matrix is not running on $host:$mainPort; '
-          'start it with ./test_server/up.sh';
-    }
+    available = await matrixReachable();
   });
 
   SmbTarget publicTarget() =>
@@ -75,10 +70,7 @@ void main() {
     });
 
     test('negotiates SMB2 or later and reports the dialect', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final report = await repo.testConnection(publicTarget());
       expect(
         report.isSuccess,
@@ -93,10 +85,7 @@ void main() {
     });
 
     test('lists the shares the server offers', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final result = await repo.listShares(publicTarget());
       final shares = _expectOk(result);
       expect(
@@ -106,10 +95,7 @@ void main() {
     });
 
     test('lists a directory and reports sizes and types', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final entries = _expectOk(await repo.listDirectory(SmbPath.root));
       final hello = entries.firstWhere((e) => e.name == 'hello.txt');
       expect(hello.type, SmbEntryType.file);
@@ -118,10 +104,7 @@ void main() {
     });
 
     test('reads a file whole', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final bytes = _expectOk(
         await repo.readAll(SmbPath.parseOrThrow('hello.txt')),
       );
@@ -133,10 +116,7 @@ void main() {
 
     test('a ranged read returns the bytes at that offset, not just the '
         'right number of them', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       const offset = 700000;
       const length = 4096;
       final path = SmbPath.parseOrThrow('pattern-1MiB.bin');
@@ -157,20 +137,14 @@ void main() {
     });
 
     test('reports free and total space', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final space = _expectOk(await repo.shareSpace());
       expect(space.totalBytes, greaterThan(0));
       expect(space.freeBytes, lessThanOrEqualTo(space.totalBytes));
     });
 
     test('lists names with accents, emoji and awkward punctuation', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final entries = _expectOk(
         await repo.listDirectory(SmbPath.parseOrThrow('unicode')),
       );
@@ -192,10 +166,7 @@ void main() {
     });
 
     test('reads a file whose name contains an emoji', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final entries = _expectOk(
         await repo.listDirectory(SmbPath.parseOrThrow('unicode')),
       );
@@ -209,10 +180,7 @@ void main() {
     });
 
     test('a 10,000-entry directory enumerates completely', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final entries = _expectOk(
         await repo.listDirectory(SmbPath.parseOrThrow('bigfolder')),
       );
@@ -229,10 +197,7 @@ void main() {
     });
 
     test('a missing file is notFound, not a generic failure', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final result = await repo.readAll(SmbPath.parseOrThrow('nope.txt'));
       final failure = result.failureOrNull;
       expect(failure, isA<SmbFailure>());
@@ -256,10 +221,7 @@ void main() {
     });
 
     test('accepts the right password', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final report = await repo.testConnection(privateTarget());
       expect(
         report.isSuccess,
@@ -269,10 +231,7 @@ void main() {
     });
 
     test('rejects a wrong password with an authentication failure', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final wrong = SmbTarget(
         host: host,
         share: 'private',
@@ -295,10 +254,7 @@ void main() {
 
     test('round-trips a 4 MiB upload byte for byte, then renames and '
         'deletes it', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final dir = SmbPath.parseOrThrow('integration-test');
       final file = SmbPath.parseOrThrow('integration-test/payload.bin');
       final renamed = SmbPath.parseOrThrow('integration-test/renamed.bin');
@@ -333,10 +289,7 @@ void main() {
 
   group('an encryption-required share', () {
     test('connects with SMB3 encryption active', () async {
-      if (!available) {
-        markTestSkipped(noServer);
-        return;
-      }
+      await requireMatrix();
       final target = SmbTarget(
         host: host,
         share: 'encrypted',
@@ -364,10 +317,7 @@ void main() {
 
   group('a signing-required server', () {
     test('connects and reports signing active', () async {
-      if (!signingServerAvailable) {
-        markTestSkipped('nothing listening on $host:$signedPort');
-        return;
-      }
+      await requireMatrix(signedPort);
       final target = SmbTarget(
         host: host,
         share: 'signed',
@@ -390,10 +340,7 @@ void main() {
     });
 
     test('refuses a guest session with its own error', () async {
-      if (!signingServerAvailable) {
-        markTestSkipped('nothing listening on $host:$signedPort');
-        return;
-      }
+      await requireMatrix(signedPort);
       final target = SmbTarget(
         host: host,
         share: 'signed',
@@ -415,20 +362,6 @@ void main() {
       );
     });
   });
-}
-
-Future<bool> _reachable(String host, int port) async {
-  try {
-    final socket = await Socket.connect(
-      host,
-      port,
-      timeout: const Duration(seconds: 2),
-    );
-    socket.destroy();
-    return true;
-  } on Object {
-    return false;
-  }
 }
 
 /// Unwraps an [Ok] or fails the test with the failure's message.

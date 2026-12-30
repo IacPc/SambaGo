@@ -5,6 +5,9 @@
 // read semantics: a 128 KiB range on a 280 KB file, over a connection that
 // chunks as it pleases, has to produce the same bytes the parser was tested
 // against -- and a file smaller than the range must not be an error.
+@Tags(['integration'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';

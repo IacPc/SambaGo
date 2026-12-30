@@ -220,5 +220,5 @@ The report's waves hold, with four changes.
 - `dynamic_color`, `local_auth` and media-session package compatibility and licences.
 - Whether external players (VLC, MX Player) honour playlist intents (M1).
 - Real-network behaviour of mDNS and the 10,000-entry listing (C6, section 3.6).
-- README's statement about M3 and folders.
+- README's statement about M3 and folders. (Checked under DOC-1: the README made no such statement; the deferral is in `KNOWN_LIMITATIONS.md`.)
 - `TransferQueue._buildSnapshot` cost at 10,000 rows (read only the call site, `transfer_queue.dart:696-709`).

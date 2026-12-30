@@ -28,7 +28,8 @@ import 'matrix.dart';
 /// other integration tests and by the M0 spike, so writing there would make
 /// those depend on the order they run in.
 ///
-/// Skips cleanly when the matrix is not running, per section 10.2.
+/// Fails when the matrix is not running, naming how to start it; see
+/// `matrix.dart`.
 void main() {
   late Directory root;
   late Directory staging;

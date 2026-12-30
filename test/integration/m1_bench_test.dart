@@ -28,7 +28,6 @@ import 'package:samba_go/smb/smb_repository.dart';
 
 import 'matrix.dart';
 
-const _host = '127.0.0.1';
 const _port = 1445;
 const _share = 'public';
 const _bigFolder = 'bigfolder';
@@ -38,19 +37,18 @@ const _runs = 5;
 
 void main() {
   late DartSmb2Repository repository;
-  const target = SmbTarget(
-    host: _host,
+  final target = SmbTarget(
+    host: matrixHost,
     port: _port,
     share: _share,
     useGuest: true,
     // A guest session has no key to sign with -- see ADR 0007.
-    security: SmbSecurityOptions(signing: false),
+    security: const SmbSecurityOptions(signing: false),
   );
 
-  // Skipped rather than failed when the server is absent, because section
-  // 10.2 requires that a plain `flutter test` stay usable without Docker and
-  // this file is reached by one. The skip reason still says how to start it,
-  // so running the benchmark deliberately and getting nothing is not silent.
+  // When the server is absent `matrixTest` fails the benchmark with the
+  // command to start it, so running it deliberately and getting nothing is
+  // not silent. `setUpAll` only has to tolerate the absence without throwing.
   var connected = false;
 
   setUpAll(() async {
@@ -66,7 +64,7 @@ void main() {
   matrixTest('measures listing, sorting and filtering', () async {
     stdout
       ..writeln('\nSambaGo M1 benchmark')
-      ..writeln('server: $_host:$_port/$_share (loopback Samba)\n');
+      ..writeln('server: $matrixHost:$_port/$_share (loopback Samba)\n');
 
     final entries = await _listingBenchmark(repository);
     _equivalenceCheck(entries);
