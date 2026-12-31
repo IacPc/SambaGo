@@ -10,6 +10,7 @@ import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/app/router.dart';
 import 'package:samba_go/features/discovery/ui/discovery_sheet.dart';
 import 'package:samba_go/features/servers/application/connection_test.dart';
+import 'package:samba_go/features/servers/application/keyring.dart';
 import 'package:samba_go/features/servers/domain/server_profile.dart';
 import 'package:samba_go/features/servers/ui/connection_test_tile.dart';
 import 'package:samba_go/features/shared/ui/state_views.dart';
@@ -315,9 +316,14 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
                       // the UI has no reason to hold a credential it only
                       // needs the existence of. This says so, so that a blank
                       // field does not look like a lost password.
-                      helperText: hasStored.value ?? false
+                      helperText: !ref.watch(keyringAvailableProvider)
+                          // No keyring: say so before the user types a
+                          // password that is about to be dropped (QD-12).
+                          ? l10n.formPasswordNotSaved
+                          : hasStored.value ?? false
                           ? l10n.formPasswordKept
                           : null,
+                      helperMaxLines: 6,
                       prefixIcon: const Icon(Icons.key_outlined),
                       // Section 8's semantic labels. Found unlabelled by the
                       // accessibility audit: a screen reader announced it as

@@ -107,6 +107,18 @@ void main() {
       expect(text, contains('generated: 2026-12-07T15:04:05.000'));
     });
 
+    test('QD-17 the timestamp ends in one Z, not two', () async {
+      // `at` is already UTC, and `toIso8601String` of a UTC time ends in `Z`;
+      // the header appended another.
+      final text = expectOkFile(await exporter()()).file.readAsStringSync();
+
+      final line = text
+          .split('\n')
+          .firstWhere((l) => l.startsWith('generated:'));
+      expect(line, isNot(endsWith('ZZ')));
+      expect(line, matches(RegExp(r'^generated: \S+\dZ$')));
+    });
+
     test('records the settings, which change how the app behaves', () async {
       // Half of a bug report is "which settings were on".
       final text = expectOkFile(

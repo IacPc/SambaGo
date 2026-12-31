@@ -117,6 +117,25 @@ class AppL10nIt extends AppL10n {
   String get formPasswordKept => 'Salvata. Lascia vuoto per non cambiarla.';
 
   @override
+  String get formPasswordNotSaved =>
+      'Nessun portachiavi in esecuzione: questa password non può essere salvata. SambaGo te la chiederà a ogni connessione. Installa o attiva un portachiavi (GNOME Keyring, oppure KWallet con la compatibilità Secret Service) per farla ricordare.';
+
+  @override
+  String get passwordPromptAction => 'Inserisci la password';
+
+  @override
+  String passwordPromptTitle(String server) {
+    return 'Password per $server';
+  }
+
+  @override
+  String get passwordPromptHelp =>
+      'Usata finché non chiudi SambaGo. Non viene salvata.';
+
+  @override
+  String get passwordPromptConnect => 'Connetti';
+
+  @override
   String get formUseGuest => 'Connetti come ospite';
 
   @override

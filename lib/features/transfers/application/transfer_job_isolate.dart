@@ -67,8 +67,11 @@ Future<void> startTransferJob() async {
 /// ports".
 class TransferJobIsolate implements TransferJobEvents {
   /// Creates the isolate's driver.
-  new({TransferJobHost? host, this.emptyGrace = const Duration(seconds: 10)})
-    : _host = host ?? TransferJobHost();
+  new({
+    TransferJobHost? host,
+    this.emptyGrace = const Duration(seconds: 10),
+    this.syncInterval = const Duration(seconds: 2),
+  }) : _host = host ?? TransferJobHost();
 
   final TransferJobHost _host;
 
@@ -77,6 +80,8 @@ class TransferJobIsolate implements TransferJobEvents {
   TransferNotificationText? _text;
   QueueSnapshot? _snapshot;
   Timer? _endTimer;
+  Timer? _syncTimer;
+  var _syncing = false;
   var _ending = false;
 
   /// How long an empty queue is given before the job gives up on it.
@@ -86,6 +91,14 @@ class TransferJobIsolate implements TransferJobEvents {
   /// short enough that a job started with genuinely nothing to do hands its
   /// network and its quota exemption straight back.
   final Duration emptyGrace;
+
+  /// How often the stored queue is re-read for changes the UI made.
+  ///
+  /// This isolate has no inbound channel -- ADR 0026 -- so the database is the
+  /// only way the UI can say Resume, Retry, Pause, Cancel or "Keep both", and
+  /// nothing here would look at it between events of its own (QD-15). Two
+  /// seconds is a tap's worth of latency for one indexed read.
+  final Duration syncInterval;
 
   static final _log = Logger('transfers.job.isolate');
 
@@ -103,7 +116,22 @@ class TransferJobIsolate implements TransferJobEvents {
     _runtime = runtime;
     _snapshots = runtime.queue.snapshots.listen(_onSnapshot);
     await runtime.queue.start();
+    _syncTimer = Timer.periodic(syncInterval, (_) => unawaited(_sync()));
     _log.info('transfer job isolate started');
+  }
+
+  /// Applies what the UI wrote to the stored queue since the last look.
+  Future<void> _sync() async {
+    final runtime = _runtime;
+    if (_syncing || _ending || runtime == null) return;
+    _syncing = true;
+    try {
+      await runtime.queue.syncWithStore();
+    } on Object catch (e) {
+      _log.fine('queue sync dropped: $e');
+    } finally {
+      _syncing = false;
+    }
   }
 
   /// Reflects a change onto the job's mandatory notification.
@@ -189,6 +217,8 @@ class TransferJobIsolate implements TransferJobEvents {
     // taken back.
     _endTimer?.cancel();
     _endTimer = null;
+    _syncTimer?.cancel();
+    _syncTimer = null;
     _ending = true;
     await _snapshots?.cancel();
     _snapshots = null;

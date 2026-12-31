@@ -473,33 +473,46 @@ different product.
 ## Transfers
 
 ### The foreground service has never run on a device
-**Status: blocked on hardware; the largest untested claim in M2.**
+**Status: blocked on hardware. The job path was verified on 2026-12-08; this link of the chain was not.**
 
 The transfer queue, its state machine, the resume rules and the download
-engine are covered by 793 tests. What is *not* covered is the thing those
-tests cannot reach: `flutter_foreground_task` actually starting a `dataSync`
-service, that service's second Flutter engine running the queue, and the queue
-surviving the app being swiped away -- which is section 4.3's own acceptance
-test. The design is reasoned from the platform's documented behaviour and
-tested against fakes; see
-[ADR 0011](docs/decisions/0011-transfer-background-host.md).
+engine are covered by unit tests, and the **job** path has now moved bytes on a
+device (see the entry at the top of this file and
+[`docs/reports/device-verification.md`](docs/reports/device-verification.md)).
+That run proved a second Flutter engine can run the queue and that
+`updateNotification` revises one notification. It did not touch
+`flutter_foreground_task`: the test phone is on Android 16 and takes the job on
+every start, so link 2 of
+[ADR 0024](docs/decisions/0024-the-transfer-host-chain.md)'s chain was never
+exercised. Two of the seven bugs found that day (the missing log sink in
+background isolates and the notification permission) also touched this path,
+and were fixed without it running.
 
-Three specific things need a device:
+What a device still has to show for the service, which is what every phone
+below API 34 uses:
 
 - The service starts, and the progress notification appears and updates.
-- Swiping the app away leaves a download running.
+- Swiping the app away leaves a download running. Section 4.3's own
+  acceptance test: neither the service nor the job has been observed
+  surviving it.
 - `Service.onTimeout` fires after six hours of `dataSync` in a day, and the
   queue is left with every item `paused`.
 
-### MediaStore publishing has never run on a device
-**Status: blocked on hardware.**
+See [ADR 0011](docs/decisions/0011-transfer-background-host.md).
 
-`MediaStoreWriter.kt` compiles, and the Dart side is tested against a fake
-publisher, so the naming and failure rules are covered. The provider's own
-behaviour is not: whether `IS_PENDING` really hides a part-written file from
-the media scanner, what MediaStore renames a collision to, and whether the
-API 24-28 public-Downloads path works on an API 24 image. Only API 36 is
-installed on this host, so the legacy branch cannot even be launched. See
+### MediaStore publishing has run on one device, on API 36
+**Status: partly verified 2026-12-08; the edge cases and the legacy path are not.**
+
+On the Realme RMX5085 (Android 16 / API 36) a ~19 MiB download from the job
+path was published through MediaStore (`transfers.destination.mediastore:
+published through MediaStore`;
+[`docs/reports/device-verification.md`](docs/reports/device-verification.md)).
+`MediaStoreWriter.kt` therefore works on the main path. Still unobserved: whether
+`IS_PENDING` really hides a part-written file from the media scanner, what
+MediaStore renames a collision to, and whether the API 24-28 public-Downloads
+path works on an API 24 image. Only API 36 is installed on this host, so the
+legacy branch cannot even be launched here. The Dart naming and failure rules
+are covered against a fake publisher. See
 [ADR 0012](docs/decisions/0012-publishing-downloads.md).
 
 ### A download's conflict policy is "keep both", with no dialog
@@ -565,14 +578,15 @@ the UI learns of the service's writes from a revision counter in each progress
 event and re-reads. The cost is one extra read of a small table per change;
 the alternative was serialising every query across engines.
 
-### Transfer concurrency is not yet configurable
-**Status: M5, with the rest of the settings screen.**
+### The download location has no settings screen
+**Status: open. Concurrency, which this entry used to share, is done.**
 
-Section 4.3 says "default concurrency 2 (configurable)". It is 2, and
-`TransferQueue.concurrency` takes any value, but nothing in the UI sets it --
-the settings screen section 8 describes is M5. The same is true of the
-download-location choice: `DownloadDestinationResolver.chooseFolder` and
-`useDownloads` are implemented and tested, and have no screen yet.
+Section 4.3's "default concurrency 2 (configurable)" is implemented: the
+settings screen offers 1 to 4 (`AppSettings.concurrencyChoices`) and the
+choice applies from the next transfer. The download-location choice is the part
+that is not: `DownloadDestinationResolver.chooseFolder` and `useDownloads` are
+implemented and tested, and nothing in `lib/features/settings/ui` calls them.
+Downloads go to the phone's Downloads folder until a screen exists.
 
 ### The integration tests had never run before M3
 **Status: closed. Recorded because the failure mode is worth knowing.**
@@ -588,8 +602,16 @@ happens before any `setUpAll` runs. The flag was therefore always still
 and the suite reported "All tests skipped" either way.
 
 `test/integration/matrix.dart` now provides `matrixTest`, which probes inside
-the body and calls `markTestSkipped`, so a skip means the matrix really is
-absent. All 35 integration tests run and pass against the Samba matrix.
+the body. All 35 integration tests ran and passed against the Samba matrix at
+the time; there are 61 now.
+
+A skip still read like a pass, so since the December 2026 plan (ticket QA-2)
+an absent matrix **fails** the test instead of skipping it. That departs from
+the spec's section 10.3 ("Tests skip when it isn't running") on purpose: the opt-out is
+`flutter test --exclude-tags integration`, and every file in
+`test/integration/` is tagged so that it works. `dart run
+tool/check_integration_count.dart` runs the tagged tests and fails if fewer
+than the expected 61 passed or any was skipped.
 
 Two real defects were behind that screen, both in M2 code: a download
 cancelled from its first progress report was never actually interrupted on
@@ -612,6 +634,22 @@ These are scoped out by the spec itself, listed so the boundary is explicit:
   identified and marked, not used.
 - **Any analytics or telemetry** -- section 5 forbids it. Diagnostics are
   exported by the user, redacted, on request.
+
+### Spec non-goals under review
+
+Three of the spec's non-goals (section 2 of `flutter-smb-client-prompt.md`)
+have been proposed as features in
+[`docs/reports/product-review-2026-12.md`](docs/reports/product-review-2026-12.md):
+folder sync or backup (the first bullet above covers it), Chromecast and DLNA
+(the third), and an iOS Files-app File Provider extension (not listed above;
+it is also blocked because no Swift in this project has ever compiled). The
+feasibility study ([`docs/plans/feasibility-study-2026-12.md`](docs/plans/feasibility-study-2026-12.md),
+C5) rates each NO-GO until the spec is amended. The amendment would be
+**ADR 0039, which is proposed in the plan and not yet written**
+([`docs/plans/architecture-and-development-plan-2026-12.md`](docs/plans/architecture-and-development-plan-2026-12.md),
+section 12), and the choice between keeping them as non-goals and scheduling a
+discovery is open decision 5 there. Until that ADR exists, all three remain
+exactly as this section says: out of scope.
 
 ## mDNS discovery has not run against a real network
 
@@ -744,39 +782,36 @@ unverified:
   `test/features/accessibility/accessibility_test.dart`.
 - reduced-motion and bold-text system settings, which are not covered at all.
 
-## The user-initiated data transfer job has never been scheduled
+## The user-initiated data transfer job has run once, on one device
 
-Section 6.2's stretch is implemented: `TransferJobService` hosts its own
-Flutter engine, `TransferJobHostImpl` schedules the job with
-`setUserInitiated(true)`, `RUN_USER_INITIATED_JOBS` is in the manifest, and
-both the permission and the service are confirmed present in a built APK by
-`aapt2`. The Kotlin **compiles**, which is more than can be said for the iOS
-code, and the Dart degradation chain is covered by 28 tests with six mutations
-caught.
+Section 6.2's stretch is implemented and, since 2026-12-08, observed:
+`TransferJobService` hosts its own Flutter engine, `TransferJobHostImpl`
+schedules the job with `setUserInitiated(true)`, `RUN_USER_INITIATED_JOBS` is in
+the manifest, and on a Realme RMX5085 (Android 16 / API 36) the job was
+granted, started a second Flutter engine, ran `startTransferJob`, moved a file
+and ended itself ten seconds after the queue drained. That run also found seven
+silent bugs, all fixed; see
+[`docs/reports/device-verification.md`](docs/reports/device-verification.md)
+and the entry at the top of this file. The question this entry used to carry,
+whether `updateNotification` revises the job's notification or posts a second
+one, is settled: it revises it
+([ADR 0028](docs/decisions/0028-a-jobs-notification-is-one-notification.md)).
 
-What has not happened is a job running. `JobScheduler` needs a device, and
-specifically a device on Android 14 or later. Unverified:
+What has still not happened is anything that stresses the job. Unverified:
 
-- that the job is ever actually granted. Everything below API 34 takes the
-  foreground service, and the emulator images available here are not 34+ with
-  a working `JobScheduler` under the test harness.
-- that `TransferJobService.onStartJob` successfully starts a second Flutter
-  engine and runs `startTransferJob` in it. The handshake is modelled on
-  `flutter_foreground_task`'s, which is a working example, but it has not been
-  observed.
-- **that `updateNotification` revises the job's notification rather than
-  posting a second one.** A running job's notification is owned by the system
-  and cannot be replaced by handing over a new `JobInfo`, so the
-  implementation posts to the same channel and id. Whether the platform treats
-  that as the same notification is the single most likely thing here to be
-  wrong, and it would show as a duplicate notification rather than as a
-  failure -- so it is on the QA checklist.
 - that the quota exemption behaves as documented over a transfer longer than
-  six hours, which is the only reason any of this exists.
+  six hours, which is the only reason any of this exists. A 19 MiB transfer
+  proves the mechanism, not the exemption.
+- a reschedule after `onStopJob`, and a transfer interrupted mid-flight.
+- the job on any Android 14 to 15 device, and on a phone that is not a
+  Realme: one device took the job on every start.
+- the job surviving the app being swiped away or killed.
 
-If the job path misbehaves on a device, the fallback is one line:
-`TransferJobHostAdapter`'s `gate` becomes `const NoTransferJobGate()`, and
-every transfer goes back through the foreground service that M2 shipped.
+If the job path misbehaves on a device, the fallback is one line: the
+`TransferJobHostAdapter` that `TransfersCoordinator` builds takes
+`gate: const NoTransferJobGate()` instead of `PlatformTransferJobGate()`, and
+every transfer goes back through the foreground service, which has its own
+unverified entry above.
 
 ## Linux runs, with no password storage unless a keyring is running
 

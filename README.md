@@ -21,10 +21,12 @@ without your password ever leaving the app.
 > exempt from the 6 h / 24 h cap, and falls back to the foreground service on
 > older devices and whenever the scheduler refuses.
 >
-> **Nothing has been run on a physical device, and no iOS code has been
-> compiled** -- in particular the external-player handoff, the foreground
-> services, the in-app player's decoding, mDNS on a real network, the Android
-> 17 permission flow and every line of Swift are written and unverified. No
+> **One device run, and no iOS code compiled.** On 2026-12-08 the transfer job
+> moved a file on a Realme phone running Android 16
+> ([the report](docs/reports/device-verification.md)). Everything else is
+> written and unverified on hardware -- in particular the foreground service,
+> the external-player handoff, the in-app player's decoding, mDNS on a real
+> network, the Android 17 permission flow and every line of Swift. No
 > screen reader has read the app aloud. See
 > [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and the checklist below. The
 > per-milestone reports in [docs/reports/](docs/reports/) say exactly what is
@@ -40,7 +42,8 @@ without your password ever leaving the app.
   goes away, runs in an Android foreground service so swiping the app away
   does not stop it, and checkpoints rather than losing its place when the
   platform takes the service back. Downloads land in the phone's Downloads
-  folder, or one you choose.
+  folder. **Download acts on files, not folders:** a folder shows a "not
+  supported" message, and the app has no copy or move on the share -- see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 - **Upload** from the file picker, from the system share sheet, or from any app
   that hands over a `content://` URI -- through that same queue. A name that is
   already taken stops the item and asks: replace, keep both, or skip, with
@@ -184,10 +187,13 @@ From the Android emulator the host is `10.0.2.2`, not `127.0.0.1`.
 ./test_server/down.sh --purge   # stop and delete the dataset
 ```
 
-Tests that need the server skip themselves cleanly when it is not running, and
-say how to start it. With it up, `flutter test` runs all 35 of them and skips
-nothing -- if you see "All tests skipped" with the matrix up, that is a bug,
-and `test/integration/matrix.dart` explains the one that used to cause it.
+Tests that need the server **fail** when it is not running, and say how to
+start it; a skip is indistinguishable from "nothing ran", which is how they
+once went three milestones unexecuted (`test/integration/matrix.dart`). To
+leave them out on purpose, run `flutter test --exclude-tags integration`. With
+the matrix up, `dart run tool/check_integration_count.dart` runs them and
+prints how many passed, failed and skipped; it fails below the expected 61, or
+if any is skipped.
 
 ## Validating the SMB library
 
@@ -325,9 +331,9 @@ cover is the device, the vendor and the network.
 - ☐ **Low storage.** A download that cannot finish says so and does not leave
   a `.part` file behind.
 - ☐ **A transfer longer than six hours**, on Android 14+, to confirm the
-  user-initiated job's quota exemption. Check the notification does not
-  duplicate itself as progress updates: a running job's notification is owned
-  by the system, and that is the likeliest thing in this path to be wrong.
+  user-initiated job's quota exemption. (The notification does not duplicate
+  itself as progress updates: checked on a device on 2026-12-08,
+  [ADR 0028](docs/decisions/0028-a-jobs-notification-is-one-notification.md).)
 - ☐ **The same transfer on Android 13 or older**, where there is no such job
   and the foreground service must take over.
 - ☐ **A 16 KB-page emulator.** `flutter run` on an Android 15+ 16 KB system

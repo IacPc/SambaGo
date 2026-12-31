@@ -115,6 +115,25 @@ class AppL10nEn extends AppL10n {
   String get formPasswordKept => 'Saved. Leave blank to keep it.';
 
   @override
+  String get formPasswordNotSaved =>
+      'No keyring is running, so this password cannot be saved. SambaGo will ask for it when you connect. Install or enable a keyring (GNOME Keyring, or KWallet with its Secret Service compatibility) to have it remembered.';
+
+  @override
+  String get passwordPromptAction => 'Enter password';
+
+  @override
+  String passwordPromptTitle(String server) {
+    return 'Password for $server';
+  }
+
+  @override
+  String get passwordPromptHelp =>
+      'Used until you close SambaGo. It is not saved.';
+
+  @override
+  String get passwordPromptConnect => 'Connect';
+
+  @override
   String get formUseGuest => 'Connect as guest';
 
   @override

@@ -179,18 +179,27 @@ Future<Result<List<SmbEntry>>> visibleListing(
 /// This is what pull-to-refresh does. Invalidating the cache entry first
 /// matters: without it the provider would re-run and find the same fresh
 /// cache entry, so the spinner would appear and nothing would change.
+///
+/// The widget only *reads* this provider's future, which is not a listener, so
+/// an auto-dispose provider is disposed while it is still awaiting the profile
+/// and every `ref` use after that await threw `UnmountedRefException` (QD-11).
+/// [Ref.keepAlive] holds it until the work is done.
 @riverpod
 Future<void> refreshListing(Ref ref, BrowseLocation location) async {
-  final repository = ref.watch(serverRepositoryProvider);
-  final profile = await repository.load(location.profileId);
-  if (profile == null) return;
-  final target = profile.target(share: location.share);
-  ref
-      .watch(listingCacheProvider)
-      .invalidate(
-        ListingKey(poolKey: target.poolKey, path: location.path.libraryPath),
-      );
-  ref.invalidate(directoryListingProvider(location));
+  final link = ref.keepAlive();
+  try {
+    final repository = ref.read(serverRepositoryProvider);
+    final cache = ref.read(listingCacheProvider);
+    final profile = await repository.load(location.profileId);
+    if (profile == null) return;
+    final target = profile.target(share: location.share);
+    cache.invalidate(
+      ListingKey(poolKey: target.poolKey, path: location.path.libraryPath),
+    );
+    ref.invalidate(directoryListingProvider(location));
+  } finally {
+    link.close();
+  }
 }
 
 /// A session bound to this folder's share, and the pool key naming it.

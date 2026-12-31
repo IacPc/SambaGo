@@ -14,6 +14,7 @@ import 'package:samba_go/features/transfers/application/transfer_job_isolate.dar
 import 'package:samba_go/features/transfers/application/transfer_messages.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
+import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 
 /// How a request to start transferring went.
 final class TransfersReady {
@@ -230,6 +231,65 @@ final class TransfersCoordinator implements TransferHost {
       _latest = seed;
       if (!_events.isClosed) _events.add(seed);
     }
+  }
+
+  /// Resumes what a previous process left unfinished, once, at launch.
+  ///
+  /// Recovery used to live only in [TransferQueue.start], which only runs once
+  /// something has started a host -- so after the process was killed, nothing
+  /// resumed until the user started *another* transfer, which is when the
+  /// "re-queued 1 interrupted transfer(s)" line finally appeared (QD-14).
+  ///
+  /// What is resumed: items left `running` (the dead process's own, which the
+  /// repository puts back to `queued` with their offsets), `queued`, and
+  /// `waitingForNetwork`. Not `paused`: that is the user's decision, and the
+  /// same state a checkpoint leaves, which asks them to come back and choose.
+  ///
+  /// A host that is *already running* is left alone and nothing is touched:
+  /// the job's engine can outlive the UI's, and then its `running` rows are
+  /// true. Returns whether a host was started.
+  ///
+  /// Must be called while the app is in the foreground, for the same reason as
+  /// [ensureRunning]: it is one.
+  Future<bool> resumeOnLaunch(TransferNotificationText text) async {
+    if (await _host.isRunning) {
+      _log.info('a transfer host is already running; leaving the queue to it');
+      return false;
+    }
+    final repository = runtime.repository;
+    await repository.recoverInterrupted();
+    for (final item in await repository.loadAll()) {
+      if (item.state == TransferState.waitingForNetwork) {
+        // Nobody is going to say the network is back: this process has not
+        // seen it go. If it is in fact still down the worker fails fast and
+        // the item returns here.
+        await repository.transition(item.id, TransferState.queued);
+      }
+    }
+    return await startIfWorkWaiting(text);
+  }
+
+  /// Starts a host when something is `queued` and nothing is running it.
+  ///
+  /// Resume, Retry and "Keep both" only write a row. With a host running, its
+  /// queue picks the row up; with none -- the job ended, the platform
+  /// reclaimed it, the process was restarted -- the item sat `queued` and the
+  /// button did nothing (QD-15). Returns whether a host was started.
+  Future<bool> startIfWorkWaiting(TransferNotificationText text) async {
+    if (await _host.isRunning) return false;
+    final waiting = (await runtime.repository.loadAll()).where(
+      (i) => i.state == TransferState.queued,
+    );
+    if (waiting.isEmpty) return false;
+
+    _log.info('starting a host for ${waiting.length} queued transfer(s)');
+    final ready = await ensureRunning(text);
+    if (ready case Err(:final failure)) {
+      _log.warning('could not start transfers: ${failure.message}');
+      return false;
+    }
+    await _controller.refresh();
+    return true;
   }
 
   /// Stops the host and the queue, leaving every item resumable.
