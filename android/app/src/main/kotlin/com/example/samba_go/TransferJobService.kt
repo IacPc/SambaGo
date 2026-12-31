@@ -84,6 +84,12 @@ class TransferJobService : JobService() {
         loader.startInitialization(applicationContext)
         loader.ensureInitializationComplete(applicationContext, null)
 
+        // A stopped job leaves its engine up to write its checkpoint. By the
+        // time the platform starts us again it has had far longer than the
+        // seconds that takes.
+        engine?.destroy()
+        engine = null
+
         val started = FlutterEngine(applicationContext)
 
         // **Register before executing.**
@@ -187,11 +193,19 @@ class TransferJobService : JobService() {
         if (api != null) {
             // Pigeon generates this as a suspend function, and a FlutterApi
             // must be called from the main thread, so: main dispatcher.
-            CoroutineScope(Dispatchers.Main).launch { api.onStopJob() }
+            val connectivityLost =
+                params.stopReason ==
+                    JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY
+            CoroutineScope(Dispatchers.Main).launch {
+                api.onStopJob(connectivityLost)
+            }
         }
-        // Not destroyed here. The engine needs a moment to run the
-        // checkpoint, and the system gives it one; `TransferJobBridge.finish`
-        // tears it down when Dart says it is done.
+        // The job is over as far as the platform is concerned. Left attached,
+        // `isRunning` would go on saying yes and no new job would be
+        // scheduled in its place.
+        TransferJobBridge.detach()
+        // The engine is not destroyed here: it needs a moment to run the
+        // checkpoint. The next `onStartJob` destroys it.
         return true
     }
 

@@ -12,6 +12,7 @@ import 'package:samba_go/features/transfers/application/foreground_service_host.
 import 'package:samba_go/features/transfers/application/transfer_notification_text.dart';
 import 'package:samba_go/features/transfers/application/transfer_queue.dart';
 import 'package:samba_go/features/transfers/application/transfer_runtime.dart';
+import 'package:samba_go/features/transfers/domain/transfer_item.dart';
 import 'package:samba_go/platform/transfer_job.g.dart';
 
 /// The job isolate's entry point.
@@ -113,7 +114,21 @@ class TransferJobIsolate implements TransferJobEvents {
 
     final runtime =
         await (transferRuntimeBuilder ?? TransferRuntimeBuilder.build)();
+    // Stopped while the runtime was still being built: there is no job left to
+    // run a queue in.
+    if (_ending) {
+      await runtime.dispose();
+      return;
+    }
     _runtime = runtime;
+    // What a stopped job left waiting for the network. The platform only
+    // starts this job once there is one, and a queue that starts online never
+    // sees the connectivity *change* that would otherwise wake these.
+    for (final item in await runtime.repository.loadAll()) {
+      if (item.state == TransferState.waitingForNetwork) {
+        await runtime.repository.transition(item.id, TransferState.queued);
+      }
+    }
     _snapshots = runtime.queue.snapshots.listen(_onSnapshot);
     await runtime.queue.start();
     _syncTimer = Timer.periodic(syncInterval, (_) => unawaited(_sync()));
@@ -192,26 +207,47 @@ class TransferJobIsolate implements TransferJobEvents {
       await _ignoringFailure('queue pump', runtime.queue.pumpPending);
     }
     if (!(_snapshot?.isEmpty ?? true)) return;
+    // And the rows themselves, because a snapshot is built asynchronously and
+    // can lag the pump above. Ending on a stale one strands the item: while
+    // this job is running, an enqueue does not schedule another.
+    if (runtime != null) {
+      final items = await runtime.repository.loadAll();
+      if (items.any(
+        (i) =>
+            i.state == TransferState.queued ||
+            i.state == TransferState.running ||
+            i.state == TransferState.waitingForNetwork,
+      )) {
+        return;
+      }
+    }
+    if (_ending) return;
     _ending = true;
     _log.info('queue is empty; ending the job');
     unawaited(_ignoringFailure('job cancel', _host.cancel));
   }
 
   @override
-  void onStopJob() {
+  void onStopJob(bool connectivityLost) {
     // `onStopJob`: the platform is taking the job away and there are seconds,
-    // not minutes. The queue's own `stop` is the checkpoint -- it cancels the
-    // workers, waits briefly, and leaves every item `paused`, which is the
-    // "paused - open the app to continue" state section 6.2 asks for.
+    // not minutes. The queue's own `stop` is the checkpoint.
     //
-    // The same response as `Service.onTimeout` and as iOS's expiring
-    // background task. Three platforms take execution away for three
-    // different reasons and the right answer is identical.
+    // Not `paused`, which means the user decided and which nothing restarts.
+    // The platform reschedules this job, so what was running goes back to
+    // where the next run will pick it up, from the same offset (ADR 0030).
+    // The foreground service differs: its timeout is a quota that has run
+    // out, with no rerun coming.
     _log.warning('the job is being stopped; checkpointing the queue');
-    unawaited(_shutDown());
+    unawaited(
+      _shutDown(
+        connectivityLost
+            ? TransferState.waitingForNetwork
+            : TransferState.queued,
+      ),
+    );
   }
 
-  Future<void> _shutDown() async {
+  Future<void> _shutDown(TransferState leaveRunningAs) async {
     // Before the subscription goes, so a grace that was still counting cannot
     // fire into a torn-down runtime and cancel a job the platform has already
     // taken back.
@@ -222,11 +258,12 @@ class TransferJobIsolate implements TransferJobEvents {
     _ending = true;
     await _snapshots?.cancel();
     _snapshots = null;
-    // `dispose` stops the queue *and* closes the database this isolate
-    // opened. Leaving it open would hold a connection for a job that no
-    // longer exists.
-    await _runtime?.dispose();
+    final runtime = _runtime;
     _runtime = null;
+    await runtime?.queue.stop(leaveRunningAs: leaveRunningAs);
+    // `dispose` closes the database this isolate opened. Leaving it open would
+    // hold a connection for a job that no longer exists.
+    await runtime?.dispose();
   }
 
   /// Runs [action], logging rather than throwing if it fails.

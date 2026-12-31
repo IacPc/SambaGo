@@ -194,6 +194,11 @@ class TransferQueue {
   var _pumping = false;
   var _hasNetwork = true;
   var _sawFirstConnectivityEvent = false;
+  Set<ConnectivityResult> _networks = const {};
+
+  /// Counts changes of network, so a failure can be told apart from one that
+  /// happened on a network the device has since left.
+  var _networkChanges = 0;
 
   static final _log = Logger('transfers.queue');
 
@@ -511,7 +516,9 @@ class TransferQueue {
     _pumping = true;
     try {
       while (_active.length < concurrency) {
-        if (!_hasNetwork) break;
+        // Checked each time round: `stop` can land while this loop is waiting
+        // on the database, and must not be followed by a new start.
+        if (!_started || !_hasNetwork) break;
         final items = await repository.loadAll();
         final next = items.firstWhereOrNull(
           (i) => i.state.isRunnable && !_active.containsKey(i.id),
@@ -565,6 +572,7 @@ class TransferQueue {
       item: item,
       cancel: cancel,
       tracker: tracker,
+      startedOnNetwork: _networkChanges,
     );
     _active[item.id] = active;
 
@@ -676,7 +684,15 @@ class TransferQueue {
     // hand. Section 4.3's acceptance test is that airplane mode shows
     // "waiting for network" and then resumes automatically.
     if (_isNetworkFailure(failure)) {
-      await repository.transition(item.id, TransferState.waitingForNetwork);
+      // If the network changed while this ran, the failure may be about the
+      // one just left, and the change that would wake the item has already
+      // been and gone. Try once more on the new one.
+      await repository.transition(
+        item.id,
+        _hasNetwork && active.startedOnNetwork != _networkChanges
+            ? TransferState.queued
+            : TransferState.waitingForNetwork,
+      );
       return;
     }
 
@@ -708,9 +724,24 @@ class TransferQueue {
     if (!_sawFirstConnectivityEvent) {
       _sawFirstConnectivityEvent = true;
       _hasNetwork = hasNetwork;
+      _networks = results.toSet();
       return;
     }
-    if (hasNetwork == _hasNetwork) return;
+    final networks = results.toSet();
+    final changed =
+        networks.length != _networks.length || !networks.containsAll(_networks);
+    _networks = networks;
+    if (changed) _networkChanges++;
+    if (hasNetwork == _hasNetwork) {
+      // Online before and after, but not on the same network. Losing Wi-Fi
+      // with mobile data on never passes through "none", and a share that is
+      // unreachable over mobile is reachable again when Wi-Fi returns.
+      if (hasNetwork && changed) {
+        _log.info('network changed; retrying waiting transfers');
+        unawaited(_resumeAfterNetwork());
+      }
+      return;
+    }
     _hasNetwork = hasNetwork;
 
     if (!hasNetwork) {
@@ -871,7 +902,15 @@ final class TransferQueueWorkerRequest {
 
 /// A running item, with the state the queue keeps about it.
 final class _ActiveTransfer {
-  new({required this.item, required this.cancel, required this.tracker});
+  new({
+    required this.item,
+    required this.cancel,
+    required this.tracker,
+    required this.startedOnNetwork,
+  });
+
+  /// The queue's count of network changes when this run began.
+  final int startedOnNetwork;
 
   TransferItem item;
   final CancelToken cancel;

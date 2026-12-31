@@ -42,7 +42,7 @@ class _Host extends TransferJobHost {
   Future<TransferJobRefusal> schedule(TransferJobRequest request) async =>
       TransferJobRefusal.none;
   @override
-  Future<bool> isScheduled() async => true;
+  Future<bool> isRunning() async => true;
   @override
   Future<void> cancel() async {}
   @override

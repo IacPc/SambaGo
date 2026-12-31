@@ -32,6 +32,9 @@ class FakeConnectivity implements Connectivity {
   /// Reports that the network came back.
   void goOnline() => _controller.add([ConnectivityResult.wifi]);
 
+  /// Reports a move to mobile data, still online.
+  void goMobile() => _controller.add([ConnectivityResult.mobile]);
+
   /// Closes the stream. Safe to call once.
   void dispose() => _controller.close();
 }

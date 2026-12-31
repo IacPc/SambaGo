@@ -24,7 +24,7 @@ abstract interface class TransferJobGate {
   Future<TransferJobRefusal> schedule(TransferJobRequest request);
 
   /// Whether a job of ours is scheduled or running.
-  Future<bool> isScheduled();
+  Future<bool> isRunning();
 
   /// Cancels it.
   Future<void> cancel();
@@ -78,8 +78,7 @@ final class PlatformTransferJobGate implements TransferJobGate {
   );
 
   @override
-  Future<bool> isScheduled() =>
-      _orElse('isScheduled', _host.isScheduled, false);
+  Future<bool> isRunning() => _orElse('isRunning', _host.isRunning, false);
 
   @override
   Future<void> cancel() => _orElse('cancel', _host.cancel, null);
@@ -107,7 +106,7 @@ final class NoTransferJobGate implements TransferJobGate {
       TransferJobRefusal.tooOld;
 
   @override
-  Future<bool> isScheduled() async => false;
+  Future<bool> isRunning() async => false;
 
   @override
   Future<void> cancel() async {}
@@ -212,7 +211,7 @@ final class TransferJobHostAdapter implements BackgroundHost {
 
   @override
   Future<bool> get isRunning async =>
-      _usingFallback ? await fallback.isRunning : await gate.isScheduled();
+      _usingFallback ? await fallback.isRunning : await gate.isRunning();
 
   @override
   Future<Result<BackgroundHostStart>> start(
