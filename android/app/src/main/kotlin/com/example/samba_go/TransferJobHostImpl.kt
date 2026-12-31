@@ -31,6 +31,14 @@ class TransferJobHostImpl(private val context: Context) : TransferJobHost {
     override fun schedule(request: TransferJobRequest): TransferJobRefusal {
         refusalFor()?.let { return it }
 
+        // Scheduling an id that is already running *stops* the running job to
+        // replace it. A second Download tapped during a first one did exactly
+        // that. The running job reads the queue from the database, so it
+        // finds the new item by itself. A job that is only pending is still
+        // replaced: it may be sitting out a backoff, and this is a user
+        // asking for it now.
+        if (TransferJobBridge.isRunning()) return TransferJobRefusal.NONE
+
         // The notification's words travel in the job's extras, because the
         // notification itself is posted by the *service* once running --
         // `setNotification` is on JobService, not on JobInfo.Builder -- and
@@ -89,16 +97,10 @@ class TransferJobHostImpl(private val context: Context) : TransferJobHost {
         }
     }
 
-    override fun isScheduled(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return false
-        }
-        if (TransferJobBridge.isRunning()) return true
-        val scheduler = context.getSystemService(JobScheduler::class.java)
-        return scheduler.allPendingJobs.any {
-            it.id == TransferJobService.JOB_ID
-        }
-    }
+    // Running, not merely scheduled. A pending job may be held back by a
+    // backoff long after its constraints are met, and answering yes for it
+    // meant nothing the user did could start it.
+    override fun isRunning(): Boolean = TransferJobBridge.isRunning()
 
     override fun cancel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return

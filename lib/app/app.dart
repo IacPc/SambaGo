@@ -46,6 +46,17 @@ class _SambaGoAppState extends ConsumerState<SambaGoApp>
 
   static final _log = Logger('app.transfers');
 
+  Future<void> _startWaitingTransfers() async {
+    try {
+      final coordinator = await ref.read(transfersCoordinatorProvider.future);
+      await coordinator.startIfWorkWaiting(
+        transferNotificationTextForPlatformLocale(),
+      );
+    } on Object catch (error, stack) {
+      _log.warning('could not start waiting transfers', error, stack);
+    }
+  }
+
   /// Picks up transfers a previous run of the app left unfinished (QD-14).
   Future<void> _resumeTransfers() async {
     try {
@@ -80,6 +91,9 @@ class _SambaGoAppState extends ConsumerState<SambaGoApp>
       // awaited from the platform side, and a user who went to Settings to
       // turn the permission on comes back here. One path covers both.
       unawaited(ref.read(localNetworkControllerProvider.notifier).refresh());
+      // A job the platform stopped is rescheduled at its leisure. With the
+      // app in front, queued work can be started now instead.
+      unawaited(_startWaitingTransfers());
     }
   }
 

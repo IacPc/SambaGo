@@ -50,7 +50,7 @@ class SpyHost extends TransferJobHost {
       TransferJobRefusal.none;
 
   @override
-  Future<bool> isScheduled() async => true;
+  Future<bool> isRunning() async => true;
 
   @override
   Future<void> cancel() async => cancels++;
@@ -154,12 +154,12 @@ void main() {
   });
 
   /// A queued download, so the queue has something to be busy with.
-  Future<TransferItem> enqueue({String name = 'film.mkv'}) {
+  Future<TransferItem> enqueue({String name = 'film.mkv', int size = 4096}) {
     smb.addNode(
       name,
       FakeNode.file(
         bytes: Uint8List.fromList(
-          List.generate(4096, (i) => (i * 31 + 7) & 0xFF),
+          List.generate(size, (i) => (i * 31 + 7) & 0xFF),
         ),
       ),
     );
@@ -197,25 +197,61 @@ void main() {
       final subject = isolate();
       await subject.start();
 
-      subject.onStopJob();
+      subject.onStopJob(false);
       await pumpEventQueue();
 
       expect(queue.isStarted, isFalse);
     });
 
-    test('and items are paused, not failed', () async {
-      // Section 6.2's words: "paused - open the app to continue". A user
-      // whose download "failed" because the platform reclaimed a job would
-      // have to start it again.
-      final item = await enqueue();
+    /// A job stopped while its one item is mid-transfer.
+    Future<TransferItem?> stopMidTransfer({
+      required bool connectivityLost,
+    }) async {
+      smb.chunkDelay = const Duration(milliseconds: 50);
+      // Many chunks, so the stop lands with most of the file still to go.
+      final item = await enqueue(size: 4 * 1024 * 1024);
       final subject = isolate();
       await subject.start();
+      expect((await transfers.load(item.id))?.state, TransferState.running);
 
-      subject.onStopJob();
-      await pumpEventQueue();
+      subject.onStopJob(connectivityLost);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
 
-      final stored = await transfers.load(item.id);
-      expect(stored?.state, isNot(TransferState.failed));
+      return await transfers.load(item.id);
+    }
+
+    test('a running item goes back to the queue, not to paused', () async {
+      // The platform reschedules the job. `paused` is the user's decision and
+      // nothing restarts it, so a download stayed stopped until Resume.
+      final stored = await stopMidTransfer(connectivityLost: false);
+
+      expect(stored?.state, TransferState.queued);
+    });
+
+    test('and says so when it is the network it waits for', () async {
+      final stored = await stopMidTransfer(connectivityLost: true);
+
+      expect(stored?.state, TransferState.waitingForNetwork);
+    });
+
+    test('the rescheduled job picks a waiting item up by itself', () async {
+      final item = await enqueue();
+      await transfers.transition(item.id, TransferState.waitingForNetwork);
+
+      await isolate().start();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect((await transfers.load(item.id))?.state, TransferState.completed);
+    });
+
+    test('but leaves what the user paused alone', () async {
+      final item = await enqueue();
+      await transfers.transition(item.id, TransferState.paused);
+
+      await isolate().start();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect((await transfers.load(item.id))?.state, TransferState.paused);
     });
 
     test('a second stop does not throw', () async {
@@ -225,8 +261,8 @@ void main() {
       await subject.start();
 
       subject
-        ..onStopJob()
-        ..onStopJob();
+        ..onStopJob(false)
+        ..onStopJob(false);
       await pumpEventQueue();
 
       expect(queue.isStarted, isFalse);

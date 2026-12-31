@@ -106,6 +106,11 @@ class LocalMediaServer {
   Timer? _idleTimer;
   var _activeConnections = 0;
   var _requestCounter = 0;
+  final Set<Object> _holds = {};
+
+  /// Called after the server has stopped itself for being idle, so that
+  /// whatever keeps the process warm for it can be let go too.
+  void Function()? onIdleStop;
 
   /// The port the server is listening on, or `null` when stopped.
   int? get port => _server?.port;
@@ -145,8 +150,29 @@ class LocalMediaServer {
     return server.port;
   }
 
+  /// Keeps the server from stopping as idle until the returned function is
+  /// called, or until [stop].
+  ///
+  /// Silence on the wire is not the same as nobody listening. A paused player
+  /// stops reading, its stalled response is dropped after [stallTimeout], and
+  /// it then holds no connection at all while still holding a URL that has to
+  /// work when it resumes (ADR 0031). Whoever opened the player knows it is
+  /// open; the server cannot.
+  void Function() hold() {
+    final token = Object();
+    _holds.add(token);
+    return () {
+      // Nothing to re-arm for a hold that [stop] already dropped, or one
+      // released twice.
+      if (!_holds.remove(token) || _holds.isNotEmpty) return;
+      // The full idle time from now, not what was left of an old timer.
+      if (_activeConnections == 0 && _server != null) _scheduleIdleStop();
+    };
+  }
+
   /// Stops listening and drops every cached chunk.
   Future<void> stop() async {
+    _holds.clear();
     _idleTimer?.cancel();
     _idleTimer = null;
     final server = _server;
@@ -187,12 +213,12 @@ class LocalMediaServer {
     _idleTimer?.cancel();
     if (idleTimeout <= Duration.zero) return;
     _idleTimer = Timer(idleTimeout, () {
-      if (_activeConnections > 0) {
+      if (_activeConnections > 0 || _holds.isNotEmpty) {
         _scheduleIdleStop();
         return;
       }
       _log.info('idle for ${idleTimeout.inMinutes} min, stopping');
-      unawaited(stop());
+      unawaited(stop().then((_) => onIdleStop?.call()));
     });
   }
 

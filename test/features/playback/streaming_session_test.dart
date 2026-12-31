@@ -3,6 +3,8 @@
 // foreground*, and only then may a player be launched. Getting the last two
 // the wrong way round is not a slow failure -- the service start throws and
 // the process is frozen ten seconds later, with no error anywhere.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:samba_go/core/db/app_database.dart';
 import 'package:samba_go/core/result.dart';
@@ -13,8 +15,10 @@ import 'package:samba_go/features/playback/domain/playback_target.dart';
 import 'package:samba_go/smb/fake_smb_repository.dart';
 import 'package:samba_go/smb/smb_entry.dart';
 import 'package:samba_go/smb/smb_path.dart';
+import 'package:samba_go/streaming/local_media_server.dart';
 
 /// A host that records the order it was called in.
+
 class RecordingHost implements StreamingHost {
   final events = <String>[];
   bool refuse = false;
@@ -307,6 +311,83 @@ void main() {
       await session.stop();
 
       expect(session.isRunning, isFalse);
+    });
+  });
+
+  group('a player that is open but silent', () {
+    // A paused player holds no connection once its stalled response is
+    // dropped. The proxy stopped five minutes later, under a player that was
+    // still on screen, and the seek that followed failed.
+    const idle = Duration(milliseconds: 40);
+
+    setUp(() async {
+      await session.dispose();
+      host.events.clear();
+      session = StreamingSession(
+        host: host,
+        resumePositions: ResumePositions(database: db),
+        proxy: LocalMediaServer(idleTimeout: idle),
+      );
+    });
+
+    test('keeps the proxy up for as long as it is open', () async {
+      await publish();
+      final closed = Completer<void>();
+
+      final playing = session.whilePlaying(() => closed.future);
+      await Future<void>.delayed(idle * 4);
+      expect(session.isRunning, isTrue);
+
+      closed.complete();
+      await playing;
+    });
+
+    test('and lets it idle out again once it has closed', () async {
+      await publish();
+
+      await session.whilePlaying(() async {});
+      await Future<void>.delayed(idle * 4);
+
+      expect(session.isRunning, isFalse);
+    });
+
+    test('a player that throws does not hold it for ever', () async {
+      await publish();
+
+      await expectLater(
+        session.whilePlaying<void>(() async => throw StateError('no player')),
+        throwsStateError,
+      );
+      await Future<void>.delayed(idle * 4);
+
+      expect(session.isRunning, isFalse);
+    });
+
+    test('idling out takes the foreground service with it', () async {
+      // It used to stay up, keeping alive a proxy that was no longer there.
+      await publish();
+
+      await Future<void>.delayed(idle * 4);
+
+      expect(host.events, ['start', 'stop']);
+    });
+
+    test('a player closing late does not release the next one', () async {
+      await publish();
+      final first = Completer<void>();
+      final second = Completer<void>();
+      final one = session.whilePlaying(() => first.future);
+      await session.stop();
+      await publish();
+      final two = session.whilePlaying(() => second.future);
+
+      first.complete();
+      await one;
+      await Future<void>.delayed(idle * 4);
+      expect(session.isRunning, isTrue);
+
+      second.complete();
+      await two;
     });
   });
 

@@ -674,6 +674,29 @@ void main() {
       );
     });
 
+    test('a change of network retries what was waiting', () async {
+      // Wi-Fi to mobile data and back never passes through "none", so there
+      // is no "network back" to wake anything parked on the way.
+      await queue.start();
+      connectivity
+        ..emitBaseline()
+        ..goMobile();
+      final item = await enqueue();
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+      );
+      await transfers.save(
+        (await transfers.load(item.id))!
+            .copyWith(state: TransferState.waitingForNetwork, bytesDone: 0),
+      );
+
+      connectivity.goOnline();
+
+      await waitFor(
+        () async => await stateOf(item.id) == TransferState.completed,
+      );
+    });
+
     test('a repeated event of the same state changes nothing', () async {
       await build(chunkDelay: const Duration(milliseconds: 4));
       await queue.start();

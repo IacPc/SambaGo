@@ -105,8 +105,9 @@ abstract class TransferJobHost {
   /// Schedules the job, returning why not if it could not be.
   TransferJobRefusal schedule(TransferJobRequest request);
 
-  /// Whether a job of ours is scheduled or running.
-  bool isScheduled();
+  /// Whether our job is running now. A pending one does not count: scheduling
+  /// again replaces it, which is how a user's action starts it at once.
+  bool isRunning();
 
   /// Cancels the job. The queue stops with it, in a resumable state.
   void cancel();
@@ -132,6 +133,10 @@ abstract class TransferJobEvents {
   ///
   /// The same situation as `Service.onTimeout` and iOS's expiring background
   /// task -- seconds, not minutes -- and so the same response: write down
-  /// where each transfer got to and mark it paused rather than failed.
-  void onStopJob();
+  /// where each transfer got to. Unlike those two the job is rescheduled, so
+  /// what was running is left runnable rather than paused (ADR 0030).
+  ///
+  /// [connectivityLost] is the platform's stop reason being the network
+  /// constraint: it decides what a checkpointed item says it is waiting for.
+  void onStopJob(bool connectivityLost);
 }

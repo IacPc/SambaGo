@@ -42,7 +42,9 @@ final class StreamingSession {
     required this.host,
     required this.resumePositions,
     LocalMediaServer? proxy,
-  }) : proxy = proxy ?? LocalMediaServer();
+  }) : proxy = proxy ?? LocalMediaServer() {
+    this.proxy.onIdleStop = () => unawaited(host.stop());
+  }
 
   /// The loopback HTTP server from section 4.4.1.
   final LocalMediaServer proxy;
@@ -153,6 +155,19 @@ final class StreamingSession {
     // ARB files.
     await host.start(text, body: entry.name);
     return Ok(target);
+  }
+
+  /// Runs [play], keeping the proxy up for as long as it takes.
+  ///
+  /// [play] completes when the player closes, however long it sat paused
+  /// before that.
+  Future<T> whilePlaying<T>(Future<T> Function() play) async {
+    final release = proxy.hold();
+    try {
+      return await play();
+    } finally {
+      release();
+    }
   }
 
   /// Updates the notification to name [target], without republishing.

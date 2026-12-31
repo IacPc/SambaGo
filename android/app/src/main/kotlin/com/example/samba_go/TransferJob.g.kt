@@ -359,8 +359,11 @@ interface TransferJobHost {
   fun isSupported(): Boolean
   /** Schedules the job, returning why not if it could not be. */
   fun schedule(request: TransferJobRequest): TransferJobRefusal
-  /** Whether a job of ours is scheduled or running. */
-  fun isScheduled(): Boolean
+  /**
+   * Whether our job is running now. A pending one does not count: scheduling
+   * again replaces it, which is how a user's action starts it at once.
+   */
+  fun isRunning(): Boolean
   /** Cancels the job. The queue stops with it, in a resumable state. */
   fun cancel()
   /**
@@ -420,11 +423,11 @@ interface TransferJobHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.samba_go.TransferJobHost.isScheduled$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.samba_go.TransferJobHost.isRunning$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
-              listOf(api.isScheduled())
+              listOf(api.isRunning())
             } catch (exception: Throwable) {
               TransferJobPigeonUtils.wrapError(exception)
             }
@@ -490,15 +493,19 @@ class TransferJobEvents(private val binaryMessenger: BinaryMessenger, private va
    *
    * The same situation as `Service.onTimeout` and iOS's expiring background
    * task -- seconds, not minutes -- and so the same response: write down
-   * where each transfer got to and mark it paused rather than failed.
+   * where each transfer got to. Unlike those two the job is rescheduled, so
+   * what was running is left runnable rather than paused (ADR 0030).
+   *
+   * [connectivityLost] is the platform's stop reason being the network
+   * constraint: it decides what a checkpointed item says it is waiting for.
    */
-  suspend fun onStopJob()
+  suspend fun onStopJob(connectivityLostArg: Boolean)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
       val channelName = "dev.flutter.pigeon.samba_go.TransferJobEvents.onStopJob$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(null) {
+      channel.send(listOf(connectivityLostArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(TransferJobFlutterError(it[0] as String, it[1] as String, it[2] as String?))

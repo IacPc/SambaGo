@@ -50,7 +50,7 @@ class FakeGate implements TransferJobGate {
   }
 
   @override
-  Future<bool> isScheduled() async => scheduled;
+  Future<bool> isRunning() async => scheduled;
 
   @override
   Future<void> cancel() async {
@@ -397,9 +397,7 @@ void main() {
         final subject = host();
         await subject.start(text());
 
-        await subject.publishProgress(
-          snapshot(running: 1, bytesDone: 50),
-        );
+        await subject.publishProgress(snapshot(running: 1, bytesDone: 50));
 
         expect(gate.percents.single, isNull);
       },
@@ -481,7 +479,7 @@ void main() {
         final real = PlatformTransferJobGate(_BrokenHost());
 
         expect(await real.isSupported(), isFalse);
-        expect(await real.isScheduled(), isFalse);
+        expect(await real.isRunning(), isFalse);
         expect(
           await real.schedule(_aRequest()),
           TransferJobRefusal.schedulerRefused,
@@ -515,7 +513,7 @@ void main() {
         const absent = NoTransferJobGate();
 
         expect(await absent.isSupported(), isFalse);
-        expect(await absent.isScheduled(), isFalse);
+        expect(await absent.isRunning(), isFalse);
         expect(
           await absent.schedule(
             TransferJobRequest(
@@ -556,7 +554,7 @@ class _BrokenHost extends TransferJobHost {
       throw StateError('no channel');
 
   @override
-  Future<bool> isScheduled() async => throw StateError('no channel');
+  Future<bool> isRunning() async => throw StateError('no channel');
 
   @override
   Future<void> cancel() async => throw StateError('no channel');

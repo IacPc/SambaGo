@@ -315,10 +315,11 @@ class TransferJobHost {
     return pigeonVar_replyValue! as TransferJobRefusal;
   }
 
-  /// Whether a job of ours is scheduled or running.
-  Future<bool> isScheduled() async {
+  /// Whether our job is running now. A pending one does not count: scheduling
+  /// again replaces it, which is how a user's action starts it at once.
+  Future<bool> isRunning() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.samba_go.TransferJobHost.isScheduled$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.samba_go.TransferJobHost.isRunning$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -395,8 +396,12 @@ abstract class TransferJobEvents {
   ///
   /// The same situation as `Service.onTimeout` and iOS's expiring background
   /// task -- seconds, not minutes -- and so the same response: write down
-  /// where each transfer got to and mark it paused rather than failed.
-  void onStopJob();
+  /// where each transfer got to. Unlike those two the job is rescheduled, so
+  /// what was running is left runnable rather than paused (ADR 0030).
+  ///
+  /// [connectivityLost] is the platform's stop reason being the network
+  /// constraint: it decides what a checkpointed item says it is waiting for.
+  void onStopJob(bool connectivityLost);
 
   static void setUp(
     TransferJobEvents? api, {
@@ -416,8 +421,10 @@ abstract class TransferJobEvents {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final bool arg_connectivityLost = args[0]! as bool;
           try {
-            api.onStopJob();
+            api.onStopJob(arg_connectivityLost);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

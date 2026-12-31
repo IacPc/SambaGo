@@ -166,9 +166,11 @@ Future<void> _stream({
       }
 
       final launcher = ref.read(playerLauncherProvider);
-      final result = withChooser
-          ? await launcher.openWithChooser(target)
-          : await launcher.openDefault(target);
+      final result = await session.whilePlaying(
+        () => withChooser
+            ? launcher.openWithChooser(target)
+            : launcher.openDefault(target),
+      );
 
       if (result.outcome == PlayerOutcome.opened) {
         final position = result.position;
@@ -215,14 +217,17 @@ Future<void> _playInApp({
   var last = Duration.zero;
   Duration? total;
 
-  await PlayerScreen.push(
-    context,
-    target: target,
-    backend: ref.read(playerBackendProvider),
-    onProgress: (position, duration) {
-      last = position;
-      total = duration;
-    },
+  final backend = ref.read(playerBackendProvider);
+  await session.whilePlaying(
+    () => PlayerScreen.push(
+      context,
+      target: target,
+      backend: backend,
+      onProgress: (position, duration) {
+        last = position;
+        total = duration;
+      },
+    ),
   );
 
   await session.remember(
