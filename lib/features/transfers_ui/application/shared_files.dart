@@ -8,6 +8,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:samba_go/features/transfers_ui/application/start_upload.dart';
+import 'package:samba_go/platform/share.g.dart';
 
 /// Where shared files are read from.
 ///
@@ -39,6 +40,55 @@ final class PluginSharedFileSource implements SharedFileSource {
 
   @override
   Future<void> acknowledge() => ReceiveSharingIntent.instance.reset();
+}
+
+/// Android's own reading of the share sheet (ADR 0032). The plugin above
+/// remains iOS's.
+final class AndroidSharedFileSource implements SharedFileSource {
+  /// Creates a source.
+  new({ShareIntentHost? host, this._registerEvents = ShareIntentEvents.setUp})
+    : _host = host ?? ShareIntentHost();
+
+  final ShareIntentHost _host;
+  final void Function(ShareIntentEvents?) _registerEvents;
+
+  @override
+  Future<List<SharedMediaFile>> initial() async => [
+    for (final path in await _host.take())
+      SharedMediaFile(path: path, type: SharedMediaType.file),
+  ];
+
+  @override
+  Stream<List<SharedMediaFile>> stream() {
+    late final StreamController<List<SharedMediaFile>> shared;
+    shared = StreamController(
+      onListen: () => _registerEvents(
+        _ShareEvents(() async {
+          try {
+            shared.add(await initial());
+          } on Object catch (error, stack) {
+            shared.addError(error, stack);
+          }
+        }),
+      ),
+      onCancel: () => _registerEvents(null),
+    );
+    return shared.stream;
+  }
+
+  /// Nothing to do: taking a share consumes it.
+  @override
+  Future<void> acknowledge() async {}
+}
+
+class _ShareEvents implements ShareIntentEvents {
+  new(this._take);
+
+  final Future<void> Function() _take;
+
+  /// Takes what has just arrived.
+  @override
+  void onShared() => unawaited(_take());
 }
 
 /// Turns shared files into uploads that will still be there when they run.

@@ -100,6 +100,14 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
+            <!-- Off, and it is on unless said otherwise. The app has no
+                 deep links, but some sharers (the Files app) set the intent's
+                 data to the shared file as well as EXTRA_STREAM, and Flutter
+                 opens that as a route: a cold start from the share sheet
+                 showed "No route for /document/...". -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

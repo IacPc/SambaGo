@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:samba_go/app/providers.dart';
 import 'package:samba_go/features/transfers/application/destination_resolver.dart';
@@ -31,6 +33,9 @@ DownloadDestinationResolver downloadDestinationResolver(Ref ref) =>
 Future<SharedFileIntake> sharedFileIntake(Ref ref) async => SharedFileIntake(
   stagingDirectory:
       await TransferRuntimeBuilder.defaultUploadStagingDirectory(),
+  source: Platform.isAndroid
+      ? AndroidSharedFileSource()
+      : const PluginSharedFileSource(),
 );
 
 /// The coordinator the UI commands transfers through.

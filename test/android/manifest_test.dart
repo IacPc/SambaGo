@@ -35,6 +35,16 @@ void main() {
     orElse: () => fail('no <service> named ...$suffix'),
   );
 
+  test('a shared file is never taken for a route to open', () {
+    // Flutter's deep linking is on by default, and a share may carry the
+    // file as intent data.
+    final flag = elements('meta-data').where(
+      (e) => attribute(e, 'name') == 'flutter_deeplinking_enabled',
+    );
+
+    expect(flag.map((e) => attribute(e, 'value')), ['false']);
+  });
+
   group('the transfer foreground service', () {
     test('is declared, under the name the plugin looks up', () {
       expect(

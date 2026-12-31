@@ -6,6 +6,9 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * `FlutterFragmentActivity`, not `FlutterActivity`.
@@ -28,6 +31,12 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private val transferJob by lazy { TransferJobHostImpl(applicationContext) }
+
+    private val shares by lazy { ShareIntentReceiver(applicationContext) }
+
+    private var shareEvents: ShareIntentEvents? = null
+
+    private val scope = MainScope()
 
     private lateinit var permissionLauncher: ActivityResultLauncher<String>
 
@@ -62,7 +71,18 @@ class MainActivity : FlutterFragmentActivity() {
                     hasPosition(result.data),
                 )
             }
+        // Before super.onCreate, which is where the plugins read the intent.
+        // A recreated Activity is handed the same share again.
+        shares.capture(intent, keep = savedInstanceState == null)
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        val shared = shares.capture(intent, keep = true)
+        super.onNewIntent(intent)
+        if (shared) {
+            scope.launch { runCatching { shareEvents?.onShared() } }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -90,6 +110,9 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         PlayerHandoff.setUp(messenger, handoff)
+
+        ShareIntentHost.setUp(messenger, shares)
+        shareEvents = ShareIntentEvents(messenger)
 
         localNetwork.activityProvider = { this as Activity }
         localNetwork.requester = { permission, _ ->
@@ -119,6 +142,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         StreamingServiceBridge.detach()
+        shareEvents = null
+        scope.cancel()
         handoff.activityProvider = { null }
         handoff.launcher = null
         localNetwork.activityProvider = { null }

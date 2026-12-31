@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:samba_go/features/transfers_ui/application/shared_files.dart';
+import 'package:samba_go/platform/share.g.dart';
 
 void main() {
   late Directory root;
@@ -167,6 +168,37 @@ void main() {
       expect(file.existsSync(), isFalse);
     });
   });
+
+  group('the Android source', () {
+    test('offers what was shared before Dart was listening', () async {
+      final source = AndroidSharedFileSource(
+        host: _FakeShareHost([
+          ['/cache/shared/a/notes.txt'],
+        ]),
+        registerEvents: (_) {},
+      );
+
+      final first = await source.initial();
+
+      expect(first.map((f) => f.path), ['/cache/shared/a/notes.txt']);
+      expect(await source.initial(), isEmpty);
+    });
+
+    test('takes again when something new is shared', () async {
+      ShareIntentEvents? events;
+      final source = AndroidSharedFileSource(
+        host: _FakeShareHost([
+          ['/cache/shared/b/photo.jpg'],
+        ]),
+        registerEvents: (e) => events = e,
+      );
+
+      final next = source.stream().first;
+      events!.onShared();
+
+      expect((await next).single.path, '/cache/shared/b/photo.jpg');
+    });
+  });
 }
 
 /// A source standing in for the plugin, which needs a real intent.
@@ -193,4 +225,17 @@ class _FakeSource implements SharedFileSource {
       (f) => !File(f.path).existsSync(),
     );
   }
+}
+
+class _FakeShareHost implements ShareIntentHost {
+  new(this._shares);
+
+  final List<List<String>> _shares;
+
+  @override
+  Future<List<String>> take() async =>
+      _shares.isEmpty ? const [] : _shares.removeAt(0);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

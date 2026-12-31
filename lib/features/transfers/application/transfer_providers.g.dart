@@ -157,7 +157,7 @@ final class SharedFileIntakeProvider
   }
 }
 
-String _$sharedFileIntakeHash() => r'348dfd1dfde89cf7638399a2234e79f9ee93ba4b';
+String _$sharedFileIntakeHash() => r'c877509b90aeba47a2f26a20b823205df25fd3e8';
 
 /// The coordinator the UI commands transfers through.
 ///
